@@ -48,8 +48,8 @@ const MEDOVA_SKU_MAP = {
     'прополіс': 'MP06',
     'натуральний бджолиний прополіс': 'MP06',
     'прополис': 'MP06',
-    'бджолиний пилок': 'MP07',
-    'пчелиная пыльца': 'MP07',
+    'бджолиний пилок': 'MR07',
+    'пчелиная пыльца': 'MR07',
     'патріотичний набір свічок': 'MP08',
     'патриотический набор свечей': 'MP08',
     'набір «медовий затишок»': 'MP09',
@@ -321,15 +321,6 @@ const medovaStock = {
         if (pageSku && singleChip) {
             const available = this.isInStock(pageSku);
             this.setChipState(singleChip, available);
-
-            const buyButtons = document.querySelectorAll('.buyrow .btn');
-            buyButtons.forEach(btn => {
-                btn.disabled = !available;
-                btn.style.opacity = available ? '' : '0.45';
-                btn.style.cursor = available ? '' : 'not-allowed';
-                btn.style.pointerEvents = available ? '' : 'none';
-            });
-
             this.setSchemaAvailability(document.getElementById('productSchema'), available);
         }
 
