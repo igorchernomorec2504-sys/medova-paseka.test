@@ -197,7 +197,14 @@
         .thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .thumb-btn:hover, .thumb-btn.active { border-color: var(--primary); transform: translateY(-2px); }
 
-        .stock-status-row { margin-bottom: 12px; }
+        .stock-status-row {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+        }
+        .sku-badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; letter-spacing: 0.03em;
+            background: #FFFBEB; color: var(--primary-dark); border: 1px solid #FDE68A;
+        }
         .out-of-stock-badge {
             display: inline-flex; align-items: center; gap: 6px;
             padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 700;
@@ -391,6 +398,7 @@
 
         <div class="product-info">
             <div class="stock-status-row">
+                <span class="sku-badge" id="skuBadge">MR11</span>
                 <span class="out-of-stock-badge" id="stockBadge">✕ Немає в наявності</span>
             </div>
             <h1 id="p-title">Перга бджолина</h1>
@@ -553,6 +561,7 @@
             drCand: "🕯️ Свічки з вощини", drProp: "🛡️ Прополіс", drPoll: "⚡ Бджолиний пилок", drPerg: "🍯 Перга бджолина",
             bcHome: "Головна", bcCat: "Каталог", bcCur: "Перга бджолина",
             pBadge: "Бджолопродукти",
+            skuBadge: "MR11",
             stockIn: "✓ В наявності",
             stockOut: "✕ Немає в наявності",
             pTitle: "Перга бджолина",
@@ -583,6 +592,7 @@
             drCand: "🕯️ Свечи из вощины", drProp: "🛡️ Прополис", drPoll: "⚡ Пчелиная пыльца", drPerg: "🍯 Перга пчелиная",
             bcHome: "Главная", bcCat: "Каталог", bcCur: "Перга пчелиная",
             pBadge: "Продукты пчеловодства",
+            skuBadge: "MR11",
             stockIn: "✓ В наличии",
             stockOut: "✕ Нет в наличии",
             pTitle: "Перга пчелиная",
@@ -595,7 +605,7 @@
             artTitle: "🍯 Чем ценна натуральная пчелиная перга?",
             artP1: "Пергу часто называют «хлебом пчел»: пчелы утрамбовывают цветочную пыльцу в соты, заливают медом и запечатывают. В результате естественного брожения получается питательный продукт с мягким, слегка кисловатым вкусом и выраженным цветочным ароматом.",
             artP2: "Благодаря ферментации перга хорошо усваивается и содержит природный комплекс аминокислот, витаминов и микроэлементов. Ее ценят в межсезонье и в периоды повышенной нагрузки как часть сбалансированного рациона.",
-            ftRights: "Медовая пасека / все права защищены",
+            ftRights: "Медовая пасека / все права защищені",
             mTitle: "Ваш Кошик", mTot: "Общая сумма:", mTotStep2: "К оплате за товары:",
             mLName: "ФИО *", mLPhone: "Номер телефона *",
             mLDelivery: "Способ доставки *", mDelOptDefault: "Выберите способ доставки",
@@ -764,6 +774,7 @@
         document.getElementById('bc-cat').textContent = t.bcCat;
         document.getElementById('bc-cur').textContent = t.bcCur;
         document.getElementById('p-badge').textContent = t.pBadge;
+        document.getElementById('skuBadge').textContent = t.skuBadge;
         document.getElementById('p-title').textContent = t.pTitle;
         document.getElementById('p-lead').textContent = t.pLead;
         document.getElementById('size-label').textContent = t.sizeLabel;
