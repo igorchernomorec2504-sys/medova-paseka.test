@@ -32,7 +32,7 @@
         "priceCurrency": "UAH",
         "price": "150",
         "priceValidUntil": "2027-12-31",
-        "availability": "https://schema.org/InStock",
+        "availability": "https://schema.org/OutOfStock",
         "itemCondition": "https://schema.org/NewCondition",
         "hasMerchantReturnPolicy": {
           "@type": "MerchantReturnPolicy",
@@ -186,10 +186,18 @@
             position: absolute; top: 16px; left: 16px; background: var(--primary); color: #fff;
             padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; text-transform: uppercase;
         }
+        .top-meta-row {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+        }
+        .sku-title-chip {
+            display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px;
+            font-size: 12px; font-weight: 700;
+            background: #FFFBEB; border: 1px solid #FDE68A; color: var(--primary-dark);
+        }
         .stock-chip {
             display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px;
-            font-size: 12px; font-weight: 700; margin-bottom: 12px;
-            background: #ECFDF5; border: 1px solid #A7F3D0; color: #047857;
+            font-size: 12px; font-weight: 700;
+            background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C;
         }
         .product-info h1 { font-size: 42px; font-weight: 700; line-height: 1.15; margin-bottom: 14px; }
         .product-lead { font-size: 16px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.65; }
@@ -365,10 +373,13 @@
         </div>
 
         <div class="product-info">
-            <div class="stock-chip" id="stockChip">✓ В наявності</div>
+            <div class="top-meta-row">
+                <span class="sku-title-chip" id="skuTitleChip">MR03 • Мед з волоським горіхом</span>
+                <span class="stock-chip" id="stockChip">✕ Немає в наявності</span>
+            </div>
             <h1 id="p-title">Мед з волоським горіхом</h1>
             <p class="product-lead" id="p-lead">
-                Натуральний мед у поєднанні з добірним волоським горіхом з власної пасіки та саду в с. Захарівка. Смачний та поживний десерт для щоденної енергії та підтримки організму.
+                Натуральний мед у поєднанні з добірним волоським горіхом з власної пасіки та саду в с. Захарівка. Наразі цього товару немає в наявності, але ви можете переглянути опис та обрати інші позиції з пасіки.
             </p>
 
             <span class="size-label" id="size-label">Оберіть об'єм:</span>
@@ -516,7 +527,7 @@
         : null;
 
     let currentLang = 'uk';
-    let currentInStock = true;
+    let currentInStock = false;
     let cart = typeof window.medovaGetCart === 'function' ? window.medovaGetCart() : [];
     let npSearchTimer = null;
 
@@ -527,8 +538,9 @@
             drCand: "🕯️ Свічки з вощини", drProp: "🛡️ Прополіс", drPoll: "⚡ Бджолиний пилок",
             bcHome: "Головна", bcCat: "Каталог", bcCur: "Мед з волоським горіхом",
             pBadge: "Вітаміни",
+            skuTitleChip: "MR03 • Мед з волоським горіхом",
             pTitle: "Мед з волоським горіхом",
-            pLead: "Натуральний мед у поєднанні з добірним волоським горіхом з власної пасіки та саду в с. Захарівка. Смачний та поживний десерт для щоденної енергії та підтримки організму.",
+            pLead: "Натуральний мед у поєднанні з добірним волоським горіхом з власної пасіки та саду в с. Захарівка. Наразі цього товару немає в наявності, але ви можете переглянути опис та обрати інші позиції з пасіки.",
             sizeLabel: "Оберіть об'єм:",
             btnAdd: "🛒 Додати в кошик",
             inStock: "✓ В наявності", outOfStock: "✕ Немає в наявності",
@@ -556,8 +568,9 @@
             drCand: "🕯️ Свечи из вощины", drProp: "🛡️ Прополис", drPoll: "⚡ Пчелиная пыльца",
             bcHome: "Главная", bcCat: "Каталог", bcCur: "Мед с грецким орехом",
             pBadge: "Витамины",
+            skuTitleChip: "MR03 • Мед с грецким орехом",
             pTitle: "Мед с грецким орехом",
-            pLead: "Натуральный мед в сочетании с отборным грецким орехом с собственной пасеки и сада в с. Захаровка. Вкусный и питательный десерт для энергии и поддержки организма.",
+            pLead: "Натуральный мед в сочетании с отборным грецким орехом с собственной пасеки и сада в с. Захаровка. Сейчас этого товара нет в наличии, но вы можете посмотреть описание и выбрать другие позиции с пасеки.",
             sizeLabel: "Выберите объем:",
             btnAdd: "🛒 Добавить в корзину",
             inStock: "✓ В наличии", outOfStock: "✕ Нет в наличии",
@@ -567,7 +580,7 @@
             artTitle: "🥜 Почему грецкий орех в меде — такой вкусный и полезный?",
             artP1: "Грецкий орех в сочетании с натуральным медом — это приятный, мягкий и при этом сытный вкус без приторной сладости. Хрустящие ядра ореха гармонично дополняют густую медовую текстуру, поэтому ложка такого десерта легко заменяет сладости к чаю или кофе.",
             artP2: "Помимо отличного вкуса, грецкий орех ценят за природный набор витаминов и питательных веществ: в нем содержатся витамины группы B, витамин E, полезные ненасыщенные жирные кислоты, антиоксиданты и минералы. Вместе с натуральным медом он помогает поддерживать бодрость, работоспособность и тонус в течение дня.",
-            ftRights: "Медовая пасека / все права защищены",
+            ftRights: "Медовая пасека / все права защищені",
             mTitle: "Ваш Кошик", mTot: "Общая сумма:", mTotStep2: "К оплате за товары:",
             mLName: "ФИО *", mLPhone: "Номер телефона *",
             mLDelivery: "Способ доставки *", mDelOptDefault: "Выберите способ доставки",
@@ -617,7 +630,7 @@
     }
 
     async function loadStockForPage() {
-        applyStockStatus(true);
+        applyStockStatus(false);
         if (!supabaseClient) return;
         try {
             const { data, error } = await supabaseClient
@@ -625,8 +638,8 @@
                 .select('in_stock')
                 .eq('sku', PRODUCT_CODE)
                 .maybeSingle();
-            if (!error && data) {
-                applyStockStatus(Boolean(data.in_stock));
+            if (!error && data && typeof data.in_stock === 'boolean') {
+                applyStockStatus(data.in_stock);
             }
         } catch (err) {
             console.warn('Stock load notice:', err);
@@ -718,6 +731,7 @@
         document.getElementById('bc-cat').textContent = t.bcCat;
         document.getElementById('bc-cur').textContent = t.bcCur;
         document.getElementById('p-badge').textContent = t.pBadge;
+        document.getElementById('skuTitleChip').textContent = t.skuTitleChip;
         document.getElementById('p-title').textContent = t.pTitle;
         document.getElementById('p-lead').textContent = t.pLead;
         document.getElementById('size-label').textContent = t.sizeLabel;
