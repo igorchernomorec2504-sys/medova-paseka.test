@@ -6,7 +6,8 @@ const MEDOVA_CONFIG = {
     numberPadLength: 8,
     minStartSeq: 26, // если нужно начинать с 00000026, когда в базе меньше — ставим 25 (следующий будет 26)
     cartStorageKey: 'medova_cart',
-    seqStorageKey: 'medova_mp_last_seq'
+    seqStorageKey: 'medova_mp_last_seq',
+    defaultInStock: false
 };
 
 const MEDOVA_SKU_MAP = {
@@ -30,6 +31,7 @@ const MEDOVA_SKU_MAP = {
     'MR08': 'MR08',
     'MR09': 'MR09',
     'MR10': 'MR10',
+    'MR11': 'MR11',
     'мед соняшниковий': 'MP01',
     'мед соняшника': 'MP01',
     'мед подсолнечный': 'MP01',
@@ -53,7 +55,24 @@ const MEDOVA_SKU_MAP = {
     'набір «медовий затишок»': 'MP09',
     'набор «медовый уют»': 'MP09',
     'набір з натуральної вощини': 'MP10',
-    'набор из натуральной вощины': 'MP10'
+    'набор из натуральной вощины': 'MP10',
+    'перга': 'MR11',
+    'бджолина перга': 'MR11',
+    'перга пчелиная': 'MR11'
+};
+
+const MEDOVA_PAGE_FILE_SKU = {
+    'sunflower': 'MR01',
+    'may': 'MR02',
+    'walnut': 'MR03',
+    'comb': 'MR04',
+    'candles': 'MR05',
+    'propolis': 'MR06',
+    'pollen': 'MR07',
+    'patriot': 'MR08',
+    'zatyshok': 'MR09',
+    'waxset': 'MR10',
+    'perga': 'MR11'
 };
 
 function medovaExtractBracketCode(text) {
@@ -170,6 +189,161 @@ function medovaEscapeHtml(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
 }
+
+/* =========================================================
+ * ЄДИНИЙ МОДУЛЬ НАЯВНОСТІ З ТАБЛИЦІ product_stock (SUPABASE)
+ * ========================================================= */
+const medovaStock = {
+    _map: null,
+    _promise: null,
+
+    async fetchAll(force = false) {
+        if (!force && this._map) return this._map;
+        if (!force && this._promise) return this._promise;
+
+        this._promise = (async () => {
+            const stockMap = {};
+            try {
+                const url = `${MEDOVA_CONFIG.supabaseUrl}/rest/v1/product_stock?select=sku,in_stock`;
+                const res = await fetch(url, {
+                    headers: {
+                        apikey: MEDOVA_CONFIG.supabaseKey,
+                        Authorization: `Bearer ${MEDOVA_CONFIG.supabaseKey}`
+                    }
+                });
+                if (res.ok) {
+                    const rows = await res.json();
+                    if (Array.isArray(rows)) {
+                        rows.forEach(row => {
+                            const sku = String(row.sku || '').trim().toUpperCase();
+                            if (sku) stockMap[sku] = Boolean(row.in_stock);
+                        });
+                    }
+                }
+            } catch (e) {
+                console.warn('medovaStock.fetchAll warning:', e);
+            } finally {
+                this._map = stockMap;
+                this._promise = null;
+            }
+            return stockMap;
+        })();
+
+        return this._promise;
+    },
+
+    isInStock(sku) {
+        const key = String(sku || '').trim().toUpperCase();
+        if (this._map && Object.prototype.hasOwnProperty.call(this._map, key)) {
+            return Boolean(this._map[key]);
+        }
+        return Boolean(MEDOVA_CONFIG.defaultInStock);
+    },
+
+    detectSinglePageSku() {
+        if (typeof window.PAGE_SKU === 'string' && window.PAGE_SKU.trim()) {
+            return window.PAGE_SKU.trim().toUpperCase();
+        }
+        const chip = document.getElementById('stockChip');
+        if (chip && chip.dataset && chip.dataset.sku) {
+            return chip.dataset.sku.trim().toUpperCase();
+        }
+        const schemaEl = document.getElementById('productSchema');
+        if (schemaEl) {
+            try {
+                const parsed = JSON.parse(schemaEl.textContent);
+                if (parsed && parsed.sku) return String(parsed.sku).trim().toUpperCase();
+            } catch (_) {}
+        }
+        const pathPart = (window.location.pathname.split('/').pop() || '')
+            .replace(/\.html?$/i, '')
+            .toLowerCase();
+        if (pathPart && MEDOVA_PAGE_FILE_SKU[pathPart]) {
+            return MEDOVA_PAGE_FILE_SKU[pathPart];
+        }
+        return '';
+    },
+
+    setChipState(el, available) {
+        if (!el) return;
+        if (available) {
+            el.textContent = '✓ В наявності';
+            el.style.background = '#ECFDF5';
+            el.style.borderColor = '#A7F3D0';
+            el.style.color = '#047857';
+        } else {
+            el.textContent = '✕ Немає в наявності';
+            el.style.background = '#FEF2F2';
+            el.style.borderColor = '#FECACA';
+            el.style.color = '#B91C1C';
+        }
+    },
+
+    setSchemaAvailability(schemaEl, available) {
+        if (!schemaEl) return;
+        try {
+            const schema = JSON.parse(schemaEl.textContent);
+            const availUrl = available
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock';
+
+            if (schema && schema.offers) {
+                schema.offers.availability = availUrl;
+            }
+            if (schema && Array.isArray(schema.hasOfferCatalog)) {
+                schema.hasOfferCatalog.forEach(item => {
+                    if (item && item.itemOffered && item.itemOffered.sku && item.itemOffered.offers) {
+                        const itemSku = String(item.itemOffered.sku).trim().toUpperCase();
+                        item.itemOffered.offers.availability = this.isInStock(itemSku)
+                            ? 'https://schema.org/InStock'
+                            : 'https://schema.org/OutOfStock';
+                    }
+                });
+            }
+            schemaEl.textContent = JSON.stringify(schema, null, 2);
+        } catch (_) {}
+    },
+
+    async apply(force = false) {
+        await this.fetchAll(force);
+
+        // 1. Усі чіпи з data-stock-chip="MR01".."MR11" (на головній або будь-де)
+        const chips = document.querySelectorAll('[data-stock-chip]');
+        chips.forEach(chip => {
+            const sku = String(chip.getAttribute('data-stock-chip') || '').trim().toUpperCase();
+            if (!sku) return;
+            this.setChipState(chip, this.isInStock(sku));
+        });
+
+        // 2. Окрема сторінка товару (#stockChip)
+        const pageSku = this.detectSinglePageSku();
+        const singleChip = document.getElementById('stockChip');
+        if (pageSku && singleChip) {
+            const available = this.isInStock(pageSku);
+            this.setChipState(singleChip, available);
+
+            const buyButtons = document.querySelectorAll('.buyrow .btn');
+            buyButtons.forEach(btn => {
+                btn.disabled = !available;
+                btn.style.opacity = available ? '' : '0.45';
+                btn.style.cursor = available ? '' : 'not-allowed';
+                btn.style.pointerEvents = available ? '' : 'none';
+            });
+
+            this.setSchemaAvailability(document.getElementById('productSchema'), available);
+        }
+
+        // 3. Схема каталогу на головній (якщо є)
+        const catalogSchema = document.getElementById('mainCatalogSchema');
+        if (catalogSchema) {
+            this.setSchemaAvailability(catalogSchema, false);
+        }
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    medovaStock.apply(false);
+});
 
 function medovaEnsureReceiptModal() {
     if (!document.getElementById('medovaReceiptStyle')) {
@@ -535,6 +709,7 @@ async function medovaSubmitOrder(orderData) {
 
 window.MEDOVA_CONFIG = MEDOVA_CONFIG;
 window.MEDOVA_SKU_MAP = MEDOVA_SKU_MAP;
+window.medovaStock = medovaStock;
 window.medovaExtractBracketCode = medovaExtractBracketCode;
 window.medovaResolveSku = medovaResolveSku;
 window.medovaFormatItemName = medovaFormatItemName;
