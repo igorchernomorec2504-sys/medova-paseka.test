@@ -18,7 +18,7 @@
     {
       "@context": "https://schema.org",
       "@type": "Product",
-      "sku": "MP11",
+      "sku": "MR11",
       "name": "Перга бджолина",
       "image": [
         "https://medova-paseka.top/images/perga.jpg",
@@ -531,7 +531,8 @@
 </footer>
 
 <script>
-    const PRODUCT_CODE = 'MP11';
+    const PRODUCT_CODE = 'MR11';
+    const PAGE_SKU = 'MR11';
     const SUPABASE_URL = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseUrl : "https://qqfnbzfmjemknxivfktb.supabase.co";
     const SUPABASE_KEY = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseKey : "sb_publishable__wWNK3PiFLCj29ofrP_jbw_jWGIv3-1";
     const NP_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/nova-poshta`;
@@ -541,6 +542,7 @@
         : null;
 
     let currentLang = 'uk';
+    let currentStockAvailable = false;
     let cart = typeof window.medovaGetCart === 'function' ? window.medovaGetCart() : [];
     let npSearchTimer = null;
 
@@ -551,7 +553,8 @@
             drCand: "🕯️ Свічки з вощини", drProp: "🛡️ Прополіс", drPoll: "⚡ Бджолиний пилок", drPerg: "🍯 Перга бджолина",
             bcHome: "Головна", bcCat: "Каталог", bcCur: "Перга бджолина",
             pBadge: "Бджолопродукти",
-            stockBadge: "✕ Немає в наявності",
+            stockIn: "✓ В наявності",
+            stockOut: "✕ Немає в наявності",
             pTitle: "Перга бджолина",
             pLead: "Натуральна перга з власної пасіки в с. Захарівка. Ферментований бджолами квітковий пилок у стільниках із приємним кисло-солодким смаком для щоденної підтримки організму.",
             sizeLabel: "Оберіть фасування:",
@@ -580,7 +583,8 @@
             drCand: "🕯️ Свечи из вощины", drProp: "🛡️ Прополис", drPoll: "⚡ Пчелиная пыльца", drPerg: "🍯 Перга пчелиная",
             bcHome: "Главная", bcCat: "Каталог", bcCur: "Перга пчелиная",
             pBadge: "Продукты пчеловодства",
-            stockBadge: "✕ Нет в наличии",
+            stockIn: "✓ В наличии",
+            stockOut: "✕ Нет в наличии",
             pTitle: "Перга пчелиная",
             pLead: "Натуральная перга с собственной пасеки в с. Захаровка. Ферментированная пчелами цветочная пыльца в сотах с приятным кисло-сладким вкусом для ежедневной поддержки организма.",
             sizeLabel: "Выберите фасовку:",
@@ -604,6 +608,66 @@
             step1Label: "1. Товары", step2Label: "2. Оформление"
         }
     };
+
+    function applyStockStatus(isInStock) {
+        currentStockAvailable = Boolean(isInStock);
+        const badge = document.getElementById('stockBadge');
+        const addBtn = document.getElementById('btnAddMain');
+        const t = dict[currentLang] || dict.uk;
+
+        if (badge) {
+            if (currentStockAvailable) {
+                badge.textContent = t.stockIn;
+                badge.style.background = '#ECFDF5';
+                badge.style.borderColor = '#A7F3D0';
+                badge.style.color = '#047857';
+            } else {
+                badge.textContent = t.stockOut;
+                badge.style.background = 'var(--promo-red-bg)';
+                badge.style.borderColor = 'var(--promo-red-border)';
+                badge.style.color = 'var(--promo-red)';
+            }
+        }
+
+        if (addBtn) {
+            addBtn.disabled = !currentStockAvailable;
+            addBtn.style.opacity = currentStockAvailable ? '' : '0.45';
+            addBtn.style.cursor = currentStockAvailable ? '' : 'not-allowed';
+            addBtn.style.pointerEvents = currentStockAvailable ? '' : 'none';
+        }
+
+        const schemaEl = document.getElementById('productSchema');
+        if (schemaEl) {
+            try {
+                const schema = JSON.parse(schemaEl.textContent);
+                if (schema && schema.offers) {
+                    schema.offers.availability = currentStockAvailable
+                        ? 'https://schema.org/InStock'
+                        : 'https://schema.org/OutOfStock';
+                    schemaEl.textContent = JSON.stringify(schema, null, 2);
+                }
+            } catch (err) {
+                console.warn('Schema update notice:', err);
+            }
+        }
+    }
+
+    async function loadStockForPage() {
+        applyStockStatus(false);
+        if (!supabaseClient) return;
+        try {
+            const { data, error } = await supabaseClient
+                .from('product_stock')
+                .select('in_stock')
+                .eq('sku', PAGE_SKU)
+                .maybeSingle();
+            if (!error && data) {
+                applyStockStatus(Boolean(data.in_stock));
+            }
+        } catch (err) {
+            console.warn('Stock load notice:', err);
+        }
+    }
 
     function selectGalleryImg(imgUrl, btnEl) {
         const gallery = document.getElementById('mainGallery');
@@ -700,7 +764,6 @@
         document.getElementById('bc-cat').textContent = t.bcCat;
         document.getElementById('bc-cur').textContent = t.bcCur;
         document.getElementById('p-badge').textContent = t.pBadge;
-        document.getElementById('stockBadge').textContent = t.stockBadge;
         document.getElementById('p-title').textContent = t.pTitle;
         document.getElementById('p-lead').textContent = t.pLead;
         document.getElementById('size-label').textContent = t.sizeLabel;
@@ -740,6 +803,7 @@
         document.getElementById('m-btn-send').textContent = t.mBtnSend;
         document.getElementById('b-uk').classList.toggle('active', lang === 'uk');
         document.getElementById('b-ru').classList.toggle('active', lang === 'ru');
+        applyStockStatus(currentStockAvailable);
     }
 
     function openDrawer() {
@@ -923,6 +987,7 @@
     });
 
     function addSelectedToCart() {
+        if (!currentStockAvailable) return;
         const active = document.querySelector('#sizeGroup .size-btn.active');
         const price = parseInt(active.dataset.price);
         const size = active.dataset.size;
@@ -1150,6 +1215,7 @@
     });
 
     document.addEventListener('DOMContentLoaded', () => {
+        loadStockForPage();
         updateCartUI();
         loadCartFromSupabaseIfLocalEmpty();
     });
