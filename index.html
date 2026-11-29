@@ -255,10 +255,15 @@
         .product-card:hover .product-img { transform: scale(1.03); }
         .badge { position: absolute; top: 16px; left: 16px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; padding: 6px 14px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em; box-shadow: 0 4px 10px rgba(217, 119, 6, 0.3); z-index: 2; }
         .badge.promo-red-badge { background: var(--promo-red); box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35); }
+        .product-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
         .product-sku {
             display: inline-block; font-size: 11px; font-weight: 700; color: var(--text-muted);
             background: var(--bg); border: 1px solid var(--border); padding: 2px 8px;
-            border-radius: 6px; margin-bottom: 6px; letter-spacing: 0.04em;
+            border-radius: 6px; letter-spacing: 0.04em;
+        }
+        .stock-chip {
+            display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+            font-size: 11px; font-weight: 700; background: #ECFDF5; border: 1px solid #A7F3D0; color: #047857;
         }
         .product-body { padding: 24px; display: flex; flex-direction: column; flex-grow: 1; justify-content: space-between; }
         .product-body h3 a { color: var(--text); text-decoration: none; transition: color 0.2s; }
@@ -354,8 +359,17 @@
         .delivery-card li::before { content: '•'; position: absolute; left: 0; color: var(--primary); font-weight: 700; }
         .delivery-card li b { color: var(--text); }
         .delivery-free {
-            margin-top: 16px; background: var(--promo-red-bg); border: 1px solid var(--promo-red-border);
-            color: var(--promo-red); padding: 10px 14px; border-radius: 12px; font-style: normal; font-weight: 800; font-size: 14px;
+            margin-top: 16px; background: var(--promo-red-bg); border: 1.5px solid var(--promo-red-border);
+            color: var(--promo-red); padding: 14px 16px; border-radius: 14px; font-style: normal;
+            font-weight: 800; font-size: 14px; text-align: center; line-height: 1.5;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.08);
+        }
+        .promo-banner-top {
+            display: block; text-align: center; font-size: 13px; letter-spacing: 0.06em;
+            text-transform: uppercase; color: var(--promo-red); font-weight: 900; margin-bottom: 4px;
+        }
+        .promo-banner-desc {
+            display: block; text-align: center; color: var(--promo-red); font-weight: 700; font-size: 14px;
         }
 
         /* ===== ОТЗЫВЫ ===== */
@@ -661,7 +675,10 @@
             <a href="/pages/sunflower.html" class="product-img" style="background-image: url('/images/med.jpg');"><div class="badge">Хіт</div></a>
             <div class="product-body">
                 <div>
-                    <span class="product-sku">ID: MR01</span>
+                    <div class="product-meta-row">
+                        <span class="product-sku">ID: MR01</span>
+                        <span class="stock-chip" data-stock-chip="MR01">✓ В наявності</span>
+                    </div>
                     <h3><a href="/pages/sunflower.html" id="p1-t">Мед соняшниковий</a></h3>
                     <p class="product-desc" id="p1-d">Густий, сонячний та найсолодший мед з власним ароматом.</p>
                     <div class="sizes">
@@ -682,7 +699,10 @@
             <a href="/pages/may.html" class="product-img" style="background-image: url('/images/may1.jpg');"><div class="badge">Весна</div></a>
             <div class="product-body">
                 <div>
-                    <span class="product-sku">ID: MR02</span>
+                    <div class="product-meta-row">
+                        <span class="product-sku">ID: MR02</span>
+                        <span class="stock-chip" data-stock-chip="MR02">✓ В наявності</span>
+                    </div>
                     <h3><a href="/pages/may.html" id="p2-t">Мед Травневий</a></h3>
                     <p class="product-desc" id="p2-d">Ароматний і ніжний мед із перших весняних квітів.</p>
                     <div class="sizes">
@@ -701,7 +721,10 @@
             <a href="/pages/walnut.html" class="product-img" style="background-image: url('/images/med-voloskyi.jpg');"><div class="badge">Вітаміни</div></a>
             <div class="product-body">
                 <div>
-                    <span class="product-sku">ID: MR03</span>
+                    <div class="product-meta-row">
+                        <span class="product-sku">ID: MR03</span>
+                        <span class="stock-chip" data-stock-chip="MR03">✓ В наявності</span>
+                    </div>
                     <h3><a href="/pages/walnut.html" id="p3-t">Мед з волоським горіхом</a></h3>
                     <p class="product-desc" id="p3-d">Відбірний мед з додаванням добірного волоського горіха.</p>
                     <div class="sizes">
@@ -722,7 +745,10 @@
             <div class="product-img" style="background-image: url('/images/sotu.jpg');"><div class="badge">100% Еко</div></div>
             <div class="product-body">
                 <div>
-                    <span class="product-sku">ID: MR04</span>
+                    <div class="product-meta-row">
+                        <span class="product-sku">ID: MR04</span>
+                        <span class="stock-chip" data-stock-chip="MR04">✓ В наявності</span>
+                    </div>
                     <h3 id="p4-t">Стільниковий Мед</h3>
                     <p class="product-desc" id="p4-d">Найчистіший делікатес у запечатаних воскових сотах.</p>
                     <div class="sizes">
@@ -741,7 +767,10 @@
             <a href="/pages/candles.html" class="product-img" style="background-image: url('/images/svecha.jpg');"><div class="badge">Ручна робота</div></a>
             <div class="product-body">
                 <div>
-                    <span class="product-sku">ID: MR05</span>
+                    <div class="product-meta-row">
+                        <span class="product-sku">ID: MR05</span>
+                        <span class="stock-chip" data-stock-chip="MR05">✓ В наявності</span>
+                    </div>
                     <h3><a href="/pages/candles.html" id="p5-t">Свічка з вощини</a></h3>
                     <p class="product-desc" id="p5-d">100% чистий віск, дарують затишок та аромат.</p>
                     <div class="sizes">
@@ -760,7 +789,10 @@
             <a href="/pages/propolis.html" class="product-img" style="background-image: url('/images/propolis1.jpg');"></a>
             <div class="product-body">
                 <div>
-                    <span class="product-sku">ID: MR06</span>
+                    <div class="product-meta-row">
+                        <span class="product-sku">ID: MR06</span>
+                        <span class="stock-chip" data-stock-chip="MR06">✓ В наявності</span>
+                    </div>
                     <h3><a href="/pages/propolis.html" id="p6-t">Прополіс</a></h3>
                     <p class="product-desc" id="p6-d">Природний антисептик та захисник здоров'я.</p>
                     <div class="sizes">
@@ -779,7 +811,10 @@
             <a href="/pages/pollen.html" class="product-img" style="background-image: url('/images/pollen-title.jpg');"></a>
             <div class="product-body">
                 <div>
-                    <span class="product-sku">ID: MR07</span>
+                    <div class="product-meta-row">
+                        <span class="product-sku">ID: MR07</span>
+                        <span class="stock-chip" data-stock-chip="MR07">✓ В наявності</span>
+                    </div>
                     <h3><a href="/pages/pollen.html" id="p7-t">Бджолиний пилок</a></h3>
                     <p class="product-desc" id="p7-d">Мікс вітамінів та амінокислот для енергії.</p>
                     <div class="sizes">
@@ -799,7 +834,10 @@
             <div class="product-img" style="background-image: url('/images/nabor3.jpg');"><div class="badge promo-red-badge" data-promo-badge>Акція -15%</div></div>
             <div class="product-body">
                 <div>
-                    <span class="product-sku">ID: MR08</span>
+                    <div class="product-meta-row">
+                        <span class="product-sku">ID: MR08</span>
+                        <span class="stock-chip" data-stock-chip="MR08">✓ В наявності</span>
+                    </div>
                     <h3 id="p8-t">Патріотичний набір свічок</h3>
                     <p class="product-desc" id="p8-desc">Синьо-жовті свічки з вощини з ніжним ароматом.</p>
                     <div class="timer-box" data-candle-timer>⏳ Акція діє: 23:59:59</div>
@@ -819,7 +857,10 @@
             <div class="product-img" style="background-image: url('/images/svechi-podarok.jpg');"><div class="badge promo-red-badge" data-promo-badge>Акція</div></div>
             <div class="product-body">
                 <div>
-                    <span class="product-sku">ID: MR09</span>
+                    <div class="product-meta-row">
+                        <span class="product-sku">ID: MR09</span>
+                        <span class="stock-chip" data-stock-chip="MR09">✓ В наявності</span>
+                    </div>
                     <h3 id="p9-t">Набір «Медовий затишок»</h3>
                     <p class="product-desc" id="p9-d">Чудовий комплект свічок ручної роботи. Розміри свічок: 20×3 см.</p>
                     <div class="timer-box" data-candle-timer>⏳ Акція діє: 23:59:59</div>
@@ -839,7 +880,10 @@
             <div class="product-img" style="background-image: url('/images/svecha3.jpg');"><div class="badge promo-red-badge" data-promo-badge>Акція -15%</div></div>
             <div class="product-body">
                 <div>
-                    <span class="product-sku">ID: MR10</span>
+                    <div class="product-meta-row">
+                        <span class="product-sku">ID: MR10</span>
+                        <span class="stock-chip" data-stock-chip="MR10">✓ В наявності</span>
+                    </div>
                     <h3 id="p10-t">Набір з натуральної вощини</h3>
                     <p class="product-desc" id="p10-d">З медовим запахом та ніжним природним ароматом.</p>
                     <div class="timer-box" data-candle-timer>⏳ Акція діє: 23:59:59</div>
@@ -859,7 +903,10 @@
             <a href="/pages/perga.html" class="product-img" style="background-image: url('/images/perga.jpg');"><div class="badge">Суперфуд</div></a>
             <div class="product-body">
                 <div>
-                    <span class="product-sku">ID: MR11</span>
+                    <div class="product-meta-row">
+                        <span class="product-sku">ID: MR11</span>
+                        <span class="stock-chip" data-stock-chip="MR11">✓ В наявності</span>
+                    </div>
                     <h3><a href="/pages/perga.html" id="p11-t">Перга</a></h3>
                     <p class="product-desc" id="p11-d">Натуральний бджолиний хліб для підтримки імунітету та тонусу.</p>
                     <div class="sizes">
@@ -960,7 +1007,10 @@
                         <li id="del-d2"><b>Укрпошта</b> (доставка 2–4 дні, орієнтовна вартість 100 грн).</li>
                         <li id="del-d3"><b>Самовивіз</b> (з нашої пасіки за попередньою домовленістю).</li>
                     </ul>
-                    <p class="delivery-free" id="del-free"><span class="promo-tag-red">Акція:</span> безкоштовна доставка замовлень на суму від 1000 грн!</p>
+                    <div class="delivery-free" id="del-free">
+                        <span class="promo-banner-top">✦ ✦ ✦ Акція ✦ ✦ ✦</span>
+                        <span class="promo-banner-desc">При покупці товару на 1000 гривен доставка безкоштовна!</span>
+                    </div>
                 </div>
                 <div class="delivery-card">
                     <h4 id="del-p-title">💳 Варіанти оплати</h4>
@@ -1268,6 +1318,77 @@
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     let npSearchTimer = null;
     let currentCartStep = 1;
+    const stockMap = {};
+
+    function applyStockBannerHtml() {
+        const banner = document.getElementById('del-free');
+        if (!banner) return;
+        if (currentLang === 'uk') {
+            banner.innerHTML = `<span class="promo-banner-top">✦ ✦ ✦ Акція ✦ ✦ ✦</span><span class="promo-banner-desc">При покупці товару на 1000 гривен доставка безкоштовна!</span>`;
+        } else {
+            banner.innerHTML = `<span class="promo-banner-top">✦ ✦ ✦ Акция ✦ ✦ ✦</span><span class="promo-banner-desc">При покупке товара на 1000 гривен доставка бесплатная!</span>`;
+        }
+    }
+
+    function applyStockToCatalog() {
+        const inStockLabel = currentLang === 'uk' ? '✓ В наявності' : '✓ В наличии';
+        const outStockLabel = currentLang === 'uk' ? '✕ Немає в наявності' : '✕ Нет в наличии';
+
+        document.querySelectorAll('[data-stock-chip]').forEach(chip => {
+            const sku = chip.getAttribute('data-stock-chip');
+            const isInStock = Object.prototype.hasOwnProperty.call(stockMap, sku) ? Boolean(stockMap[sku]) : true;
+            chip.textContent = isInStock ? inStockLabel : outStockLabel;
+            if (isInStock) {
+                chip.style.background = '#ECFDF5';
+                chip.style.borderColor = '#A7F3D0';
+                chip.style.color = '#047857';
+            } else {
+                chip.style.background = '#FEF2F2';
+                chip.style.borderColor = '#FECACA';
+                chip.style.color = '#B91C1C';
+            }
+        });
+
+        const schemaEl = document.getElementById('mainCatalogSchema');
+        if (schemaEl) {
+            try {
+                const parsed = JSON.parse(schemaEl.textContent);
+                const itemList = parsed && Array.isArray(parsed['@graph'])
+                    ? parsed['@graph'].find(node => node['@type'] === 'ItemList')
+                    : null;
+                if (itemList && Array.isArray(itemList.itemListElement)) {
+                    itemList.itemListElement.forEach(entry => {
+                        const prod = entry && entry.item;
+                        if (prod && prod.sku && prod.offers && Object.prototype.hasOwnProperty.call(stockMap, prod.sku)) {
+                            prod.offers.availability = stockMap[prod.sku]
+                                ? 'https://schema.org/InStock'
+                                : 'https://schema.org/OutOfStock';
+                        }
+                    });
+                    schemaEl.textContent = JSON.stringify(parsed, null, 2);
+                }
+            } catch (err) {
+                console.warn('Catalog schema stock update notice:', err);
+            }
+        }
+    }
+
+    async function loadCatalogStock() {
+        applyStockToCatalog();
+        try {
+            const { data, error } = await supabaseClient
+                .from('product_stock')
+                .select('sku, in_stock');
+            if (!error && Array.isArray(data)) {
+                data.forEach(row => {
+                    if (row && row.sku) stockMap[row.sku] = Boolean(row.in_stock);
+                });
+                applyStockToCatalog();
+            }
+        } catch (err) {
+            console.warn('Catalog stock load notice:', err);
+        }
+    }
 
     const FAVORITES_STORAGE_KEY = 'medova_favorites';
 
@@ -1574,7 +1695,8 @@
         setPh('consName', t.cPhName); setPh('consPhone', t.cPhPhone); setPh('consQuestion', t.cPhQ);
 
         setText('del-title', t.delTitle); setText('del-sub', t.delSub); setText('del-d-title', t.delDTitle);
-        setHtml('del-d1', t.delD1); setHtml('del-d2', t.delD2); setHtml('del-d3', t.delD3); setHtml('del-free', t.delFree);
+        setHtml('del-d1', t.delD1); setHtml('del-d2', t.delD2); setHtml('del-d3', t.delD3);
+        applyStockBannerHtml();
         setText('del-p-title', t.delPTitle); setHtml('del-p1', t.delP1); setHtml('del-p2', t.delP2); setHtml('del-p3', t.delP3);
 
         setText('rev-title', t.revTitle); setText('rev-sub', t.revSub); setText('rev-form-title', t.revFormTitle);
@@ -1619,6 +1741,7 @@
         if (mUk) mUk.classList.toggle('active', lang === 'uk');
         if (mRu) mRu.classList.toggle('active', lang === 'ru');
 
+        applyStockToCatalog();
         updateCandleTimers();
         updateFavoritesUI();
         updateCartUI();
@@ -2164,6 +2287,8 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        applyStockBannerHtml();
+        loadCatalogStock();
         updateFavoritesUI();
         updateCartUI();
         renderPrivacyText(currentLang);
