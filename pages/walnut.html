@@ -186,6 +186,11 @@
             position: absolute; top: 16px; left: 16px; background: var(--primary); color: #fff;
             padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; text-transform: uppercase;
         }
+        .stock-chip {
+            display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px;
+            font-size: 12px; font-weight: 700; margin-bottom: 12px;
+            background: #ECFDF5; border: 1px solid #A7F3D0; color: #047857;
+        }
         .product-info h1 { font-size: 42px; font-weight: 700; line-height: 1.15; margin-bottom: 14px; }
         .product-lead { font-size: 16px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.65; }
 
@@ -360,6 +365,7 @@
         </div>
 
         <div class="product-info">
+            <div class="stock-chip" id="stockChip">✓ В наявності</div>
             <h1 id="p-title">Мед з волоським горіхом</h1>
             <p class="product-lead" id="p-lead">
                 Натуральний мед у поєднанні з добірним волоським горіхом з власної пасіки та саду в с. Захарівка. Смачний та поживний десерт для щоденної енергії та підтримки організму.
@@ -510,6 +516,7 @@
         : null;
 
     let currentLang = 'uk';
+    let currentInStock = true;
     let cart = typeof window.medovaGetCart === 'function' ? window.medovaGetCart() : [];
     let npSearchTimer = null;
 
@@ -524,6 +531,7 @@
             pLead: "Натуральний мед у поєднанні з добірним волоським горіхом з власної пасіки та саду в с. Захарівка. Смачний та поживний десерт для щоденної енергії та підтримки організму.",
             sizeLabel: "Оберіть об'єм:",
             btnAdd: "🛒 Додати в кошик",
+            inStock: "✓ В наявності", outOfStock: "✕ Немає в наявності",
             b1t: "🥜 Добірний горіх", b1d: "Використовуємо відбірні ядра волоського горіха без гіркоти та зайвої вологи.",
             b2t: "🍯 Натуральний мед", b2d: "Без цукру, ароматизаторів та термічної обробки — зберігає корисні властивості.",
             b3t: "⚡ Користь щодня", b3d: "Чудово підходить до чаю, каші, сирників або як корисний перекус для всієї родини.",
@@ -552,6 +560,7 @@
             pLead: "Натуральный мед в сочетании с отборным грецким орехом с собственной пасеки и сада в с. Захаровка. Вкусный и питательный десерт для энергии и поддержки организма.",
             sizeLabel: "Выберите объем:",
             btnAdd: "🛒 Добавить в корзину",
+            inStock: "✓ В наличии", outOfStock: "✕ Нет в наличии",
             b1t: "🥜 Отборный орех", b1d: "Используем отборные ядра грецкого ореха без горечи и лишней влаги.",
             b2t: "🍯 Натуральный мед", b2d: "Без сахара, ароматизаторов и термической обработки — сохраняет природную пользу.",
             b3t: "⚡ Польза каждый день", b3d: "Отлично подходит к чаю, каше, сырникам или как полезный перекус для всей семьи.",
@@ -571,6 +580,58 @@
             step1Label: "1. Товары", step2Label: "2. Оформление"
         }
     };
+
+    function applyStockStatus(isInStock) {
+        currentInStock = Boolean(isInStock);
+        const chip = document.getElementById('stockChip');
+        const t = dict[currentLang];
+
+        if (chip) {
+            if (currentInStock) {
+                chip.textContent = t.inStock;
+                chip.style.background = '#ECFDF5';
+                chip.style.borderColor = '#A7F3D0';
+                chip.style.color = '#047857';
+            } else {
+                chip.textContent = t.outOfStock;
+                chip.style.background = '#FEF2F2';
+                chip.style.borderColor = '#FECACA';
+                chip.style.color = '#B91C1C';
+            }
+        }
+
+        const schemaEl = document.getElementById('productSchema');
+        if (schemaEl) {
+            try {
+                const schema = JSON.parse(schemaEl.textContent);
+                if (schema && schema.offers) {
+                    schema.offers.availability = currentInStock
+                        ? 'https://schema.org/InStock'
+                        : 'https://schema.org/OutOfStock';
+                    schemaEl.textContent = JSON.stringify(schema, null, 2);
+                }
+            } catch (err) {
+                console.warn('Schema update notice:', err);
+            }
+        }
+    }
+
+    async function loadStockForPage() {
+        applyStockStatus(true);
+        if (!supabaseClient) return;
+        try {
+            const { data, error } = await supabaseClient
+                .from('product_stock')
+                .select('in_stock')
+                .eq('sku', PRODUCT_CODE)
+                .maybeSingle();
+            if (!error && data) {
+                applyStockStatus(Boolean(data.in_stock));
+            }
+        } catch (err) {
+            console.warn('Stock load notice:', err);
+        }
+    }
 
     function escapeHtml(str){
         if (typeof window.medovaEscapeHtml === 'function') return window.medovaEscapeHtml(str);
@@ -696,6 +757,7 @@
         document.getElementById('m-btn-send').textContent = t.mBtnSend;
         document.getElementById('b-uk').classList.toggle('active', lang === 'uk');
         document.getElementById('b-ru').classList.toggle('active', lang === 'ru');
+        applyStockStatus(currentInStock);
     }
 
     function openDrawer() {
@@ -1107,6 +1169,7 @@
     });
 
     document.addEventListener('DOMContentLoaded', () => {
+        loadStockForPage();
         updateCartUI();
         loadCartFromSupabaseIfLocalEmpty();
     });
