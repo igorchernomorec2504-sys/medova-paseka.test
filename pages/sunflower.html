@@ -20,7 +20,7 @@
     {
       "@context": "https://schema.org",
       "@type": "Product",
-      "sku": "MP01",
+      "sku": "MR01",
       "name": "Мед Соняшниковий",
       "image": ["https://medova-paseka.top/images/med.jpg"],
       "description": "Свіжий, густий та сонячний мед з власної пасіки.",
@@ -187,7 +187,7 @@
         .cart-steps { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
         .cart-step-pill { padding:8px 10px; border-radius:12px; font-size:12px; font-weight:700; text-align:center; border:1px solid var(--border); background:var(--bg); color:var(--muted); transition:.2s; }
         .cart-step-pill.active { background:#FFFBEB; border-color:var(--primary); color:var(--primary-dark); }
-        .cart-step-pill.done { background:#ECFDF5; border-color:#10B981; color:#047857; }
+        .cart-step-pill.done { background:#ECFDF5; border-color:#10B981; color:var(--primary-dark); }
 
         .citems { display:flex; flex-direction:column; gap:10px; max-height:240px; overflow-y:auto; margin-bottom:16px; padding-right:4px; }
         .citem { display:flex; align-items:center; gap:10px; padding:12px; border-radius:12px; background:var(--bg); border:1px solid var(--border); }
@@ -260,7 +260,7 @@
             <div class="thumbs" id="thumbs"></div>
         </div>
         <div class="infocol">
-            <div class="chips"><span class="chip sku" id="chipSku">ID: MP01</span><span class="chip cat" id="chipCat">🍯 Мед</span><span class="chip stock" id="stockChip">✓ В наявності</span></div>
+            <div class="chips"><span class="chip sku" id="chipSku">ID: MR01</span><span class="chip cat" id="chipCat">🍯 Мед</span><span class="chip stock" id="stockChip">✓ В наявності</span></div>
             <h1 class="p-title" id="pTitle">Назва товару</h1>
             <p class="p-short" id="pShort">Опис товару...</p>
             <div class="pricebox"><div class="price-now" id="displayPrice">0 <small>грн</small></div><div class="price-unit" id="priceUnit">за 1 шт</div></div>
@@ -360,7 +360,7 @@
     const SUPABASE_URL = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseUrl : "https://qqfnbzfmjemknxivfktb.supabase.co";
     const SUPABASE_KEY = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseKey : "sb_publishable__wWNK3PiFLCj29ofrP_jbw_jWGIv3-1";
     const NP_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/nova-poshta`;
-    const PAGE_SKU = 'MP01';
+    const PAGE_SKU = 'MR01';
 
     const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
@@ -368,7 +368,7 @@
 
     const productsData = {
         'sunflower': {
-            code:"MP01", title:"Мед Соняшниковий", emoji:"🌻", cat:"🍯 Мед",
+            code:"MR01", title:"Мед Соняшниковий", emoji:"🌻", cat:"🍯 Мед",
             packaging:"Харчова пластикова тара + захисна плівка",
             description:"Свіжий, густий та сонячний мед з власної пасіки. Натуральна кристалізація — знак якості та зрілості.",
             extendedDescription:"Соняшниковий мед має яскраво-жовтий колір, насичений солодкий смак та приємний легкий аромат. Він містить велику кількість глюкози, завдяки чому швидко кристалізується, утворюючи дрібнозернисту структуру. Чудово підходить для повсякденного вживання, випічки та підтримки енергії.",
