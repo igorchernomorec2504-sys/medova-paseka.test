@@ -200,14 +200,19 @@
         .stock-status-row {
             display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
         }
-        .sku-badge {
-            display: inline-flex; align-items: center; gap: 5px;
-            padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; letter-spacing: 0.03em;
-            background: #FFFBEB; color: var(--primary-dark); border: 1px solid #FDE68A;
+        .id-chip {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 700;
+            background: #F5F5F4; color: #57534E; border: 1px solid #E7E5E4;
+        }
+        .perga-chip {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 700;
+            background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A;
         }
         .out-of-stock-badge {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;
             background: var(--promo-red-bg); color: var(--promo-red); border: 1px solid var(--promo-red-border);
         }
 
@@ -398,7 +403,8 @@
 
         <div class="product-info">
             <div class="stock-status-row">
-                <span class="sku-badge" id="skuBadge">MR11</span>
+                <span class="id-chip" id="idChip">ID: MR11</span>
+                <span class="perga-chip" id="pergaChip">🍯 Перга</span>
                 <span class="out-of-stock-badge" id="stockBadge">✕ Немає в наявності</span>
             </div>
             <h1 id="p-title">Перга бджолина</h1>
@@ -561,7 +567,8 @@
             drCand: "🕯️ Свічки з вощини", drProp: "🛡️ Прополіс", drPoll: "⚡ Бджолиний пилок", drPerg: "🍯 Перга бджолина",
             bcHome: "Головна", bcCat: "Каталог", bcCur: "Перга бджолина",
             pBadge: "Бджолопродукти",
-            skuBadge: "MR11",
+            idChip: "ID: MR11",
+            pergaChip: "🍯 Перга",
             stockIn: "✓ В наявності",
             stockOut: "✕ Немає в наявності",
             pTitle: "Перга бджолина",
@@ -592,7 +599,8 @@
             drCand: "🕯️ Свечи из вощины", drProp: "🛡️ Прополис", drPoll: "⚡ Пчелиная пыльца", drPerg: "🍯 Перга пчелиная",
             bcHome: "Главная", bcCat: "Каталог", bcCur: "Перга пчелиная",
             pBadge: "Продукты пчеловодства",
-            skuBadge: "MR11",
+            idChip: "ID: MR11",
+            pergaChip: "🍯 Перга",
             stockIn: "✓ В наличии",
             stockOut: "✕ Нет в наличии",
             pTitle: "Перга пчелиная",
@@ -605,7 +613,7 @@
             artTitle: "🍯 Чем ценна натуральная пчелиная перга?",
             artP1: "Пергу часто называют «хлебом пчел»: пчелы утрамбовывают цветочную пыльцу в соты, заливают медом и запечатывают. В результате естественного брожения получается питательный продукт с мягким, слегка кисловатым вкусом и выраженным цветочным ароматом.",
             artP2: "Благодаря ферментации перга хорошо усваивается и содержит природный комплекс аминокислот, витаминов и микроэлементов. Ее ценят в межсезонье и в периоды повышенной нагрузки как часть сбалансированного рациона.",
-            ftRights: "Медовая пасека / все права защищені",
+            ftRights: "Медова пасіка / все права захищені",
             mTitle: "Ваш Кошик", mTot: "Общая сумма:", mTotStep2: "К оплате за товары:",
             mLName: "ФИО *", mLPhone: "Номер телефона *",
             mLDelivery: "Способ доставки *", mDelOptDefault: "Выберите способ доставки",
@@ -622,7 +630,6 @@
     function applyStockStatus(isInStock) {
         currentStockAvailable = Boolean(isInStock);
         const badge = document.getElementById('stockBadge');
-        const addBtn = document.getElementById('btnAddMain');
         const t = dict[currentLang] || dict.uk;
 
         if (badge) {
@@ -637,13 +644,6 @@
                 badge.style.borderColor = 'var(--promo-red-border)';
                 badge.style.color = 'var(--promo-red)';
             }
-        }
-
-        if (addBtn) {
-            addBtn.disabled = !currentStockAvailable;
-            addBtn.style.opacity = currentStockAvailable ? '' : '0.45';
-            addBtn.style.cursor = currentStockAvailable ? '' : 'not-allowed';
-            addBtn.style.pointerEvents = currentStockAvailable ? '' : 'none';
         }
 
         const schemaEl = document.getElementById('productSchema');
@@ -774,7 +774,8 @@
         document.getElementById('bc-cat').textContent = t.bcCat;
         document.getElementById('bc-cur').textContent = t.bcCur;
         document.getElementById('p-badge').textContent = t.pBadge;
-        document.getElementById('skuBadge').textContent = t.skuBadge;
+        document.getElementById('idChip').textContent = t.idChip;
+        document.getElementById('pergaChip').textContent = t.pergaChip;
         document.getElementById('p-title').textContent = t.pTitle;
         document.getElementById('p-lead').textContent = t.pLead;
         document.getElementById('size-label').textContent = t.sizeLabel;
@@ -998,7 +999,6 @@
     });
 
     function addSelectedToCart() {
-        if (!currentStockAvailable) return;
         const active = document.querySelector('#sizeGroup .size-btn.active');
         const price = parseInt(active.dataset.price);
         const size = active.dataset.size;
