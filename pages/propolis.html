@@ -260,7 +260,7 @@
             <div class="thumbs" id="thumbs"></div>
         </div>
         <div class="infocol">
-            <div class="chips"><span class="chip sku" id="chipSku">ID: MP06</span><span class="chip cat" id="chipCat">🛡️ Прополіс</span><span class="chip stock">✓ В наявності</span></div>
+            <div class="chips"><span class="chip sku" id="chipSku">ID: MP06</span><span class="chip cat" id="chipCat">🛡️ Прополіс</span><span class="chip stock" id="stockChip">✓ В наявності</span></div>
             <h1 class="p-title" id="pTitle">Назва товару</h1>
             <p class="p-short" id="pShort">Опис товару...</p>
             <div class="pricebox"><div class="price-now" id="displayPrice">0 <small>грн</small></div><div class="price-unit" id="priceUnit">за 1 шт</div></div>
@@ -360,6 +360,7 @@
     const SUPABASE_URL = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseUrl : "https://qqfnbzfmjemknxivfktb.supabase.co";
     const SUPABASE_KEY = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseKey : "sb_publishable__wWNK3PiFLCj29ofrP_jbw_jWGIv3-1";
     const NP_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/nova-poshta`;
+    const PAGE_SKU = 'MP06';
 
     const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
@@ -381,6 +382,57 @@
     let baseSelectedPrice = product.volumes[0].price, selectedPrice = baseSelectedPrice, selectedVariantName = product.volumes[0].name;
     let cart = typeof window.medovaGetCart === 'function' ? window.medovaGetCart() : [];
     let npSearchTimer = null;
+
+    function applyStockStatus(isInStock) {
+        const available = Boolean(isInStock);
+        const chip = document.getElementById('stockChip');
+
+        if (chip) {
+            if (available) {
+                chip.textContent = '✓ В наявності';
+                chip.style.background = '#ECFDF5';
+                chip.style.borderColor = '#A7F3D0';
+                chip.style.color = '#047857';
+            } else {
+                chip.textContent = '✕ Немає в наявності';
+                chip.style.background = '#FEF2F2';
+                chip.style.borderColor = '#FECACA';
+                chip.style.color = '#B91C1C';
+            }
+        }
+
+        const schemaEl = document.getElementById('productSchema');
+        if (schemaEl) {
+            try {
+                const schema = JSON.parse(schemaEl.textContent);
+                if (schema && schema.offers) {
+                    schema.offers.availability = available
+                        ? 'https://schema.org/InStock'
+                        : 'https://schema.org/OutOfStock';
+                    schemaEl.textContent = JSON.stringify(schema, null, 2);
+                }
+            } catch (err) {
+                console.warn('Schema update notice:', err);
+            }
+        }
+    }
+
+    async function loadStockForPage() {
+        applyStockStatus(true);
+        if (!supabaseClient) return;
+        try {
+            const { data, error } = await supabaseClient
+                .from('product_stock')
+                .select('in_stock')
+                .eq('sku', PAGE_SKU)
+                .maybeSingle();
+            if (!error && data) {
+                applyStockStatus(Boolean(data.in_stock));
+            }
+        } catch (err) {
+            console.warn('Stock load notice:', err);
+        }
+    }
 
     function escapeHtml(str){
         if (typeof window.medovaEscapeHtml === 'function') return window.medovaEscapeHtml(str);
@@ -440,6 +492,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         renderProductPage();
+        loadStockForPage();
         updateCartUI();
         loadCartFromSupabaseIfLocalEmpty();
     });
