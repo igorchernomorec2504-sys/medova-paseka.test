@@ -20,7 +20,7 @@
     {
       "@context": "https://schema.org",
       "@type": "Product",
-      "sku": "MP06",
+      "sku": "MR06",
       "name": "Натуральний бджолиний прополіс",
       "image": ["https://medova-paseka.top/images/propolis1.jpg"],
       "description": "Унікальний природний антибіотик та потужний антисептик напряму з пасіки.",
@@ -260,7 +260,7 @@
             <div class="thumbs" id="thumbs"></div>
         </div>
         <div class="infocol">
-            <div class="chips"><span class="chip sku" id="chipSku">ID: MP06</span><span class="chip cat" id="chipCat">🛡️ Прополіс</span><span class="chip stock" id="stockChip">✓ В наявності</span></div>
+            <div class="chips"><span class="chip sku" id="chipSku">ID: MR06</span><span class="chip cat" id="chipCat">🛡️ Прополіс</span><span class="chip stock" id="stockChip">✓ В наявності</span></div>
             <h1 class="p-title" id="pTitle">Назва товару</h1>
             <p class="p-short" id="pShort">Опис товару...</p>
             <div class="pricebox"><div class="price-now" id="displayPrice">0 <small>грн</small></div><div class="price-unit" id="priceUnit">за 1 шт</div></div>
@@ -360,7 +360,7 @@
     const SUPABASE_URL = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseUrl : "https://qqfnbzfmjemknxivfktb.supabase.co";
     const SUPABASE_KEY = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseKey : "sb_publishable__wWNK3PiFLCj29ofrP_jbw_jWGIv3-1";
     const NP_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/nova-poshta`;
-    const PAGE_SKU = 'MP06';
+    const PAGE_SKU = 'MR06';
 
     const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
@@ -368,7 +368,7 @@
 
     const productsData = {
         'propolis': {
-            code:"MP06", title:"Натуральний бджолиний прополіс", emoji:"🛡️", cat:"🛡️ Прополіс",
+            code:"MR06", title:"Натуральний бджолиний прополіс", emoji:"🛡️", cat:"🛡️ Прополіс",
             packaging:"Пластикова тара + паперова коробка 📦",
             description:"Унікальний природний антибіотик та потужний антисептик напряму з пасіки.",
             extendedDescription:"Прополіс — це унікальний смолистий продукт життєдіяльності бджіл, яким вони захищають вулик від бактерій. Це потужний природний імуностимулятор, який допомагає організму боротися із запаленнями, прискорює загоєння та підтримує захисні сили організму.",
