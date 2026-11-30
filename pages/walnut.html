@@ -379,7 +379,7 @@
             </div>
             <h1 id="p-title">Мед з волоським горіхом</h1>
             <p class="product-lead" id="p-lead">
-                Натуральний мед у поєднанні з добірним волоським горіхом з власної пасіки та саду в с. Захарівка. Наразі цього товару немає в наявності, але ви можете переглянути опис та обрати інші позиції з пасіки.
+                Натуральний мед у поєднанні з добірним волоським горіхом з власної пасіки та саду в с. Захарівка.
             </p>
 
             <span class="size-label" id="size-label">Оберіть об'єм:</span>
@@ -543,7 +543,7 @@
             pBadge: "Вітаміни",
             skuTitleChip: "MR03 • Мед з волоським горіхом",
             pTitle: "Мед з волоським горіхом",
-            pLead: "Натуральний мед у поєднанні з добірним волоським горіхом з власної пасіки та саду в с. Захарівка. Наразі цього товару немає в наявності, але ви можете переглянути опис та обрати інші позиції з пасіки.",
+            pLead: "Натуральний мед у поєднанні з добірним волоським горіхом з власної пасіки та саду в с. Захарівка.",
             sizeLabel: "Оберіть об'єм:",
             btnAdd: "🛒 Додати в кошик",
             inStock: "✓ В наявності", outOfStock: "✕ Немає в наявності",
@@ -578,7 +578,7 @@
             pBadge: "Витамины",
             skuTitleChip: "MR03 • Мед с грецким орехом",
             pTitle: "Мед с грецким орехом",
-            pLead: "Натуральный мед в сочетании с отборным грецким орехом с собственной пасеки и сада в с. Захаровка. Сейчас этого товара нет в наличии, но вы можете посмотреть описание и выбрать другие позиции с пасеки.",
+            pLead: "Натуральный мед в сочетании с отборным грецким орехом с собственной пасеки и сада в с. Захаровка.",
             sizeLabel: "Выберите объем:",
             btnAdd: "🛒 Добавить в корзину",
             inStock: "✓ В наличии", outOfStock: "✕ Нет в наличии",
@@ -606,6 +606,7 @@
             ]
         }
     };
+    window.dict = dict;
 
     const product = {
         code: PRODUCT_CODE,
@@ -634,6 +635,7 @@
             }
         }
 
+        // Кнопку покупки никогда не блокируем
         const btnAdd = document.getElementById('btnAddMain');
         if (btnAdd) {
             btnAdd.disabled = false;
@@ -658,6 +660,43 @@
         }
     }
 
+    function syncPricesFromMedovaStock() {
+        if (!window.medovaStock || typeof window.medovaStock.getRow !== 'function') return;
+        const row = window.medovaStock.getRow(PAGE_SKU) || window.medovaStock.getRow('MP03');
+        if (!row) return;
+
+        const dictPrices = (row.prices && typeof row.prices === 'object') ? row.prices : {};
+        let anyUpdated = false;
+
+        const updatedVols = product.volumes.map((v, idx) => {
+            if (v && v.name && Object.prototype.hasOwnProperty.call(dictPrices, v.name)) {
+                const pNum = Number(dictPrices[v.name]);
+                if (!isNaN(pNum) && pNum > 0) {
+                    anyUpdated = true;
+                    return { ...v, price: pNum };
+                }
+            }
+            // Если в product_stock задана общая цена row.price и нет цены по конкретной фасовке в prices
+            if (idx === 0 && !anyUpdated && row.price !== null && !isNaN(row.price) && row.price > 0) {
+                anyUpdated = true;
+                return { ...v, price: row.price };
+            }
+            return v;
+        });
+
+        if (anyUpdated) {
+            product.volumes = updatedVols;
+            ['uk', 'ru'].forEach(langKey => {
+                if (dict[langKey] && Array.isArray(dict[langKey].volumes)) {
+                    dict[langKey].volumes = dict[langKey].volumes.map((dv, i) => ({
+                        ...dv,
+                        price: updatedVols[i] ? updatedVols[i].price : dv.price
+                    }));
+                }
+            });
+        }
+    }
+
     function renderProductPage() {
         const t = dict[currentLang] || dict.uk;
         const sizeGroup = document.getElementById('sizeGroup');
@@ -669,7 +708,13 @@
             : 0;
 
         product.title = t.pTitle;
-        product.volumes = t.volumes.map(v => ({ ...v }));
+        const sourceVols = (Array.isArray(product.volumes) && product.volumes.length)
+            ? product.volumes
+            : t.volumes;
+        product.volumes = sourceVols.map((v, i) => ({
+            name: (t.volumes[i] && t.volumes[i].name) || v.name,
+            price: Number(v.price) || (t.volumes[i] ? t.volumes[i].price : 0)
+        }));
 
         sizeGroup.innerHTML = product.volumes.map((v, idx) => {
             const p = Number(v.price) || 0;
@@ -819,11 +864,9 @@
         document.getElementById('m-btn-send').textContent = t.mBtnSend;
         document.getElementById('b-uk').classList.toggle('active', lang === 'uk');
         document.getElementById('b-ru').classList.toggle('active', lang === 'ru');
+        syncPricesFromMedovaStock();
         renderProductPage();
         applyStockStatus(currentInStock);
-        if (window.medovaStock && typeof window.medovaStock.apply === 'function') {
-            window.medovaStock.apply(currentInStock);
-        }
     }
 
     function openDrawer() {
@@ -1233,7 +1276,9 @@
         loadCartFromSupabaseIfLocalEmpty();
 
         if (window.medovaStock && typeof window.medovaStock.apply === 'function') {
-            await window.medovaStock.apply(false);
+            await window.medovaStock.apply(true);
+            syncPricesFromMedovaStock();
+            renderProductPage();
             applyStockStatus(window.medovaStock.isInStock(PAGE_SKU));
         } else {
             applyStockStatus(false);
