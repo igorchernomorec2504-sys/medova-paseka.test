@@ -191,20 +191,24 @@ function medovaEscapeHtml(str) {
 }
 
 /* =========================================================
- * ЄДИНИЙ МОДУЛЬ НАЯВНОСТІ З ТАБЛИЦІ product_stock (SUPABASE)
+ * ЄДИНИЙ МОДУЛЬ НАЯВНОСТІ ТА ЦІН З ТАБЛИЦІ product_stock (SUPABASE)
  * ========================================================= */
 const medovaStock = {
     _map: null,
+    _rows: null,
     _promise: null,
 
     async fetchAll(force = false) {
-        if (!force && this._map) return this._map;
+        if (!force && this._map && this._rows) {
+            return { stockMap: this._map, rowsMap: this._rows };
+        }
         if (!force && this._promise) return this._promise;
 
         this._promise = (async () => {
             const stockMap = {};
+            const rowsMap = {};
             try {
-                const url = `${MEDOVA_CONFIG.supabaseUrl}/rest/v1/product_stock?select=sku,in_stock`;
+                const url = `${MEDOVA_CONFIG.supabaseUrl}/rest/v1/product_stock?select=sku,in_stock,price,title,prices,updated_at`;
                 const res = await fetch(url, {
                     headers: {
                         apikey: MEDOVA_CONFIG.supabaseKey,
@@ -216,7 +220,27 @@ const medovaStock = {
                     if (Array.isArray(rows)) {
                         rows.forEach(row => {
                             const sku = String(row.sku || '').trim().toUpperCase();
-                            if (sku) stockMap[sku] = Boolean(row.in_stock);
+                            if (!sku) return;
+                            stockMap[sku] = Boolean(row.in_stock);
+
+                            let parsedPrices = {};
+                            if (row.prices && typeof row.prices === 'object' && !Array.isArray(row.prices)) {
+                                parsedPrices = row.prices;
+                            } else if (typeof row.prices === 'string' && row.prices.trim()) {
+                                try {
+                                    const p = JSON.parse(row.prices);
+                                    if (p && typeof p === 'object') parsedPrices = p;
+                                } catch (_) {}
+                            }
+
+                            rowsMap[sku] = {
+                                sku,
+                                in_stock: Boolean(row.in_stock),
+                                price: row.price !== null && row.price !== undefined && row.price !== '' ? Number(row.price) : null,
+                                title: row.title ? String(row.title) : '',
+                                prices: parsedPrices,
+                                updated_at: row.updated_at || null
+                            };
                         });
                     }
                 }
@@ -224,12 +248,18 @@ const medovaStock = {
                 console.warn('medovaStock.fetchAll warning:', e);
             } finally {
                 this._map = stockMap;
+                this._rows = rowsMap;
                 this._promise = null;
             }
-            return stockMap;
+            return { stockMap, rowsMap };
         })();
 
         return this._promise;
+    },
+
+    getRow(sku) {
+        const key = String(sku || '').trim().toUpperCase();
+        return (this._rows && this._rows[key]) ? this._rows[key] : null;
     },
 
     isInStock(sku) {
@@ -304,6 +334,105 @@ const medovaStock = {
         } catch (_) {}
     },
 
+    applyPricesToCatalogCards() {
+        document.querySelectorAll('.product-card[data-prod-id]').forEach(card => {
+            const sku = String(card.getAttribute('data-prod-id') || '').trim().toUpperCase();
+            const row = this.getRow(sku);
+            if (!row) return;
+
+            const sizesContainer = card.querySelector('.sizes');
+            const sizeBtns = sizesContainer ? Array.from(sizesContainer.querySelectorAll('.size-btn')) : [];
+            const dictPrices = (row.prices && typeof row.prices === 'object') ? row.prices : {};
+
+            let updatedAnyBtn = false;
+            sizeBtns.forEach(btn => {
+                const sz = String(btn.getAttribute('data-size') || '').trim();
+                if (sz && Object.prototype.hasOwnProperty.call(dictPrices, sz)) {
+                    const pNum = Number(dictPrices[sz]);
+                    if (!isNaN(pNum) && pNum > 0) {
+                        btn.setAttribute('data-price', String(pNum));
+                        btn.textContent = `${sz} — ${pNum} ₴`;
+                        updatedAnyBtn = true;
+                    }
+                }
+            });
+
+            const activeBtn = card.querySelector('.size-btn.active') || sizeBtns[0];
+            let targetPrice = null;
+            if (activeBtn && activeBtn.getAttribute('data-price')) {
+                const activeP = Number(activeBtn.getAttribute('data-price'));
+                if (!isNaN(activeP) && activeP > 0) targetPrice = activeP;
+            }
+            if (!updatedAnyBtn && row.price !== null && !isNaN(row.price) && row.price > 0) {
+                targetPrice = row.price;
+                if (sizeBtns.length === 1) {
+                    const sz = String(sizeBtns[0].getAttribute('data-size') || '').trim();
+                    sizeBtns[0].setAttribute('data-price', String(row.price));
+                    if (sz) sizeBtns[0].textContent = `${sz} — ${row.price} ₴`;
+                }
+            }
+
+            if (targetPrice !== null) {
+                const priceEl = card.querySelector('.price');
+                if (priceEl) {
+                    const strikeEl = priceEl.querySelector('span[style*="line-through"]');
+                    if (strikeEl) {
+                        priceEl.innerHTML = `${strikeEl.outerHTML} ${targetPrice} <small>₴</small>`;
+                    } else {
+                        priceEl.innerHTML = `${targetPrice} <small>₴</small>`;
+                    }
+                }
+            }
+        });
+    },
+
+    applyPricesToSingleProductPage() {
+        const sku = this.detectSinglePageSku();
+        if (!sku) return;
+        const row = this.getRow(sku);
+        if (!row) return;
+
+        const dictPrices = (row.prices && typeof row.prices === 'object') ? row.prices : {};
+
+        if (typeof window.product === 'object' && window.product && Array.isArray(window.product.volumes)) {
+            let changed = false;
+            window.product.volumes = window.product.volumes.map(v => {
+                if (v && v.name && Object.prototype.hasOwnProperty.call(dictPrices, v.name)) {
+                    const pNum = Number(dictPrices[v.name]);
+                    if (!isNaN(pNum) && pNum > 0) {
+                        changed = true;
+                        return { ...v, price: pNum };
+                    }
+                }
+                return v;
+            });
+
+            if (!changed && row.price !== null && !isNaN(row.price) && row.price > 0 && window.product.volumes.length === 1) {
+                window.product.volumes[0] = { ...window.product.volumes[0], price: row.price };
+                changed = true;
+            }
+
+            const colorAdd = dictPrices.color_add !== undefined ? Number(dictPrices.color_add) : null;
+            if (colorAdd !== null && !isNaN(colorAdd) && colorAdd >= 0 && typeof window.colorOptionName === 'string') {
+                if (typeof window.colorPriceExtra === 'number' && window.colorPriceExtra > 0) {
+                    window.colorPriceExtra = colorAdd;
+                }
+            }
+
+            if (changed && typeof window.renderProductPage === 'function') {
+                window.renderProductPage();
+                if (colorAdd !== null && !isNaN(colorAdd) && colorAdd >= 0) {
+                    const colorBox = document.getElementById('colorbox');
+                    if (colorBox) {
+                        colorBox.innerHTML =
+                            `<div class="size on" onclick="selectColor('Натуральна',0,this)">Натуральна</div>` +
+                            `<div class="size" onclick="selectColor('Кольорова (+${colorAdd} грн)',${colorAdd},this)">Кольорова<span>+${colorAdd} грн</span></div>`;
+                    }
+                }
+            }
+        }
+    },
+
     async apply(force = false) {
         await this.fetchAll(force);
 
@@ -329,6 +458,10 @@ const medovaStock = {
         if (catalogSchema) {
             this.setSchemaAvailability(catalogSchema, false);
         }
+
+        // 4. Застосування цін з product_stock
+        this.applyPricesToCatalogCards();
+        this.applyPricesToSingleProductPage();
     }
 };
 
