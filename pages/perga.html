@@ -405,7 +405,7 @@
             <div class="stock-status-row">
                 <span class="id-chip" id="idChip">ID: MR11</span>
                 <span class="perga-chip" id="pergaChip">🍯 Перга</span>
-                <span class="out-of-stock-badge" id="stockBadge">✕ Немає в наявності</span>
+                <span class="out-of-stock-badge" id="stockBadge" data-sku="MR11">✕ Немає в наявності</span>
             </div>
             <h1 id="p-title">Перга бджолина</h1>
             <p class="product-lead" id="p-lead">
@@ -547,6 +547,8 @@
 <script>
     const PRODUCT_CODE = 'MR11';
     const PAGE_SKU = 'MR11';
+    window.PAGE_SKU = PAGE_SKU;
+
     const SUPABASE_URL = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseUrl : "https://qqfnbzfmjemknxivfktb.supabase.co";
     const SUPABASE_KEY = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseKey : "sb_publishable__wWNK3PiFLCj29ofrP_jbw_jWGIv3-1";
     const NP_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/nova-poshta`;
@@ -627,55 +629,12 @@
         }
     };
 
-    function applyStockStatus(isInStock) {
+    function syncStockBadgeText(isInStock) {
         currentStockAvailable = Boolean(isInStock);
         const badge = document.getElementById('stockBadge');
         const t = dict[currentLang] || dict.uk;
-
         if (badge) {
-            if (currentStockAvailable) {
-                badge.textContent = t.stockIn;
-                badge.style.background = '#ECFDF5';
-                badge.style.borderColor = '#A7F3D0';
-                badge.style.color = '#047857';
-            } else {
-                badge.textContent = t.stockOut;
-                badge.style.background = 'var(--promo-red-bg)';
-                badge.style.borderColor = 'var(--promo-red-border)';
-                badge.style.color = 'var(--promo-red)';
-            }
-        }
-
-        const schemaEl = document.getElementById('productSchema');
-        if (schemaEl) {
-            try {
-                const schema = JSON.parse(schemaEl.textContent);
-                if (schema && schema.offers) {
-                    schema.offers.availability = currentStockAvailable
-                        ? 'https://schema.org/InStock'
-                        : 'https://schema.org/OutOfStock';
-                    schemaEl.textContent = JSON.stringify(schema, null, 2);
-                }
-            } catch (err) {
-                console.warn('Schema update notice:', err);
-            }
-        }
-    }
-
-    async function loadStockForPage() {
-        applyStockStatus(false);
-        if (!supabaseClient) return;
-        try {
-            const { data, error } = await supabaseClient
-                .from('product_stock')
-                .select('in_stock')
-                .eq('sku', PAGE_SKU)
-                .maybeSingle();
-            if (!error && data) {
-                applyStockStatus(Boolean(data.in_stock));
-            }
-        } catch (err) {
-            console.warn('Stock load notice:', err);
+            badge.textContent = currentStockAvailable ? t.stockIn : t.stockOut;
         }
     }
 
@@ -815,7 +774,7 @@
         document.getElementById('m-btn-send').textContent = t.mBtnSend;
         document.getElementById('b-uk').classList.toggle('active', lang === 'uk');
         document.getElementById('b-ru').classList.toggle('active', lang === 'ru');
-        applyStockStatus(currentStockAvailable);
+        syncStockBadgeText(currentStockAvailable);
     }
 
     function openDrawer() {
@@ -1225,10 +1184,14 @@
         if (e.key === 'Escape') closeModal('orderModal');
     });
 
-    document.addEventListener('DOMContentLoaded', () => {
-        loadStockForPage();
+    document.addEventListener('DOMContentLoaded', async () => {
         updateCartUI();
         loadCartFromSupabaseIfLocalEmpty();
+
+        if (window.medovaStock && typeof window.medovaStock.apply === 'function') {
+            await window.medovaStock.apply(true);
+            syncStockBadgeText(window.medovaStock.isInStock(PAGE_SKU));
+        }
     });
 </script>
 </body>
