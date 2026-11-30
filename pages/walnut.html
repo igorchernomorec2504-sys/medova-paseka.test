@@ -614,16 +614,6 @@
     };
     window.product = product;
 
-    function syncBuyButtonAvailability(isInStock) {
-        currentInStock = Boolean(isInStock);
-        const btnAdd = document.getElementById('btnAddMain');
-        if (!btnAdd) return;
-        btnAdd.disabled = !currentInStock;
-        btnAdd.style.opacity = currentInStock ? '' : '0.45';
-        btnAdd.style.cursor = currentInStock ? '' : 'not-allowed';
-        btnAdd.style.pointerEvents = currentInStock ? '' : 'none';
-    }
-
     function applyStockStatus(isInStock) {
         const available = Boolean(isInStock);
         currentInStock = available;
@@ -643,7 +633,14 @@
                 chip.style.color = '#B91C1C';
             }
         }
-        syncBuyButtonAvailability(available);
+
+        const btnAdd = document.getElementById('btnAddMain');
+        if (btnAdd) {
+            btnAdd.disabled = false;
+            btnAdd.style.opacity = '';
+            btnAdd.style.cursor = 'pointer';
+            btnAdd.style.pointerEvents = 'auto';
+        }
 
         const schemaEl = document.getElementById('productSchema');
         if (schemaEl) {
@@ -1003,7 +1000,6 @@
     });
 
     function addSelectedToCart() {
-        if (!currentInStock) return;
         const active = document.querySelector('#sizeGroup .size-btn.active');
         if (!active) return;
         const price = parseInt(active.dataset.price, 10) || 0;
