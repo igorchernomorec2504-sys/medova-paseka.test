@@ -375,7 +375,7 @@
         <div class="product-info">
             <div class="top-meta-row">
                 <span class="sku-title-chip" id="skuTitleChip">MR03 • Мед з волоським горіхом</span>
-                <span class="stock-chip" id="stockChip">✕ Немає в наявності</span>
+                <span class="stock-chip" id="stockChip" data-sku="MR03">✕ Немає в наявності</span>
             </div>
             <h1 id="p-title">Мед з волоським горіхом</h1>
             <p class="product-lead" id="p-lead">
@@ -518,6 +518,9 @@
 
 <script>
     const PRODUCT_CODE = 'MR03';
+    const PAGE_SKU = PRODUCT_CODE;
+    window.PAGE_SKU = PAGE_SKU;
+
     const SUPABASE_URL = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseUrl : "https://qqfnbzfmjemknxivfktb.supabase.co";
     const SUPABASE_KEY = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseKey : "sb_publishable__wWNK3PiFLCj29ofrP_jbw_jWGIv3-1";
     const NP_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/nova-poshta`;
@@ -560,7 +563,12 @@
             mLComm: "Коментар", mBtnClose: "Продовжити покупки", mBtnNext: "Далі до оформлення →",
             mBtnBack: "← Назад", mBtnSend: "📤 Надіслати замовлення",
             cartName: "Мед з волоським горіхом",
-            step1Label: "1. Товари", step2Label: "2. Оформлення"
+            step1Label: "1. Товари", step2Label: "2. Оформлення",
+            volumes: [
+                { name: "0.25 л", price: 150 },
+                { name: "0.5 л", price: 280 },
+                { name: "1 л", price: 500 }
+            ]
         },
         ru: {
             lLogo: "Медовая Пасека", mCat: "Каталог", mAbout: "О нас", mDel: "Доставка", mCont: "Контакты",
@@ -590,17 +598,40 @@
             mLComm: "Комментарий", mBtnClose: "Продолжить покупки", mBtnNext: "Далее к оформлению →",
             mBtnBack: "← Назад", mBtnSend: "📤 Отправить заказ",
             cartName: "Мед с грецким орехом",
-            step1Label: "1. Товары", step2Label: "2. Оформление"
+            step1Label: "1. Товары", step2Label: "2. Оформление",
+            volumes: [
+                { name: "0.25 л", price: 150 },
+                { name: "0.5 л", price: 280 },
+                { name: "1 л", price: 500 }
+            ]
         }
     };
 
-    function applyStockStatus(isInStock) {
+    const product = {
+        code: PRODUCT_CODE,
+        title: dict.uk.pTitle,
+        volumes: dict.uk.volumes.map(v => ({ ...v }))
+    };
+    window.product = product;
+
+    function syncBuyButtonAvailability(isInStock) {
         currentInStock = Boolean(isInStock);
+        const btnAdd = document.getElementById('btnAddMain');
+        if (!btnAdd) return;
+        btnAdd.disabled = !currentInStock;
+        btnAdd.style.opacity = currentInStock ? '' : '0.45';
+        btnAdd.style.cursor = currentInStock ? '' : 'not-allowed';
+        btnAdd.style.pointerEvents = currentInStock ? '' : 'none';
+    }
+
+    function applyStockStatus(isInStock) {
+        const available = Boolean(isInStock);
+        currentInStock = available;
         const chip = document.getElementById('stockChip');
-        const t = dict[currentLang];
+        const t = dict[currentLang] || dict.uk;
 
         if (chip) {
-            if (currentInStock) {
+            if (available) {
                 chip.textContent = t.inStock;
                 chip.style.background = '#ECFDF5';
                 chip.style.borderColor = '#A7F3D0';
@@ -612,13 +643,14 @@
                 chip.style.color = '#B91C1C';
             }
         }
+        syncBuyButtonAvailability(available);
 
         const schemaEl = document.getElementById('productSchema');
         if (schemaEl) {
             try {
                 const schema = JSON.parse(schemaEl.textContent);
                 if (schema && schema.offers) {
-                    schema.offers.availability = currentInStock
+                    schema.offers.availability = available
                         ? 'https://schema.org/InStock'
                         : 'https://schema.org/OutOfStock';
                     schemaEl.textContent = JSON.stringify(schema, null, 2);
@@ -629,22 +661,41 @@
         }
     }
 
-    async function loadStockForPage() {
-        applyStockStatus(false);
-        if (!supabaseClient) return;
-        try {
-            const { data, error } = await supabaseClient
-                .from('product_stock')
-                .select('in_stock')
-                .eq('sku', PRODUCT_CODE)
-                .maybeSingle();
-            if (!error && data && typeof data.in_stock === 'boolean') {
-                applyStockStatus(data.in_stock);
-            }
-        } catch (err) {
-            console.warn('Stock load notice:', err);
+    function renderProductPage() {
+        const t = dict[currentLang] || dict.uk;
+        const sizeGroup = document.getElementById('sizeGroup');
+        if (!sizeGroup) return;
+
+        const currentActive = sizeGroup.querySelector('.size-btn.active');
+        const activeIdx = currentActive
+            ? Array.from(sizeGroup.querySelectorAll('.size-btn')).indexOf(currentActive)
+            : 0;
+
+        product.title = t.pTitle;
+        product.volumes = t.volumes.map(v => ({ ...v }));
+
+        sizeGroup.innerHTML = product.volumes.map((v, idx) => {
+            const p = Number(v.price) || 0;
+            const isAct = idx === (activeIdx >= 0 ? activeIdx : 0);
+            return `<button type="button" class="size-btn${isAct ? ' active' : ''}" data-price="${p}" data-size="${escapeHtml(v.name)}">${escapeHtml(v.name)} — ${p} грн</button>`;
+        }).join('');
+
+        sizeGroup.querySelectorAll('.size-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                sizeGroup.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const priceEl = document.getElementById('selectedPrice');
+                if (priceEl) priceEl.textContent = this.dataset.price;
+            });
+        });
+
+        const activeBtn = sizeGroup.querySelector('.size-btn.active') || sizeGroup.querySelector('.size-btn');
+        const priceEl = document.getElementById('selectedPrice');
+        if (activeBtn && priceEl) {
+            priceEl.textContent = activeBtn.dataset.price;
         }
     }
+    window.renderProductPage = renderProductPage;
 
     function escapeHtml(str){
         if (typeof window.medovaEscapeHtml === 'function') return window.medovaEscapeHtml(str);
@@ -771,7 +822,11 @@
         document.getElementById('m-btn-send').textContent = t.mBtnSend;
         document.getElementById('b-uk').classList.toggle('active', lang === 'uk');
         document.getElementById('b-ru').classList.toggle('active', lang === 'ru');
+        renderProductPage();
         applyStockStatus(currentInStock);
+        if (window.medovaStock && typeof window.medovaStock.apply === 'function') {
+            window.medovaStock.apply(currentInStock);
+        }
     }
 
     function openDrawer() {
@@ -947,17 +1002,11 @@
         }
     });
 
-    document.querySelectorAll('#sizeGroup .size-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            document.querySelectorAll('#sizeGroup .size-btn').forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            document.getElementById('selectedPrice').textContent = this.dataset.price;
-        });
-    });
-
     function addSelectedToCart() {
+        if (!currentInStock) return;
         const active = document.querySelector('#sizeGroup .size-btn.active');
-        const price = parseInt(active.dataset.price);
+        if (!active) return;
+        const price = parseInt(active.dataset.price, 10) || 0;
         const size = active.dataset.size;
         const fullName = typeof window.medovaFormatItemName === 'function'
             ? window.medovaFormatItemName(PRODUCT_CODE, dict[currentLang].cartName, size)
@@ -1182,10 +1231,17 @@
         if (e.key === 'Escape') closeModal('orderModal');
     });
 
-    document.addEventListener('DOMContentLoaded', () => {
-        loadStockForPage();
+    document.addEventListener('DOMContentLoaded', async () => {
+        renderProductPage();
         updateCartUI();
         loadCartFromSupabaseIfLocalEmpty();
+
+        if (window.medovaStock && typeof window.medovaStock.apply === 'function') {
+            await window.medovaStock.apply(false);
+            applyStockStatus(window.medovaStock.isInStock(PAGE_SKU));
+        } else {
+            applyStockStatus(false);
+        }
     });
 </script>
 </body>
