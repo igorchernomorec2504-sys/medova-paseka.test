@@ -69,9 +69,9 @@ const MEDOVA_PAGE_FILE_SKU = {
     'candles': 'MR05',
     'propolis': 'MR06',
     'pollen': 'MR07',
-    'patriot': 'MR08',
-    'zatyshok': 'MR09',
-    'waxset': 'MR10',
+    'patriot': 'MP08',
+    'zatyshok': 'MP09',
+    'waxset': 'MP10',
     'perga': 'MR11'
 };
 
@@ -393,9 +393,9 @@ const medovaStock = {
         if (!row) return;
 
         const dictPrices = (row.prices && typeof row.prices === 'object') ? row.prices : {};
+        let changed = false;
 
         if (typeof window.product === 'object' && window.product && Array.isArray(window.product.volumes)) {
-            let changed = false;
             window.product.volumes = window.product.volumes.map(v => {
                 if (v && v.name && Object.prototype.hasOwnProperty.call(dictPrices, v.name)) {
                     const pNum = Number(dictPrices[v.name]);
@@ -407,9 +407,23 @@ const medovaStock = {
                 return v;
             });
 
-            if (!changed && row.price !== null && !isNaN(row.price) && row.price > 0 && window.product.volumes.length === 1) {
-                window.product.volumes[0] = { ...window.product.volumes[0], price: row.price };
-                changed = true;
+            if (!changed && row.price !== null && !isNaN(row.price) && row.price > 0 && window.product.volumes.length > 0) {
+                if (window.product.volumes.length === 1) {
+                    window.product.volumes[0] = { ...window.product.volumes[0], price: row.price };
+                    changed = true;
+                }
+            }
+
+            // Синхронізуємо ціни у словник мов сторінки, щоб при зміні мови ціни не скидалися
+            if (changed && typeof window.dict === 'object' && window.dict) {
+                ['uk', 'ru'].forEach(langKey => {
+                    if (window.dict[langKey] && Array.isArray(window.dict[langKey].volumes)) {
+                        window.dict[langKey].volumes = window.dict[langKey].volumes.map((dv, i) => {
+                            const updatedVol = window.product.volumes[i];
+                            return updatedVol ? { ...dv, price: updatedVol.price } : dv;
+                        });
+                    }
+                });
             }
 
             const colorAdd = dictPrices.color_add !== undefined ? Number(dictPrices.color_add) : null;
@@ -436,7 +450,11 @@ const medovaStock = {
     async apply(force = false) {
         await this.fetchAll(force);
 
-        // 1. Усі чіпи з data-stock-chip="MR01".."MR11" (на головній або будь-де)
+        // 1. Застосування цін з product_stock
+        this.applyPricesToCatalogCards();
+        this.applyPricesToSingleProductPage();
+
+        // 2. Усі чіпи з data-stock-chip="MR01".."MR11" (на головній або будь-де)
         const chips = document.querySelectorAll('[data-stock-chip]');
         chips.forEach(chip => {
             const sku = String(chip.getAttribute('data-stock-chip') || '').trim().toUpperCase();
@@ -444,7 +462,7 @@ const medovaStock = {
             this.setChipState(chip, this.isInStock(sku));
         });
 
-        // 2. Окрема сторінка товару (#stockChip)
+        // 3. Окрема сторінка товару (#stockChip)
         const pageSku = this.detectSinglePageSku();
         const singleChip = document.getElementById('stockChip');
         if (pageSku && singleChip) {
@@ -453,15 +471,11 @@ const medovaStock = {
             this.setSchemaAvailability(document.getElementById('productSchema'), available);
         }
 
-        // 3. Схема каталогу на головній (якщо є)
+        // 4. Схема каталогу на головній (якщо є)
         const catalogSchema = document.getElementById('mainCatalogSchema');
         if (catalogSchema) {
             this.setSchemaAvailability(catalogSchema, false);
         }
-
-        // 4. Застосування цін з product_stock
-        this.applyPricesToCatalogCards();
-        this.applyPricesToSingleProductPage();
     }
 };
 
