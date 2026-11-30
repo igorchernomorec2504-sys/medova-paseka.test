@@ -278,7 +278,7 @@
             <div class="thumbs" id="thumbs"></div>
         </div>
         <div class="infocol">
-            <div class="chips"><span class="chip sku" id="chipSku">ID: MR05</span><span class="chip cat" id="chipCat">🕯️ Свічки</span><span class="chip stock" id="stockChip">✓ В наявності</span></div>
+            <div class="chips"><span class="chip sku" id="chipSku">ID: MR05</span><span class="chip cat" id="chipCat">🕯️ Свічки</span><span class="chip stock" id="stockChip" data-sku="MR05">✓ В наявності</span></div>
             <h1 class="p-title" id="pTitle">Назва товару</h1>
             <p class="p-short" id="pShort">Опис товару...</p>
             <div class="pricebox"><div class="price-now" id="displayPrice">0 <small>грн</small></div><div class="price-unit" id="priceUnit">за 1 шт</div></div>
@@ -385,6 +385,7 @@
     const SUPABASE_KEY = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseKey : "sb_publishable__wWNK3PiFLCj29ofrP_jbw_jWGIv3-1";
     const NP_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/nova-poshta`;
     const PAGE_SKU = 'MR05';
+    window.PAGE_SKU = PAGE_SKU;
 
     const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
@@ -403,71 +404,27 @@
 
     const itemKey = 'candles';
     const product = productsData[itemKey];
+    window.product = product;
+
     let baseSelectedPrice = product.volumes[0].price;
     let selectedPrice = baseSelectedPrice;
     let selectedVariantName = product.volumes[0].name;
     let colorOptionName = "Натуральна";
     let colorPriceExtra = 0;
+    window.colorPriceExtra = colorPriceExtra;
+
     let cart = typeof window.medovaGetCart === 'function' ? window.medovaGetCart() : [];
     let npSearchTimer = null;
 
-    function applyStockStatus(isInStock) {
+    function syncBuyButtonsAvailability(isInStock) {
         const available = Boolean(isInStock);
-        const chip = document.getElementById('stockChip');
         const buyButtons = document.querySelectorAll('.buyrow .btn, #stickyBuyBtn');
-
-        if (chip) {
-            if (available) {
-                chip.textContent = '✓ В наявності';
-                chip.style.background = '#ECFDF5';
-                chip.style.borderColor = '#A7F3D0';
-                chip.style.color = '#047857';
-            } else {
-                chip.textContent = '✕ Немає в наявності';
-                chip.style.background = '#FEF2F2';
-                chip.style.borderColor = '#FECACA';
-                chip.style.color = '#B91C1C';
-            }
-        }
-
         buyButtons.forEach(btn => {
             btn.disabled = !available;
             btn.style.opacity = available ? '' : '0.45';
             btn.style.cursor = available ? '' : 'not-allowed';
             btn.style.pointerEvents = available ? '' : 'none';
         });
-
-        const schemaEl = document.getElementById('productSchema');
-        if (schemaEl) {
-            try {
-                const schema = JSON.parse(schemaEl.textContent);
-                if (schema && schema.offers) {
-                    schema.offers.availability = available
-                        ? 'https://schema.org/InStock'
-                        : 'https://schema.org/OutOfStock';
-                    schemaEl.textContent = JSON.stringify(schema, null, 2);
-                }
-            } catch (err) {
-                console.warn('Schema update notice:', err);
-            }
-        }
-    }
-
-    async function loadStockForPage() {
-        applyStockStatus(true);
-        if (!supabaseClient) return;
-        try {
-            const { data, error } = await supabaseClient
-                .from('product_stock')
-                .select('in_stock')
-                .eq('sku', PAGE_SKU)
-                .maybeSingle();
-            if (!error && data) {
-                applyStockStatus(Boolean(data.in_stock));
-            }
-        } catch (err) {
-            console.warn('Stock load notice:', err);
-        }
     }
 
     function escapeHtml(str){
@@ -526,11 +483,17 @@
         }
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
         renderProductPage();
-        loadStockForPage();
         updateCartUI();
         loadCartFromSupabaseIfLocalEmpty();
+
+        if (window.medovaStock && typeof window.medovaStock.apply === 'function') {
+            await window.medovaStock.apply(true);
+            syncBuyButtonsAvailability(window.medovaStock.isInStock(PAGE_SKU));
+        } else {
+            syncBuyButtonsAvailability(true);
+        }
     });
 
     function onDeliveryMethodChange() {
@@ -714,78 +677,115 @@
         }
     });
 
+    function setText(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    }
+
+    function setHtml(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = val;
+    }
+
     function renderProductPage(){
-        document.getElementById('crumbTitle').textContent = product.title;
-        document.getElementById('chipSku').textContent = 'ID: ' + product.code;
-        document.getElementById('pTitle').textContent = product.title;
-        document.getElementById('pShort').textContent = product.description;
-        document.getElementById('extendedDesc').textContent = product.extendedDescription;
-        document.getElementById('chipCat').textContent = product.cat;
-        document.getElementById('galfall').textContent = product.emoji;
-        document.getElementById('packText').textContent = product.packaging;
+        setText('crumbTitle', product.title);
+        setText('chipSku', 'ID: ' + product.code);
+        setText('pTitle', product.title);
+        setText('pShort', product.description);
+        setText('extendedDesc', product.extendedDescription);
+        setText('chipCat', product.cat);
+        setText('galfall', product.emoji);
+        setText('packText', product.packaging);
 
         const mainImg = document.getElementById('mainImage');
-        mainImg.onerror = function(){ this.style.display='none'; };
-        mainImg.onload = function(){ this.style.display='block'; };
-        mainImg.src = product.images[0];
-        mainImg.alt = product.title;
+        if (mainImg) {
+            mainImg.onerror = function(){ this.style.display='none'; };
+            mainImg.onload = function(){ this.style.display='block'; };
+            mainImg.src = product.images[0];
+            mainImg.alt = product.title;
+        }
 
-        document.getElementById('thumbs').innerHTML = product.images.map((img,i)=>
-            `<img src="${img}" alt="${escapeHtml(product.title)}" class="thumb ${i===0?'on':''}" onclick="changeImage('${img}',this)" onerror="this.style.display='none'">`
-        ).join('');
+        const thumbsEl = document.getElementById('thumbs');
+        if (thumbsEl) {
+            thumbsEl.innerHTML = product.images.map((img,i)=>
+                `<img src="${img}" alt="${escapeHtml(product.title)}" class="thumb ${i===0?'on':''}" onclick="changeImage('${img}',this)" onerror="this.style.display='none'">`
+            ).join('');
+        }
 
-        document.getElementById('sizebox').innerHTML = product.volumes.map((v,i)=>
-            `<div class="size ${i===0?'on':''}" onclick="selectVolume(${v.price},'${v.name}',this)">${v.name}<span>${v.price} грн</span></div>`
-        ).join('');
-        document.getElementById('colorbox').innerHTML =
-            `<div class="size on" onclick="selectColor('Натуральна',0,this)">Натуральна</div>
-             <div class="size" onclick="selectColor('Кольорова (+20 грн)',20,this)">Кольорова<span>+20 грн</span></div>`;
+        const sizeboxEl = document.getElementById('sizebox');
+        if (sizeboxEl && Array.isArray(product.volumes) && product.volumes.length) {
+            sizeboxEl.innerHTML = product.volumes.map((v,i)=>
+                `<div class="size ${i===0?'on':''}" onclick="selectVolume(${Number(v.price)||0},'${escapeHtml(v.name)}',this)">${escapeHtml(v.name)}<span>${Number(v.price)||0} грн</span></div>`
+            ).join('');
+            baseSelectedPrice = Number(product.volumes[0].price) || 0;
+            selectedVariantName = product.volumes[0].name;
+        }
+
+        const colorboxEl = document.getElementById('colorbox');
+        if (colorboxEl) {
+            const extraVal = Number(window.colorPriceExtra || colorPriceExtra || 20);
+            colorboxEl.innerHTML =
+                `<div class="size on" onclick="selectColor('Натуральна',0,this)">Натуральна</div>
+                 <div class="size" onclick="selectColor('Кольорова (+${extraVal} грн)',${extraVal},this)">Кольорова<span>+${extraVal} грн</span></div>`;
+            colorOptionName = 'Натуральна';
+            colorPriceExtra = 0;
+            window.colorPriceExtra = 0;
+        }
+
         updateTotalPrice();
     }
+    window.renderProductPage = renderProductPage;
 
     function changeImage(src, thumb){
         const main = document.getElementById('mainImage');
-        main.style.display='block';
-        main.src = src;
+        if (main) {
+            main.style.display='block';
+            main.src = src;
+        }
         document.querySelectorAll('.thumb').forEach(t=>t.classList.remove('on'));
-        thumb.classList.add('on');
+        if (thumb) thumb.classList.add('on');
     }
 
     function selectVolume(price,name,el){
-        baseSelectedPrice = price;
+        baseSelectedPrice = Number(price) || 0;
         selectedVariantName = name;
         document.querySelectorAll('#sizebox .size').forEach(s=>s.classList.remove('on'));
-        el.classList.add('on');
+        if (el) el.classList.add('on');
         updateTotalPrice();
     }
 
     function selectColor(name,extra,el){
         colorOptionName = name;
-        colorPriceExtra = extra;
+        colorPriceExtra = Number(extra) || 0;
+        window.colorPriceExtra = colorPriceExtra;
         document.querySelectorAll('#colorbox .size').forEach(s=>s.classList.remove('on'));
-        el.classList.add('on');
+        if (el) el.classList.add('on');
         updateTotalPrice();
     }
 
     function updateTotalPrice(){
         const qtyInput = document.getElementById('prodQty');
-        const qty = Math.max(1, Math.min(99, parseInt(qtyInput.value) || 1));
-        qtyInput.value = qty;
-        selectedPrice = baseSelectedPrice + colorPriceExtra;
+        const rawQty = qtyInput ? parseInt(qtyInput.value, 10) : 1;
+        const qty = Math.max(1, Math.min(99, rawQty || 1));
+        if (qtyInput) qtyInput.value = qty;
+
+        selectedPrice = (Number(baseSelectedPrice) || 0) + (Number(colorPriceExtra) || 0);
         const lineTotal = selectedPrice * qty;
-        document.getElementById('displayPrice').innerHTML = lineTotal + ' <small>грн</small>';
-        document.getElementById('priceUnit').textContent = qty > 1
+
+        setHtml('displayPrice', lineTotal + ' <small>грн</small>');
+        setText('priceUnit', qty > 1
             ? `${qty} × ${selectedPrice} грн (${selectedVariantName})`
-            : `за ${selectedVariantName || '1 шт'}`;
-        document.getElementById('stickyPrice').textContent = lineTotal + ' грн';
-        document.getElementById('stickySize').textContent = qty > 1
+            : `за ${selectedVariantName || '1 шт'}`);
+        setText('stickyPrice', lineTotal + ' грн');
+        setText('stickySize', qty > 1
             ? `${selectedVariantName} × ${qty}`
-            : (selectedVariantName || product.title);
+            : (selectedVariantName || product.title));
     }
 
     function changeQty(delta){
         const input = document.getElementById('prodQty');
-        input.value = Math.max(1, Math.min(99, (parseInt(input.value) || 1) + delta));
+        if (!input) return;
+        input.value = Math.max(1, Math.min(99, (parseInt(input.value, 10) || 1) + delta));
         updateTotalPrice();
     }
 
@@ -800,11 +800,12 @@
     }
 
     function updateCartUI(){
-        document.getElementById('cartCount').textContent = cart.reduce((s,i)=>s+(parseInt(i.qty,10)||1),0);
+        setText('cartCount', cart.reduce((s,i)=>s+(parseInt(i.qty,10)||1),0));
     }
 
     function addToCartFromPage(goCheckout = false){
-        const qty = parseInt(document.getElementById('prodQty').value) || 1;
+        const qtyInput = document.getElementById('prodQty');
+        const qty = qtyInput ? (parseInt(qtyInput.value, 10) || 1) : 1;
         const variantLabel = `${selectedVariantName} · ${colorOptionName}`;
         const fullName = typeof window.medovaFormatItemName === 'function'
             ? window.medovaFormatItemName(product.code, product.title, variantLabel)
@@ -817,7 +818,7 @@
         cart = nextCart;
         saveCart();
         showToast('Додано в кошик: ' + fullName, 'ok');
-        document.getElementById('prodQty').value = 1;
+        if (qtyInput) qtyInput.value = 1;
         updateTotalPrice();
         if (goCheckout){
             openCartModal(2);
@@ -853,30 +854,30 @@
         const total = cart.reduce((s,i)=>s+(Number(i.price)||0)*(parseInt(i.qty,10)||1),0);
 
         if (step === 2){
-            document.getElementById('step2TotalSum').textContent = total;
-            step1.style.display = 'none';
-            form.style.display = 'block';
-            pill1.classList.remove('active');
-            pill1.classList.add('done');
-            pill2.classList.add('active');
+            setText('step2TotalSum', total);
+            if (step1) step1.style.display = 'none';
+            if (form) form.style.display = 'block';
+            if (pill1) { pill1.classList.remove('active'); pill1.classList.add('done'); }
+            if (pill2) pill2.classList.add('active');
         } else {
-            step1.style.display = 'block';
-            form.style.display = 'none';
-            pill1.classList.add('active');
-            pill1.classList.remove('done');
-            pill2.classList.remove('active');
+            if (step1) step1.style.display = 'block';
+            if (form) form.style.display = 'none';
+            if (pill1) { pill1.classList.add('active'); pill1.classList.remove('done'); }
+            if (pill2) pill2.classList.remove('active');
             renderCartModal(1);
         }
     }
 
     function openCartModal(startStep = 1){
         renderCartModal(startStep);
-        document.getElementById('cartModal').classList.add('open');
+        const m = document.getElementById('cartModal');
+        if (m) m.classList.add('open');
         document.body.style.overflow='hidden';
     }
 
     function closeCartModal(){
-        document.getElementById('cartModal').classList.remove('open');
+        const m = document.getElementById('cartModal');
+        if (m) m.classList.remove('open');
         document.body.style.overflow='';
     }
 
@@ -885,18 +886,17 @@
               empty = document.getElementById('cartEmpty'),
               content = document.getElementById('cartContent'),
               stepsBar = document.getElementById('cartStepsBar'),
-              totalEl = document.getElementById('cartTotalSum'),
               prog = document.getElementById('deliveryProgressBox');
 
         if (!cart.length){
-            empty.style.display='block';
-            content.style.display='none';
-            stepsBar.style.display='none';
+            if (empty) empty.style.display='block';
+            if (content) content.style.display='none';
+            if (stepsBar) stepsBar.style.display='none';
             return;
         }
-        empty.style.display='none';
-        content.style.display='block';
-        stepsBar.style.display='grid';
+        if (empty) empty.style.display='none';
+        if (content) content.style.display='block';
+        if (stepsBar) stepsBar.style.display='grid';
 
         let html='', total=0;
         cart.forEach((item,i)=>{
@@ -915,26 +915,31 @@
                 <button type="button" class="cdel" onclick="removeFromCart(${i})">✕</button>
             </div>`;
         });
-        list.innerHTML = html;
-        totalEl.textContent = total;
+        if (list) list.innerHTML = html;
+        setText('cartTotalSum', total);
 
         const threshold = 1000;
-        if (total >= threshold){
-            prog.className='mprog done';
-            prog.innerHTML='🎉 <span class="promo-red-txt" style="color:#047857;">Акція:</span> у вас безкоштовна доставка (від 1000 грн)!';
-        } else {
-            prog.className='mprog';
-            prog.innerHTML=`🚚 <span class="promo-red-txt">Акція (від 1000 грн):</span> до безкоштовної доставки ще <b>${threshold-total} грн</b>`;
+        if (prog) {
+            if (total >= threshold){
+                prog.className='mprog done';
+                prog.innerHTML='🎉 <span class="promo-red-txt" style="color:#047857;">Акція:</span> у вас безкоштовна доставка (від 1000 грн)!';
+            } else {
+                prog.className='mprog';
+                prog.innerHTML=`🚚 <span class="promo-red-txt">Акція (від 1000 грн):</span> до безкоштовної доставки ще <b>${threshold-total} грн</b>`;
+            }
         }
 
         if (targetStep === 2){
             goToCheckoutStep(2);
         } else {
-            document.getElementById('cartStep1').style.display = 'block';
-            document.getElementById('orderForm').style.display = 'none';
-            document.getElementById('stepPill1').classList.add('active');
-            document.getElementById('stepPill1').classList.remove('done');
-            document.getElementById('stepPill2').classList.remove('active');
+            const s1 = document.getElementById('cartStep1');
+            const of = document.getElementById('orderForm');
+            const p1 = document.getElementById('stepPill1');
+            const p2 = document.getElementById('stepPill2');
+            if (s1) s1.style.display = 'block';
+            if (of) of.style.display = 'none';
+            if (p1) { p1.classList.add('active'); p1.classList.remove('done'); }
+            if (p2) p2.classList.remove('active');
         }
     }
 
@@ -1031,8 +1036,10 @@
         const box = document.getElementById('toasts'), el = document.createElement('div');
         el.className = 'toast ' + (type||'ok');
         el.innerHTML = `<span>${type==='ok'?'✅':'⚠️'}</span><span>${escapeHtml(msg)}</span>`;
-        box.appendChild(el);
-        setTimeout(()=>{ el.style.opacity='0'; el.style.transform='translateX(30px)'; setTimeout(()=>el.remove(),300); },3000);
+        if (box) {
+            box.appendChild(el);
+            setTimeout(()=>{ el.style.opacity='0'; el.style.transform='translateX(30px)'; setTimeout(()=>el.remove(),300); },3000);
+        }
     }
 
     document.getElementById('cartModal').addEventListener('click', e=>{ if(e.target.id==='cartModal') closeCartModal(); });
