@@ -197,23 +197,18 @@
         .thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .thumb-btn:hover, .thumb-btn.active { border-color: var(--primary); transform: translateY(-2px); }
 
-        .stock-status-row {
+        .top-meta-row {
             display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
         }
-        .id-chip {
-            display: inline-flex; align-items: center; gap: 4px;
-            padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 700;
-            background: #F5F5F4; color: #57534E; border: 1px solid #E7E5E4;
+        .sku-title-chip {
+            display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px;
+            font-size: 12px; font-weight: 700;
+            background: #FFFBEB; border: 1px solid #FDE68A; color: var(--primary-dark);
         }
-        .perga-chip {
-            display: inline-flex; align-items: center; gap: 4px;
-            padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 700;
-            background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A;
-        }
-        .out-of-stock-badge {
-            display: inline-flex; align-items: center; gap: 5px;
-            padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;
-            background: var(--promo-red-bg); color: var(--promo-red); border: 1px solid var(--promo-red-border);
+        .stock-chip {
+            display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px;
+            font-size: 12px; font-weight: 700;
+            background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C;
         }
 
         .product-info h1 { font-size: 42px; font-weight: 700; line-height: 1.15; margin-bottom: 14px; }
@@ -402,10 +397,9 @@
         </div>
 
         <div class="product-info">
-            <div class="stock-status-row">
-                <span class="id-chip" id="idChip">ID: MR11</span>
-                <span class="perga-chip" id="pergaChip">🍯 Перга</span>
-                <span class="out-of-stock-badge" id="stockBadge" data-sku="MR11">✕ Немає в наявності</span>
+            <div class="top-meta-row">
+                <span class="sku-title-chip" id="skuTitleChip">MR11 • Перга бджолина</span>
+                <span class="stock-chip" id="stockChip" data-sku="MR11">✕ Немає в наявності</span>
             </div>
             <h1 id="p-title">Перга бджолина</h1>
             <p class="product-lead" id="p-lead">
@@ -546,7 +540,7 @@
 
 <script>
     const PRODUCT_CODE = 'MR11';
-    const PAGE_SKU = 'MR11';
+    const PAGE_SKU = PRODUCT_CODE;
     window.PAGE_SKU = PAGE_SKU;
 
     const SUPABASE_URL = window.MEDOVA_CONFIG ? window.MEDOVA_CONFIG.supabaseUrl : "https://qqfnbzfmjemknxivfktb.supabase.co";
@@ -558,7 +552,7 @@
         : null;
 
     let currentLang = 'uk';
-    let currentStockAvailable = false;
+    let currentInStock = false;
     let cart = typeof window.medovaGetCart === 'function' ? window.medovaGetCart() : [];
     let npSearchTimer = null;
 
@@ -569,14 +563,12 @@
             drCand: "🕯️ Свічки з вощини", drProp: "🛡️ Прополіс", drPoll: "⚡ Бджолиний пилок", drPerg: "🍯 Перга бджолина",
             bcHome: "Головна", bcCat: "Каталог", bcCur: "Перга бджолина",
             pBadge: "Бджолопродукти",
-            idChip: "ID: MR11",
-            pergaChip: "🍯 Перга",
-            stockIn: "✓ В наявності",
-            stockOut: "✕ Немає в наявності",
+            skuTitleChip: "MR11 • Перга бджолина",
             pTitle: "Перга бджолина",
             pLead: "Натуральна перга з власної пасіки в с. Захарівка. Ферментований бджолами квітковий пилок у стільниках із приємним кисло-солодким смаком для щоденної підтримки організму.",
             sizeLabel: "Оберіть фасування:",
             btnAdd: "🛒 Додати в кошик",
+            inStock: "✓ В наявності", outOfStock: "✕ Немає в наявності",
             b1t: "🍯 Природна ферментація", b1d: "Пройшла природне дозрівання у бджолиних стільниках без зайвих домішок.",
             b2t: "🌿 Дбайливий збір", b2d: "Заготовлена на власній пасіці з дотриманням температурного режиму зберігання.",
             b3t: "⚡ Зручний прийом", b3d: "Легко дозувати та вживати у першій половині дня — самостійно або з медом.",
@@ -593,7 +585,12 @@
             mLComm: "Коментар", mBtnClose: "Продовжити покупки", mBtnNext: "Далі до оформлення →",
             mBtnBack: "← Назад", mBtnSend: "📤 Надіслати замовлення",
             cartName: "Перга бджолина",
-            step1Label: "1. Товари", step2Label: "2. Оформлення"
+            step1Label: "1. Товари", step2Label: "2. Оформлення",
+            volumes: [
+                { name: "50 г", price: 150 },
+                { name: "100 г", price: 300 },
+                { name: "200 г", price: 600 }
+            ]
         },
         ru: {
             lLogo: "Медовая Пасека", mCat: "Каталог", mAbout: "О нас", mDel: "Доставка", mCont: "Контакты",
@@ -601,14 +598,12 @@
             drCand: "🕯️ Свечи из вощины", drProp: "🛡️ Прополис", drPoll: "⚡ Пчелиная пыльца", drPerg: "🍯 Перга пчелиная",
             bcHome: "Главная", bcCat: "Каталог", bcCur: "Перга пчелиная",
             pBadge: "Продукты пчеловодства",
-            idChip: "ID: MR11",
-            pergaChip: "🍯 Перга",
-            stockIn: "✓ В наличии",
-            stockOut: "✕ Нет в наличии",
+            skuTitleChip: "MR11 • Перга пчелиная",
             pTitle: "Перга пчелиная",
             pLead: "Натуральная перга с собственной пасеки в с. Захаровка. Ферментированная пчелами цветочная пыльца в сотах с приятным кисло-сладким вкусом для ежедневной поддержки организма.",
             sizeLabel: "Выберите фасовку:",
             btnAdd: "🛒 Добавить в корзину",
+            inStock: "✓ В наличии", outOfStock: "✕ Нет в наличии",
             b1t: "🍯 Естественная ферментация", b1d: "Прошла естественное созревание в пчелиных сотах без лишних добавок.",
             b2t: "🌿 Бережный сбор", b2d: "Заготовлена на собственной пасеке с соблюдением условий хранения.",
             b3t: "⚡ Удобный прием", b3d: "Легко дозировать и принимать в первой половине дня — отдельно или с медом.",
@@ -625,18 +620,171 @@
             mLComm: "Комментарий", mBtnClose: "Продолжить покупки", mBtnNext: "Далее к оформлению →",
             mBtnBack: "← Назад", mBtnSend: "📤 Отправить заказ",
             cartName: "Перга пчелиная",
-            step1Label: "1. Товары", step2Label: "2. Оформление"
+            step1Label: "1. Товары", step2Label: "2. Оформление",
+            volumes: [
+                { name: "50 г", price: 150 },
+                { name: "100 г", price: 300 },
+                { name: "200 г", price: 600 }
+            ]
         }
     };
+    window.dict = dict;
 
-    function syncStockBadgeText(isInStock) {
-        currentStockAvailable = Boolean(isInStock);
-        const badge = document.getElementById('stockBadge');
+    const product = {
+        code: PRODUCT_CODE,
+        title: dict.uk.pTitle,
+        volumes: dict.uk.volumes.map(v => ({ ...v }))
+    };
+    window.product = product;
+
+    function applyStockStatus(isInStock) {
+        const available = Boolean(isInStock);
+        currentInStock = available;
+        const chip = document.getElementById('stockChip');
         const t = dict[currentLang] || dict.uk;
-        if (badge) {
-            badge.textContent = currentStockAvailable ? t.stockIn : t.stockOut;
+
+        if (chip) {
+            if (available) {
+                chip.textContent = t.inStock;
+                chip.style.background = '#ECFDF5';
+                chip.style.borderColor = '#A7F3D0';
+                chip.style.color = '#047857';
+            } else {
+                chip.textContent = t.outOfStock;
+                chip.style.background = '#FEF2F2';
+                chip.style.borderColor = '#FECACA';
+                chip.style.color = '#B91C1C';
+            }
+        }
+
+        const btnAdd = document.getElementById('btnAddMain');
+        if (btnAdd) {
+            btnAdd.disabled = false;
+            btnAdd.style.opacity = '';
+            btnAdd.style.cursor = 'pointer';
+            btnAdd.style.pointerEvents = 'auto';
+        }
+
+        const schemaEl = document.getElementById('productSchema');
+        if (schemaEl) {
+            try {
+                const schema = JSON.parse(schemaEl.textContent);
+                if (schema && schema.offers) {
+                    schema.offers.availability = available
+                        ? 'https://schema.org/InStock'
+                        : 'https://schema.org/OutOfStock';
+                    schemaEl.textContent = JSON.stringify(schema, null, 2);
+                }
+            } catch (err) {
+                console.warn('Schema update notice:', err);
+            }
         }
     }
+
+    function applyRowDataToPage(row) {
+        if (!row) return;
+        let dictPrices = {};
+        if (row.prices && typeof row.prices === 'object' && !Array.isArray(row.prices)) {
+            dictPrices = row.prices;
+        } else if (typeof row.prices === 'string' && row.prices.trim()) {
+            try {
+                const parsed = JSON.parse(row.prices);
+                if (parsed && typeof parsed === 'object') dictPrices = parsed;
+            } catch (_) {}
+        }
+
+        const singlePrice = (row.price !== null && row.price !== undefined && row.price !== '' && !isNaN(Number(row.price)) && Number(row.price) > 0)
+            ? Number(row.price)
+            : null;
+
+        let anyUpdated = false;
+        const updatedVols = product.volumes.map((v, idx) => {
+            if (v && v.name && Object.prototype.hasOwnProperty.call(dictPrices, v.name)) {
+                const pNum = Number(dictPrices[v.name]);
+                if (!isNaN(pNum) && pNum > 0) {
+                    anyUpdated = true;
+                    return { ...v, price: pNum };
+                }
+            }
+            if (idx === 0 && !anyUpdated && singlePrice !== null) {
+                anyUpdated = true;
+                return { ...v, price: singlePrice };
+            }
+            return v;
+        });
+
+        if (anyUpdated) {
+            product.volumes = updatedVols;
+            ['uk', 'ru'].forEach(langKey => {
+                if (dict[langKey] && Array.isArray(dict[langKey].volumes)) {
+                    dict[langKey].volumes = dict[langKey].volumes.map((dv, i) => ({
+                        ...dv,
+                        price: updatedVols[i] ? updatedVols[i].price : dv.price
+                    }));
+                }
+            });
+        }
+    }
+
+    async function fetchDirectProductStockRow() {
+        try {
+            const url = `${SUPABASE_URL}/rest/v1/product_stock?select=sku,in_stock,price,title,prices&sku=eq.${encodeURIComponent(PAGE_SKU)}`;
+            const res = await fetch(url, {
+                headers: {
+                    apikey: SUPABASE_KEY,
+                    Authorization: `Bearer ${SUPABASE_KEY}`
+                }
+            });
+            if (!res.ok) return null;
+            const rows = await res.json();
+            return Array.isArray(rows) && rows.length ? rows[0] : null;
+        } catch (e) {
+            console.warn('Direct product_stock fetch notice:', e);
+            return null;
+        }
+    }
+
+    function renderProductPage() {
+        const t = dict[currentLang] || dict.uk;
+        const sizeGroup = document.getElementById('sizeGroup');
+        if (!sizeGroup) return;
+
+        const currentActive = sizeGroup.querySelector('.size-btn.active');
+        const activeIdx = currentActive
+            ? Array.from(sizeGroup.querySelectorAll('.size-btn')).indexOf(currentActive)
+            : 0;
+
+        product.title = t.pTitle;
+        const sourceVols = (Array.isArray(product.volumes) && product.volumes.length)
+            ? product.volumes
+            : t.volumes;
+        product.volumes = sourceVols.map((v, i) => ({
+            name: (t.volumes[i] && t.volumes[i].name) || v.name,
+            price: Number(v.price) || (t.volumes[i] ? t.volumes[i].price : 0)
+        }));
+
+        sizeGroup.innerHTML = product.volumes.map((v, idx) => {
+            const p = Number(v.price) || 0;
+            const isAct = idx === (activeIdx >= 0 ? activeIdx : 0);
+            return `<button type="button" class="size-btn${isAct ? ' active' : ''}" data-price="${p}" data-size="${escapeHtml(v.name)}">${escapeHtml(v.name)} — ${p} грн</button>`;
+        }).join('');
+
+        sizeGroup.querySelectorAll('.size-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                sizeGroup.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const priceEl = document.getElementById('selectedPrice');
+                if (priceEl) priceEl.textContent = this.dataset.price;
+            });
+        });
+
+        const activeBtn = sizeGroup.querySelector('.size-btn.active') || sizeGroup.querySelector('.size-btn');
+        const priceEl = document.getElementById('selectedPrice');
+        if (activeBtn && priceEl) {
+            priceEl.textContent = activeBtn.dataset.price;
+        }
+    }
+    window.renderProductPage = renderProductPage;
 
     function selectGalleryImg(imgUrl, btnEl) {
         const gallery = document.getElementById('mainGallery');
@@ -733,8 +881,7 @@
         document.getElementById('bc-cat').textContent = t.bcCat;
         document.getElementById('bc-cur').textContent = t.bcCur;
         document.getElementById('p-badge').textContent = t.pBadge;
-        document.getElementById('idChip').textContent = t.idChip;
-        document.getElementById('pergaChip').textContent = t.pergaChip;
+        document.getElementById('skuTitleChip').textContent = t.skuTitleChip;
         document.getElementById('p-title').textContent = t.pTitle;
         document.getElementById('p-lead').textContent = t.pLead;
         document.getElementById('size-label').textContent = t.sizeLabel;
@@ -774,7 +921,8 @@
         document.getElementById('m-btn-send').textContent = t.mBtnSend;
         document.getElementById('b-uk').classList.toggle('active', lang === 'uk');
         document.getElementById('b-ru').classList.toggle('active', lang === 'ru');
-        syncStockBadgeText(currentStockAvailable);
+        renderProductPage();
+        applyStockStatus(currentInStock);
     }
 
     function openDrawer() {
@@ -949,17 +1097,10 @@
         }
     });
 
-    document.querySelectorAll('#sizeGroup .size-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            document.querySelectorAll('#sizeGroup .size-btn').forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            document.getElementById('selectedPrice').textContent = this.dataset.price;
-        });
-    });
-
     function addSelectedToCart() {
         const active = document.querySelector('#sizeGroup .size-btn.active');
-        const price = parseInt(active.dataset.price);
+        if (!active) return;
+        const price = parseInt(active.dataset.price, 10) || 0;
         const size = active.dataset.size;
         const fullName = typeof window.medovaFormatItemName === 'function'
             ? window.medovaFormatItemName(PRODUCT_CODE, dict[currentLang].cartName, size)
@@ -1185,13 +1326,33 @@
     });
 
     document.addEventListener('DOMContentLoaded', async () => {
+        renderProductPage();
         updateCartUI();
         loadCartFromSupabaseIfLocalEmpty();
 
+        let row = null;
+        let inStock = false;
+
         if (window.medovaStock && typeof window.medovaStock.apply === 'function') {
             await window.medovaStock.apply(true);
-            syncStockBadgeText(window.medovaStock.isInStock(PAGE_SKU));
+            if (typeof window.medovaStock.getRow === 'function') {
+                row = window.medovaStock.getRow(PAGE_SKU);
+            }
+            if (typeof window.medovaStock.isInStock === 'function') {
+                inStock = window.medovaStock.isInStock(PAGE_SKU);
+            }
         }
+
+        if (!row) {
+            row = await fetchDirectProductStockRow();
+            if (row && typeof row.in_stock === 'boolean') {
+                inStock = row.in_stock;
+            }
+        }
+
+        applyRowDataToPage(row);
+        renderProductPage();
+        applyStockStatus(inStock);
     });
 </script>
 </body>
