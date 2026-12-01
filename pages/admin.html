@@ -129,6 +129,7 @@
         .b-save { background: #e65100; }
 
         .badge-new { background: #ffe0b2; color: var(--dark); padding: 3px 8px; border-radius: 8px; font-weight: 700; font-size: 0.76rem; white-space: nowrap; }
+        .badge-acc { background: #fff3cd; color: #b26a00; border: 1px solid #ffca28; padding: 3px 8px; border-radius: 8px; font-weight: 700; font-size: 0.76rem; white-space: nowrap; }
         .badge-done { background: #c8e6c9; color: #1b5e20; padding: 3px 8px; border-radius: 8px; font-weight: 700; font-size: 0.76rem; white-space: nowrap; }
         .badge-out { background: #ffcdd2; color: #b71c1c; padding: 3px 8px; border-radius: 8px; font-weight: 700; font-size: 0.76rem; white-space: nowrap; }
 
@@ -237,6 +238,7 @@
                     <input type="text" id="ordSearch" class="input" placeholder="Пошук за №, ім'ям, телефоном або товаром..." oninput="drawOrders()">
                     <button type="button" class="chip active" data-f="all" onclick="setOrdFilter('all', this)">Усі</button>
                     <button type="button" class="chip" data-f="new" onclick="setOrdFilter('new', this)">Нові</button>
+                    <button type="button" class="chip" data-f="accepted" onclick="setOrdFilter('accepted', this)">Прийняті</button>
                     <button type="button" class="chip" data-f="done" onclick="setOrdFilter('done', this)">Виконані</button>
                 </div>
                 <div id="ordersBox">Завантаження...</div>
@@ -332,6 +334,19 @@ function toast(msg, type = '') {
 
 function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function formatKyivShortTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleString('uk-UA', {
+        timeZone: 'Europe/Kyiv',
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
 }
 
 function formatOrderDelivery(o) {
@@ -443,17 +458,79 @@ async function delUser(id, btn) {
     });
 }
 
-async function completeOrd(id) {
-    try {
-        const res = await fetch(`${SB_URL}/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, {
+async function patchOrderWithFallback(id, fullPayload, fallbackPayload) {
+    let res = await fetch(`${SB_URL}/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            apikey: SB_KEY,
+            Authorization: `Bearer ${SB_KEY}`,
+            Prefer: 'return=minimal'
+        },
+        body: JSON.stringify(fullPayload)
+    });
+
+    if (!res.ok && fallbackPayload) {
+        res = await fetch(`${SB_URL}/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, {
             method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
-            body: JSON.stringify({ status: 'completed' })
+            headers: {
+                'Content-Type': 'application/json',
+                apikey: SB_KEY,
+                Authorization: `Bearer ${SB_KEY}`,
+                Prefer: 'return=minimal'
+            },
+            body: JSON.stringify(fallbackPayload)
         });
+    }
+    return res;
+}
+
+async function acceptOrd(id) {
+    const managerName = currentStaff?.name || 'Менеджер';
+    const nowIso = new Date().toISOString();
+    const timeStr = formatKyivShortTime(nowIso);
+    try {
+        const res = await patchOrderWithFallback(
+            id,
+            {
+                status: 'accepted',
+                accepted_by: managerName,
+                accepted_at: nowIso
+            },
+            {
+                status: 'accepted'
+            }
+        );
         if (!res.ok) throw new Error();
-        toast('Замовлення позначено як виконане', 'ok');
+        toast(`🟡 Замовлення прийняв(ла): ${managerName}${timeStr ? ` (${timeStr})` : ''}`, 'ok');
         loadAllData();
-    } catch (e) { toast('Помилка оновлення статусу', 'err'); }
+    } catch (e) {
+        toast('Помилка прийняття замовлення', 'err');
+    }
+}
+
+async function completeOrd(id) {
+    const managerName = currentStaff?.name || 'Менеджер';
+    const nowIso = new Date().toISOString();
+    const timeStr = formatKyivShortTime(nowIso);
+    try {
+        const res = await patchOrderWithFallback(
+            id,
+            {
+                status: 'completed',
+                completed_by: managerName,
+                completed_at: nowIso
+            },
+            {
+                status: 'completed'
+            }
+        );
+        if (!res.ok) throw new Error();
+        toast(`🟢 Замовлення виконав(ла): ${managerName}${timeStr ? ` (${timeStr})` : ''}`, 'ok');
+        loadAllData();
+    } catch (e) {
+        toast('Помилка оновлення статусу', 'err');
+    }
 }
 
 async function delOrd(id, btn) {
@@ -701,23 +778,29 @@ function drawOrders() {
     const q = (document.getElementById('ordSearch')?.value || '').trim().toLowerCase();
     const totalSum = allOrdersCache.reduce((s, o) => s + (Number(o.total_price) || 0), 0);
     const doneCount = allOrdersCache.filter(o => o.status === 'completed').length;
-    const newCount = allOrdersCache.length - doneCount;
+    const accCount = allOrdersCache.filter(o => o.status !== 'completed' && (o.status === 'accepted' || !!o.accepted_by)).length;
+    const newCount = allOrdersCache.length - doneCount - accCount;
 
     document.getElementById('statsBox').innerHTML = `
         <div class="stat"><span>Усього замовлень</span><b>${allOrdersCache.length}</b></div>
         <div class="stat"><span>Нових</span><b>${newCount}</b></div>
+        <div class="stat"><span>Прийнятих</span><b>${accCount}</b></div>
         <div class="stat"><span>Виконаних</span><b>${doneCount}</b></div>
         <div class="stat"><span>Загальна сума</span><b>${totalSum} грн</b></div>
     `;
 
     const list = allOrdersCache.filter(o => {
         const done = o.status === 'completed';
-        if (ordFilter === 'new' && done) return false;
+        const accepted = !done && (o.status === 'accepted' || !!o.accepted_by);
+        if (ordFilter === 'new' && (done || accepted)) return false;
+        if (ordFilter === 'accepted' && !accepted) return false;
         if (ordFilter === 'done' && !done) return false;
         const itemsStr = typeof o.items === 'string' ? o.items : JSON.stringify(o.items || '');
         const delStr = formatOrderDelivery(o);
-        return [o.id, o.customer_name, o.phone, delStr, o.city_post, o.delivery_method, o.comment, itemsStr]
-            .some(v => String(v || '').toLowerCase().includes(q));
+        return [
+            o.id, o.customer_name, o.phone, delStr, o.city_post,
+            o.delivery_method, o.comment, itemsStr, o.accepted_by, o.completed_by
+        ].some(v => String(v || '').toLowerCase().includes(q));
     });
 
     if (!list.length) {
@@ -728,9 +811,43 @@ function drawOrders() {
     const rows = list.map(o => {
         const dt = o.created_at ? new Date(o.created_at).toLocaleString('uk-UA', { dateStyle: 'short', timeStyle: 'short' }) : '—';
         const done = o.status === 'completed';
+        const accepted = !done && (o.status === 'accepted' || !!o.accepted_by);
         const itemsTxt = typeof o.items === 'string' ? o.items : JSON.stringify(o.items || '');
         const delTxt = formatOrderDelivery(o);
-        return `<tr style="${done ? 'background:#f1f8e9;' : ''}">
+
+        const accTime = formatKyivShortTime(o.accepted_at);
+        const compTime = formatKyivShortTime(o.completed_at);
+
+        let statusHtml = '<span class="badge-new">🆕 Нове</span>';
+        let infoHtml = '';
+
+        if (done) {
+            statusHtml = '<span class="badge-done">🟢 Виконано</span>';
+            const lines = [];
+            if (o.accepted_by) {
+                lines.push(`🟡 Прийняв(ла): ${esc(o.accepted_by)}${accTime ? ` (${esc(accTime)})` : ''}`);
+            }
+            if (o.completed_by) {
+                lines.push(`🟢 Виконав(ла): ${esc(o.completed_by)}${compTime ? ` (${esc(compTime)})` : ''}`);
+            }
+            if (lines.length) {
+                infoHtml = `<div style="font-size:0.75rem;color:#1b5e20;margin-top:4px;font-weight:600;line-height:1.35;">${lines.join('<br>')}</div>`;
+            }
+        } else if (accepted) {
+            statusHtml = '<span class="badge-acc">🟡 Прийнято</span>';
+            if (o.accepted_by) {
+                infoHtml = `<div style="font-size:0.75rem;color:#b26a00;margin-top:4px;font-weight:600;">🟡 Прийняв(ла): ${esc(o.accepted_by)}${accTime ? ` (${esc(accTime)})` : ''}</div>`;
+            }
+        }
+
+        const acceptBtn = (!done && !accepted)
+            ? `<button type="button" class="act-btn b-hide" onclick="acceptOrd('${esc(o.id)}')">Прийняти</button>`
+            : '';
+        const doneBtn = !done
+            ? `<button type="button" class="act-btn b-ok" onclick="completeOrd('${esc(o.id)}')">Виконано</button>`
+            : '';
+
+        return `<tr style="${done ? 'background:#f1f8e9;' : accepted ? 'background:#fffde7;' : ''}">
             <td><span class="ord-num">${esc(o.id || '—')}</span></td>
             <td>${esc(dt)}</td>
             <td><b>${esc(o.customer_name || '—')}</b></td>
@@ -738,9 +855,10 @@ function drawOrders() {
             <td>${esc(delTxt)}</td>
             <td>${esc(itemsTxt)}</td>
             <td><b>${esc(o.total_price || 0)} грн</b></td>
-            <td>${done ? '<span class="badge-done">✅ Виконано</span>' : '<span class="badge-new">🆕 Нове</span>'}</td>
+            <td>${statusHtml}${infoHtml}</td>
             <td style="white-space:nowrap;">
-                ${done ? '' : `<button type="button" class="act-btn b-ok" onclick="completeOrd('${esc(o.id)}')">Виконано</button>`}
+                ${acceptBtn}
+                ${doneBtn}
                 <button type="button" class="act-btn b-del" onclick="delOrd('${esc(o.id)}',this)">Видалити</button>
             </td>
         </tr>`;
