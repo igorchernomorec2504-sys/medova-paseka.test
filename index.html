@@ -564,7 +564,7 @@
         .modal.active .modal-box { animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
         .modal-box { background: var(--card-bg); border-radius: 24px; border: 1px solid var(--border); padding: 34px; max-width: 480px; width: 92%; position: relative; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.3); }
         .modal-box.wide-modal { max-width: 620px; }
-        .modal-box.fav-sheet { max-width: 440px; text-align: center; padding: 28px 24px; }
+        .modal-box.fav-sheet { max-width: 450px; text-align: center; padding: 28px 24px; }
         .fav-sheet-icon {
             width: 58px; height: 58px; margin: 0 auto 12px; border-radius: 18px;
             background: #FFF1F2; border: 1px solid #FECDD3;
@@ -606,12 +606,12 @@
         .fav-sheet-actions { display: flex; flex-direction: column; gap: 10px; }
 
         .fav-list-box {
-            text-align: left; max-height: 200px; overflow-y: auto;
+            text-align: left; max-height: 220px; overflow-y: auto;
             border: 1px solid var(--border); border-radius: 14px;
-            background: var(--bg); padding: 8px 12px; margin-bottom: 16px;
+            background: var(--bg); padding: 8px 10px; margin-bottom: 16px;
         }
         .fav-list-row {
-            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
             padding: 8px 6px; border-bottom: 1px solid rgba(226, 210, 184, 0.55); font-size: 14px;
             border-radius: 10px;
         }
@@ -620,6 +620,22 @@
             font-weight: 700;
         }
         .fav-list-row:last-child { border-bottom: none; }
+        .fav-check-label {
+            display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
+            cursor: pointer; user-select: none;
+        }
+        .fav-check-input {
+            width: 17px; height: 17px; accent-color: #047857; cursor: pointer; flex-shrink: 0;
+        }
+        .fav-item-text {
+            display: flex; flex-direction: column; min-width: 0; line-height: 1.3;
+        }
+        .fav-item-title {
+            font-weight: 700; color: var(--text); font-size: 14px;
+        }
+        .fav-item-variant {
+            font-size: 12px; font-weight: 700; color: var(--primary-dark); margin-top: 2px;
+        }
         .fav-row-remove {
             background: #FEE2E2; border: 1px solid #FECACA; color: #DC2626; cursor: pointer;
             font-size: 13px; font-weight: 800; width: 26px; height: 26px; border-radius: 8px;
@@ -1405,7 +1421,7 @@
         <div class="fav-list-heading" id="favCountListLabel">Список бажань</div>
         <div class="fav-list-box" id="favCountModalList"></div>
         <div class="fav-sheet-actions">
-            <button type="button" class="btn-submit" id="favCountCartBtn" onclick="closeModal('favCountModal'); openCartModal(1);">🛒 Відкрити кошик</button>
+            <button type="button" class="btn-submit" id="favCountAddToCartBtn" onclick="addSelectedFavoritesToCart()">🛒 Додати в кошик</button>
             <button type="button" class="btn-continue" style="margin-top: 0;" id="favCountCatalogBtn" onclick="closeModal('favCountModal'); backToCatalogFromFavSheet();">← Повернутися в каталог</button>
         </div>
     </div>
@@ -1428,7 +1444,6 @@
         <div class="fav-list-box" id="favAddedModalList"></div>
 
         <div class="fav-sheet-actions">
-            <button type="button" class="btn-submit" id="favSheetBuyBtn" onclick="buyFromFavSheet()">🛒 Купити</button>
             <button type="button" class="btn-continue" style="margin-top: 0;" id="favSheetCatalogBtn" onclick="backToCatalogFromFavSheet()">← Повернутися в каталог</button>
         </div>
     </div>
@@ -1669,9 +1684,10 @@
         }
     }
 
-    /* ===== ИЗБРАННОЕ ДЛЯ ВСЕХ + ПЛАШКА КОЛИЧЕСТВА ЖЕЛАНИЙ + ПЛАШКА КУПИТЬ / КАТАЛОГ ===== */
+    /* ===== ИЗБРАННОЕ ДЛЯ ВСЕХ + ПЛАШКА КОЛИЧЕСТВА ЖЕЛАНИЙ (ГАЛОЧКИ + ОБЪЁМ/ЦЕНА + ДОБАВИТЬ В КОРЗИНУ) ===== */
     const FAVORITES_STORAGE_KEY = 'medova_favorites';
     let lastFavCandidate = null;
+    let checkedFavIds = new Set();
 
     function getFavorites() {
         try {
@@ -1683,8 +1699,31 @@
         }
     }
 
+    function getProductInfoByFavId(favId, fallbackTitle = '') {
+        const card = document.querySelector(`.product-card[data-fav-id="${favId}"]`);
+        if (card) {
+            const variant = getSelectedProductVariant(card);
+            return {
+                favId,
+                prodId: variant.prodId || '',
+                title: variant.title || fallbackTitle,
+                size: variant.size || '',
+                price: Number(variant.price) || 0
+            };
+        }
+        return {
+            favId,
+            prodId: '',
+            title: fallbackTitle,
+            size: '',
+            price: 0
+        };
+    }
+
     function saveFavorites(list) {
         localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(list));
+        const validIds = new Set(list.map(i => i.id));
+        checkedFavIds = new Set([...checkedFavIds].filter(id => validIds.has(id)));
         updateFavoritesUI();
     }
 
@@ -1702,7 +1741,13 @@
         }
     }
 
-    function buildFavoritesListHtml(list, highlightId = '') {
+    function toggleFavCheckbox(favId, checked) {
+        if (checked) checkedFavIds.add(favId);
+        else checkedFavIds.delete(favId);
+    }
+
+    function buildFavoritesListHtml(list, options = {}) {
+        const { highlightId = '', withCheckboxes = false } = options;
         if (!Array.isArray(list) || list.length === 0) {
             return `<div style="padding:14px 6px; text-align:center; color:var(--text-muted); font-size:13px;">${
                 currentLang === 'uk'
@@ -1712,9 +1757,25 @@
         }
         return list.map((item, idx) => {
             const isHighlighted = highlightId && item.id === highlightId;
+            const info = getProductInfoByFavId(item.id, item.title);
+            const variantText = info.size
+                ? `${info.size} — ${info.price} ₴`
+                : (info.price ? `${info.price} ₴` : '');
+            const isChecked = checkedFavIds.has(item.id);
+
+            const checkboxHtml = withCheckboxes
+                ? `<input type="checkbox" class="fav-check-input" ${isChecked ? 'checked' : ''} onchange="toggleFavCheckbox('${escapeHtml(item.id)}', this.checked)" aria-label="${escapeHtml(info.title)}">`
+                : '';
+
             return `
                 <div class="fav-list-row${isHighlighted ? ' is-just-added' : ''}">
-                    <span><strong>${idx + 1}.</strong> ${escapeHtml(item.title)}</span>
+                    <label class="fav-check-label">
+                        ${checkboxHtml}
+                        <span class="fav-item-text">
+                            <span class="fav-item-title"><strong>${idx + 1}.</strong> ${escapeHtml(info.title)}</span>
+                            ${variantText ? `<span class="fav-item-variant">${escapeHtml(variantText)}</span>` : ''}
+                        </span>
+                    </label>
                     <button type="button" class="fav-row-remove" onclick="removeFavoriteById('${escapeHtml(item.id)}')" title="${currentLang === 'uk' ? 'Видалити' : 'Удалить'}" aria-label="${currentLang === 'uk' ? 'Видалити' : 'Удалить'}">✕</button>
                 </div>
             `;
@@ -1727,7 +1788,7 @@
         const summaryEl = document.getElementById('favCountModalSummary');
         const listLabelEl = document.getElementById('favCountListLabel');
         const listBox = document.getElementById('favCountModalList');
-        const cartBtn = document.getElementById('favCountCartBtn');
+        const addBtn = document.getElementById('favCountAddToCartBtn');
         const catBtn = document.getElementById('favCountCatalogBtn');
 
         if (titleEl) {
@@ -1737,22 +1798,70 @@
             summaryEl.textContent = formatWishCountText(list.length);
         }
         if (listLabelEl) {
-            listLabelEl.textContent = currentLang === 'uk' ? 'Список бажань' : 'Список желаний';
+            listLabelEl.textContent = currentLang === 'uk'
+                ? 'Оберіть галочкою товари для кошика'
+                : 'Отметьте галочкой товары для корзины';
         }
-        if (cartBtn) {
-            cartBtn.textContent = currentLang === 'uk' ? '🛒 Відкрити кошик' : '🛒 Открыть корзину';
+        if (addBtn) {
+            addBtn.textContent = currentLang === 'uk' ? '🛒 Додати в кошик' : '🛒 Добавить в корзину';
+            addBtn.disabled = list.length === 0;
+            addBtn.style.opacity = list.length === 0 ? '0.55' : '1';
         }
         if (catBtn) {
             catBtn.textContent = currentLang === 'uk' ? '← Повернутися в каталог' : '← Вернуться в каталог';
         }
         if (listBox) {
-            listBox.innerHTML = buildFavoritesListHtml(list);
+            listBox.innerHTML = buildFavoritesListHtml(list, { withCheckboxes: true });
         }
     }
 
     function openFavoritesCountModal() {
         renderFavoritesCountModal();
         document.getElementById('favCountModal').classList.add('active');
+    }
+
+    function addSelectedFavoritesToCart() {
+        const list = getFavorites();
+        if (list.length === 0) return;
+
+        const targetIds = checkedFavIds.size > 0
+            ? list.filter(i => checkedFavIds.has(i.id)).map(i => i.id)
+            : list.map(i => i.id);
+
+        if (targetIds.length === 0) return;
+
+        const nextCart = [...cart];
+        let addedCount = 0;
+
+        targetIds.forEach(favId => {
+            const favItem = list.find(i => i.id === favId);
+            const info = getProductInfoByFavId(favId, favItem ? favItem.title : '');
+            if (!info.title) return;
+
+            const fullName = typeof window.medovaFormatItemName === 'function'
+                ? window.medovaFormatItemName(info.prodId, info.title, info.size)
+                : `[${info.prodId}] ${info.title}${info.size ? ` (${info.size})` : ''}`;
+
+            const existing = nextCart.find(i => i.name === fullName);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                nextCart.push({
+                    prodId: info.prodId,
+                    name: fullName,
+                    price: Number(info.price) || 0,
+                    qty: 1
+                });
+            }
+            addedCount += 1;
+        });
+
+        if (addedCount > 0) {
+            saveCartState(nextCart);
+            checkedFavIds.clear();
+            closeModal('favCountModal');
+            openCartModal(1);
+        }
     }
 
     function removeFavoriteById(prodId) {
@@ -1792,7 +1901,6 @@
         const metaEl = document.getElementById('favSheetMeta');
         const allListLabelEl = document.getElementById('favAllListLabel');
         const listBox = document.getElementById('favAddedModalList');
-        const buyBtn = document.getElementById('favSheetBuyBtn');
         const catBtn = document.getElementById('favSheetCatalogBtn');
 
         if (titleEl) {
@@ -1816,12 +1924,7 @@
             allListLabelEl.textContent = currentLang === 'uk' ? 'Весь список бажань' : 'Весь список желаний';
         }
         if (listBox) {
-            listBox.innerHTML = buildFavoritesListHtml(list, item ? item.favId : '');
-        }
-        if (buyBtn) {
-            buyBtn.textContent = item
-                ? (currentLang === 'uk' ? '🛒 Купити' : '🛒 Купить')
-                : (currentLang === 'uk' ? '🛒 Відкрити кошик' : '🛒 Открыть корзину');
+            listBox.innerHTML = buildFavoritesListHtml(list, { highlightId: item ? item.favId : '', withCheckboxes: false });
         }
         if (catBtn) {
             catBtn.textContent = currentLang === 'uk' ? '← Повернутися в каталог' : '← Вернуться в каталог';
@@ -1832,34 +1935,6 @@
         lastFavCandidate = variant;
         renderFavAddedSheet();
         document.getElementById('favAddedModal').classList.add('active');
-    }
-
-    function buyFromFavSheet() {
-        const item = lastFavCandidate;
-        closeModal('favAddedModal');
-        if (!item) {
-            openCartModal(1);
-            return;
-        }
-
-        const fullName = typeof window.medovaFormatItemName === 'function'
-            ? window.medovaFormatItemName(item.prodId, item.title, item.size)
-            : `[${item.prodId}] ${item.title}${item.size ? ` (${item.size})` : ''}`;
-
-        const nextCart = [...cart];
-        const existing = nextCart.find(i => i.name === fullName);
-        if (existing) {
-            existing.qty += 1;
-        } else {
-            nextCart.push({
-                prodId: item.prodId,
-                name: fullName,
-                price: Number(item.price) || 0,
-                qty: 1
-            });
-        }
-        saveCartState(nextCart);
-        openCartModal(1);
     }
 
     function backToCatalogFromFavSheet() {
@@ -1878,6 +1953,7 @@
             list.splice(idx, 1);
         } else {
             list.push({ id: prodId, title: prodTitle });
+            checkedFavIds.add(prodId);
             added = true;
         }
         saveFavorites(list);
