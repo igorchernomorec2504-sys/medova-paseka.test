@@ -108,7 +108,7 @@
         /* ===== ШАПКА ===== */
         header {
             position: fixed; top: 0; left: 0; width: 100%; z-index: 100;
-            background: rgba(250, 246, 240, 0.92);
+            background: rgba(250, 246, 240, 0.94);
             backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
             border-bottom: 1px solid rgba(226, 210, 184, 0.85);
             padding: 14px 0; transition: all 0.3s ease;
@@ -116,7 +116,7 @@
         .nav-container {
             max-width: 1180px; margin: 0 auto; padding: 0 24px;
             display: flex; justify-content: space-between; align-items: center;
-            flex-wrap: nowrap; gap: 20px;
+            flex-wrap: nowrap; gap: 18px;
         }
         .logo-area { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
         .logo {
@@ -135,7 +135,7 @@
             border-color: var(--primary); color: var(--primary);
             background: var(--accent-soft); transform: translateY(-1px);
         }
-        .nav-links { display: flex; align-items: center; gap: 24px; margin-left: auto; margin-right: 8px; }
+        .nav-links { display: flex; align-items: center; gap: 22px; margin-left: auto; margin-right: 4px; }
         .nav-links a {
             text-decoration: none; color: var(--text-muted); font-size: 14px;
             font-weight: 700; transition: color 0.25s; position: relative; white-space: nowrap;
@@ -146,20 +146,30 @@
         }
         .nav-links a:hover { color: var(--primary); }
         .nav-links a:hover::after { width: 100%; }
-        .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-        .lang-switcher { display: inline-flex; gap: 4px; align-items: center; }
-        .btn-auth, .lang-btn {
-            background: var(--card-bg); border: 1px solid var(--border); padding: 8px 14px; border-radius: 999px;
+        .header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .btn-auth {
+            background: var(--card-bg); border: 1px solid var(--border); padding: 9px 15px; border-radius: 999px;
             font-size: 13px; font-weight: 700; cursor: pointer; color: var(--text); transition: all 0.25s ease;
-            text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
         }
-        .btn-auth:hover, .lang-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--accent-soft); }
+        .btn-auth:hover { border-color: var(--primary); color: var(--primary); background: var(--accent-soft); }
+
+        .footer-lang-switcher {
+            display: flex; justify-content: center; align-items: center; gap: 8px;
+            margin-bottom: 18px;
+        }
+        .lang-btn {
+            background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
+            padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+            cursor: pointer; color: #E5DDD3; transition: all 0.25s ease;
+            display: inline-flex; align-items: center; white-space: nowrap;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .lang-btn:hover { border-color: #FBBF24; color: #FBBF24; }
         .lang-btn.active {
             background: var(--primary); color: #fff; border-color: var(--primary);
-            box-shadow: 0 4px 14px rgba(180, 83, 9, 0.28);
+            box-shadow: 0 4px 14px rgba(180, 83, 9, 0.35);
         }
-
-        .mobile-bottom-lang { display: none; }
 
         /* ===== ИЗБРАННОЕ ===== */
         .btn-fav-header {
@@ -490,7 +500,7 @@
         .faq-item.active .faq-q { color: var(--primary); }
 
         footer { background: var(--text); color: #C2B6A8; padding: 60px 0 32px; margin-top: 48px; }
-        .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 36px; margin-bottom: 44px; }
+        .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 36px; margin-bottom: 36px; }
         .footer-grid h4 { color: #fff; font-size: 22px; font-weight: 700; margin-bottom: 16px; }
         .footer-grid a, .footer-grid button.footer-link-btn {
             display: block; color: #C2B6A8; text-decoration: none; font-size: 14px; margin-bottom: 10px;
@@ -498,9 +508,9 @@
             text-align: left; font-family: 'Plus Jakarta Sans', sans-serif;
         }
         .footer-grid a:hover, .footer-grid button.footer-link-btn:hover { color: #FBBF24; transform: translateX(4px); }
-        .footer-copy { text-align: center; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 28px; font-size: 14px; }
+        .footer-copy { text-align: center; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 24px; font-size: 14px; }
 
-        /* ===== ВСПЛЫВАЮЩИЕ ОКНА И ТОСТЫ ===== */
+        /* ===== ВСПЛЫВАЮЩИЕ ОКНА, ПЛАШКА ИЗБРАННОГО И ТОСТЫ ===== */
         @keyframes modalPopIn {
             from { opacity: 0; transform: translateY(14px) scale(0.97); }
             to { opacity: 1; transform: translateY(0) scale(1); }
@@ -510,6 +520,17 @@
         .modal.active .modal-box { animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
         .modal-box { background: var(--card-bg); border-radius: 24px; border: 1px solid var(--border); padding: 34px; max-width: 480px; width: 92%; position: relative; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.3); }
         .modal-box.wide-modal { max-width: 620px; }
+        .modal-box.fav-sheet { max-width: 400px; text-align: center; padding: 28px 24px; }
+        .fav-sheet-icon {
+            width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 18px;
+            background: #FFF1F2; border: 1px solid #FECDD3; color: #E11D48;
+            font-size: 26px; display: flex; align-items: center; justify-content: center;
+        }
+        .fav-sheet-title { font-size: 26px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+        .fav-sheet-prod { font-size: 15px; font-weight: 700; color: var(--primary-dark); margin-bottom: 4px; }
+        .fav-sheet-meta { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+        .fav-sheet-actions { display: flex; flex-direction: column; gap: 10px; }
+
         .close-modal { position: absolute; top: 20px; right: 20px; background: var(--bg); border: 1px solid var(--border); width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; color: var(--text); display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
         .close-modal:hover { background: #FEE2E2; color: #DC2626; border-color: #FECACA; }
         .form-group { margin-bottom: 16px; }
@@ -517,7 +538,7 @@
         .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; font-size: 15px; outline: none; background: var(--bg); transition: all 0.2s; font-family: 'Plus Jakarta Sans', sans-serif; }
         .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.14); }
         .form-group select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%235E4D3B' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; padding-right: 40px; }
-        .btn-submit { width: 100%; background: #047857; color: #fff; border: none; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 16px; cursor: pointer; transition: all 0.25s; }
+        .btn-submit { width: 100%; background: #047857; color: #fff; border: none; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 16px; cursor: pointer; transition: all 0.25s; font-family: 'Plus Jakarta Sans', sans-serif; }
         .btn-submit:hover { background: #065F46; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(4, 120, 87, 0.3); }
 
         .ui-toast {
@@ -569,19 +590,16 @@
             .logo-area { gap: 8px; }
             .logo { font-size: 17px; gap: 5px; }
             .menu-burger-btn { width: 34px; height: 34px; font-size: 15px; border-radius: 10px; }
-            .header-actions { gap: 5px; }
-            .btn-auth { padding: 7px 10px; font-size: 14px; }
+            .header-actions { gap: 6px; }
+            .btn-auth { padding: 7px 11px; font-size: 14px; }
             .btn-auth .auth-text { display: none; }
-            .header-actions .lang-switcher { display: none; }
-            .lang-btn { padding: 6px 9px; font-size: 11px; }
+            .lang-btn { padding: 7px 14px; font-size: 12px; }
             .btn-fav-header { width: 34px; height: 34px; font-size: 14px; border-radius: 10px; }
             .btn-cart-header { height: 34px; padding: 0 10px; font-size: 13px; gap: 5px; }
             .cart-sum-text { font-size: 11px; }
             .cart-qty-pill { min-width: 18px; height: 18px; font-size: 10px; padding: 0 4px; }
             .nav-links { display: none; }
 
-            .mobile-bottom-lang { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 18px; }
-            .mobile-bottom-lang .lang-btn { padding: 8px 16px; font-size: 13px; }
             .fav-card-btn { width: 32px; height: 32px; font-size: 15px; top: 10px; right: 10px; border-radius: 10px; }
 
             .hero { padding: 40px 18px 42px; margin: 14px 12px 6px; border-radius: 22px; }
@@ -647,9 +665,8 @@
         @media (max-width: 380px) {
             .nav-container { padding: 0 8px; gap: 4px; }
             .logo { font-size: 14px; }
-            .header-actions { gap: 3px; }
+            .header-actions { gap: 4px; }
             .btn-auth { padding: 6px 8px; }
-            .lang-btn { padding: 5px 7px; font-size: 10px; }
             .menu-burger-btn, .btn-fav-header { width: 30px; height: 30px; font-size: 13px; }
             .btn-cart-header { height: 30px; padding: 0 8px; font-size: 12px; }
         }
@@ -675,10 +692,6 @@
 
         <div class="header-actions">
             <a href="/pages/account.html" class="btn-auth" id="authBtn">👤 <span class="auth-text">Вхід</span></a>
-            <div class="lang-switcher">
-                <button class="lang-btn active" id="b-uk" onclick="setLang('uk')">UA</button>
-                <button class="lang-btn" id="b-ru" onclick="setLang('ru')">RU</button>
-            </div>
             <a href="/pages/account.html#favorites" class="btn-fav-header" id="favHeaderBtn" title="Бажане / Обране" aria-label="Бажане">
                 ♥<span class="fav-count" id="favCountHeader">0</span>
             </a>
@@ -763,10 +776,11 @@
         <a href="/pages/candles.html" class="filter-btn" id="f-tab-cand">🕯️ Свічки</a>
         <a href="/pages/propolis.html" class="filter-btn" id="f-tab-prop">🛡️ Прополіс</a>
         <a href="/pages/pollen.html" class="filter-btn" id="f-tab-poll">⚡ Пилок</a>
+        <a href="/pages/perga.html" class="filter-btn" id="f-tab-perg">🍯 Перга</a>
     </div>
 
     <div class="products-grid">
-        <div class="product-card" data-cat="honey" data-prod-id="MR01" data-fav-id="prod-sunflower" data-fav-title="Мед соняшниковий" data-share-img="https://medova-paseka.top/images/med.jpg">
+        <div class="product-card" data-cat="honey" data-prod-id="MR01" data-fav-id="prod-sunflower" data-fav-title="Мед соняшниковий" data-default-size="1 л" data-default-price="250" data-share-img="https://medova-paseka.top/images/med.jpg">
             <button type="button" class="fav-card-btn" onclick="toggleFavorite('prod-sunflower', 'Мед соняшниковий', this)" title="Додати в бажане" aria-label="Додати в бажане">♥</button>
             <a href="/pages/sunflower.html" class="product-img" style="background-image: url('/images/med.jpg');"><div class="badge">Хіт</div></a>
             <div class="product-body">
@@ -790,7 +804,7 @@
             </div>
         </div>
 
-        <div class="product-card" data-cat="honey" data-prod-id="MR02" data-fav-id="prod-may" data-fav-title="Мед Травневий" data-share-img="https://medova-paseka.top/images/may1.jpg">
+        <div class="product-card" data-cat="honey" data-prod-id="MR02" data-fav-id="prod-may" data-fav-title="Мед Травневий" data-default-size="1 л" data-default-price="350" data-share-img="https://medova-paseka.top/images/may1.jpg">
             <button type="button" class="fav-card-btn" onclick="toggleFavorite('prod-may', 'Мед Травневий', this)" title="Додати в бажане" aria-label="Додати в бажане">♥</button>
             <a href="/pages/may.html" class="product-img" style="background-image: url('/images/may1.jpg');"><div class="badge">Весна</div></a>
             <div class="product-body">
@@ -814,7 +828,7 @@
             </div>
         </div>
 
-        <div class="product-card" data-cat="honey" data-prod-id="MR03" data-fav-id="prod-walnut" data-fav-title="Мед з волоським горіхом">
+        <div class="product-card" data-cat="honey" data-prod-id="MR03" data-fav-id="prod-walnut" data-fav-title="Мед з волоським горіхом" data-default-size="0.25 л" data-default-price="150">
             <button type="button" class="fav-card-btn" onclick="toggleFavorite('prod-walnut', 'Мед з волоським горіхом', this)" title="Додати в бажане" aria-label="Додати в бажане">♥</button>
             <a href="/pages/walnut.html" class="product-img" style="background-image: url('/images/med-voloskyi.jpg');"><div class="badge">Вітаміни</div></a>
             <div class="product-body">
@@ -838,7 +852,7 @@
             </div>
         </div>
 
-        <div class="product-card" data-cat="honey" data-prod-id="MR04" data-fav-id="prod-comb" data-fav-title="Стільниковий Мед">
+        <div class="product-card" data-cat="honey" data-prod-id="MR04" data-fav-id="prod-comb" data-fav-title="Стільниковий Мед" data-default-size="1 кг" data-default-price="150">
             <button type="button" class="fav-card-btn" onclick="toggleFavorite('prod-comb', 'Стільниковий Мед', this)" title="Додати в бажане" aria-label="Додати в бажане">♥</button>
             <div class="product-img" style="background-image: url('/images/sotu.jpg');"><div class="badge">100% Еко</div></div>
             <div class="product-body">
@@ -860,7 +874,7 @@
             </div>
         </div>
 
-        <div class="product-card" data-cat="candles" data-prod-id="MR05" data-fav-id="prod-candle" data-fav-title="Свічка з вощини" data-share-img="https://medova-paseka.top/images/svecha.jpg">
+        <div class="product-card" data-cat="candles" data-prod-id="MR05" data-fav-id="prod-candle" data-fav-title="Свічка з вощини" data-default-size="1 шт" data-default-price="40" data-share-img="https://medova-paseka.top/images/svecha.jpg">
             <button type="button" class="fav-card-btn" onclick="toggleFavorite('prod-candle', 'Свічка з вощини', this)" title="Додати в бажане" aria-label="Додати в бажане">♥</button>
             <a href="/pages/candles.html" class="product-img" style="background-image: url('/images/svecha.jpg');"><div class="badge">Ручна робота</div></a>
             <div class="product-body">
@@ -882,7 +896,7 @@
             </div>
         </div>
 
-        <div class="product-card" data-cat="other" data-prod-id="MR06" data-fav-id="prod-propolis" data-fav-title="Прополіс">
+        <div class="product-card" data-cat="other" data-prod-id="MR06" data-fav-id="prod-propolis" data-fav-title="Прополіс" data-default-size="100 г" data-default-price="300">
             <button type="button" class="fav-card-btn" onclick="toggleFavorite('prod-propolis', 'Прополіс', this)" title="Додати в бажане" aria-label="Додати в бажане">♥</button>
             <a href="/pages/propolis.html" class="product-img" style="background-image: url('/images/propolis1.jpg');"></a>
             <div class="product-body">
@@ -904,7 +918,7 @@
             </div>
         </div>
 
-        <div class="product-card" data-cat="other" data-prod-id="MR07" data-fav-id="prod-pollen" data-fav-title="Бджолиний пилок" data-share-img="https://medova-paseka.top/images/pollen-title.jpg">
+        <div class="product-card" data-cat="other" data-prod-id="MR07" data-fav-id="prod-pollen" data-fav-title="Бджолиний пилок" data-default-size="100 г" data-default-price="70" data-share-img="https://medova-paseka.top/images/pollen-title.jpg">
             <button type="button" class="fav-card-btn" onclick="toggleFavorite('prod-pollen', 'Бджолиний пилок', this)" title="Додати в бажане" aria-label="Додати в бажане">♥</button>
             <a href="/pages/pollen.html" class="product-img" style="background-image: url('/images/pollen-title.jpg');"></a>
             <div class="product-body">
@@ -927,7 +941,7 @@
             </div>
         </div>
 
-        <div class="product-card" data-cat="candles" data-prod-id="MR08" data-fav-id="prod-set-patriot" data-fav-title="Патріотичний набір свічок" data-share-img="https://medova-paseka.top/images/svecha.jpg">
+        <div class="product-card" data-cat="candles" data-prod-id="MR08" data-fav-id="prod-set-patriot" data-fav-title="Патріотичний набір свічок" data-default-size="Набір" data-default-price="200" data-share-img="https://medova-paseka.top/images/svecha.jpg">
             <button type="button" class="fav-card-btn" onclick="toggleFavorite('prod-set-patriot', 'Патріотичний набір свічок', this)" title="Додати в бажане" aria-label="Додати в бажане">♥</button>
             <div class="product-img" style="background-image: url('/images/nabor3.jpg');"><div class="badge promo-red-badge" data-promo-badge>Акція -15%</div></div>
             <div class="product-body">
@@ -950,7 +964,7 @@
             </div>
         </div>
 
-        <div class="product-card" data-cat="candles" data-prod-id="MR09" data-fav-id="prod-set-comfort" data-fav-title="Набір «Медовий затишок»" data-share-img="https://medova-paseka.top/images/svecha.jpg">
+        <div class="product-card" data-cat="candles" data-prod-id="MR09" data-fav-id="prod-set-comfort" data-fav-title="Набір «Медовий затишок»" data-default-size="Набір" data-default-price="250" data-share-img="https://medova-paseka.top/images/svecha.jpg">
             <button type="button" class="fav-card-btn" onclick="toggleFavorite('prod-set-comfort', 'Набір «Медовий затишок»', this)" title="Додати в бажане" aria-label="Додати в бажане">♥</button>
             <div class="product-img" style="background-image: url('/images/svechi-podarok.jpg');"><div class="badge promo-red-badge" data-promo-badge>Акція</div></div>
             <div class="product-body">
@@ -973,7 +987,7 @@
             </div>
         </div>
 
-        <div class="product-card" data-cat="candles" data-prod-id="MR10" data-fav-id="prod-set-wax" data-fav-title="Набір з натуральної вощини" data-share-img="https://medova-paseka.top/images/svecha.jpg">
+        <div class="product-card" data-cat="candles" data-prod-id="MR10" data-fav-id="prod-set-wax" data-fav-title="Набір з натуральної вощини" data-default-size="Набір" data-default-price="170" data-share-img="https://medova-paseka.top/images/svecha.jpg">
             <button type="button" class="fav-card-btn" onclick="toggleFavorite('prod-set-wax', 'Набір з натуральної вощини', this)" title="Додати в бажане" aria-label="Додати в бажане">♥</button>
             <div class="product-img" style="background-image: url('/images/svecha3.jpg');"><div class="badge promo-red-badge" data-promo-badge>Акція -15%</div></div>
             <div class="product-body">
@@ -996,7 +1010,7 @@
             </div>
         </div>
 
-        <div class="product-card" data-cat="other" data-prod-id="MR11" data-fav-id="prod-perga" data-fav-title="Перга" data-share-img="https://medova-paseka.top/images/perga.jpg">
+        <div class="product-card" data-cat="other" data-prod-id="MR11" data-fav-id="prod-perga" data-fav-title="Перга" data-default-size="50 г" data-default-price="150" data-share-img="https://medova-paseka.top/images/perga.jpg">
             <button type="button" class="fav-card-btn" onclick="toggleFavorite('prod-perga', 'Перга', this)" title="Додати в бажане" aria-label="Додати в бажане">♥</button>
             <a href="/pages/perga.html" class="product-img" style="background-image: url('/images/perga.jpg');"><div class="badge">Суперфуд</div></a>
             <div class="product-body">
@@ -1262,15 +1276,30 @@
                 <p style="font-size: 14px; line-height: 1.6;" id="ft-adr-t">с. Захарівка, Роздільнянський р-н, Одеська обл.</p>
             </div>
         </div>
-        <div class="mobile-bottom-lang" aria-label="Вибір мови">
-            <button type="button" class="lang-btn active" id="m-b-uk" onclick="setLang('uk')">UA</button>
-            <button type="button" class="lang-btn" id="m-b-ru" onclick="setLang('ru')">RU</button>
+        <div class="footer-lang-switcher" aria-label="Вибір мови">
+            <button type="button" class="lang-btn active" id="b-uk" onclick="setLang('uk')">UA</button>
+            <button type="button" class="lang-btn" id="b-ru" onclick="setLang('ru')">RU</button>
         </div>
         <div class="footer-copy">
             <p id="ft-copy">© 2026 Медова Пасіка. Всі права захищені.</p>
         </div>
     </div>
 </footer>
+
+<!-- Плашка после добавления в избранное -->
+<div class="modal" id="favAddedModal">
+    <div class="modal-box fav-sheet">
+        <button class="close-modal" onclick="closeModal('favAddedModal')">✕</button>
+        <div class="fav-sheet-icon">♥</div>
+        <h3 class="fav-sheet-title" id="favSheetTitle">Додано до обраного</h3>
+        <div class="fav-sheet-prod" id="favSheetProd"></div>
+        <div class="fav-sheet-meta" id="favSheetMeta"></div>
+        <div class="fav-sheet-actions">
+            <button type="button" class="btn-submit" id="favSheetBuyBtn" onclick="buyFromFavSheet()">🛒 Купити</button>
+            <button type="button" class="btn-continue" style="margin-top: 0;" id="favSheetCatalogBtn" onclick="backToCatalogFromFavSheet()">← Повернутися в каталог</button>
+        </div>
+    </div>
+</div>
 
 <div class="modal" id="callbackModal">
     <div class="modal-box">
@@ -1502,7 +1531,9 @@
         }
     }
 
+    /* ===== ИЗБРАННОЕ ДЛЯ ВСЕХ + ПЛАШКА КУПИТЬ / КАТАЛОГ ===== */
     const FAVORITES_STORAGE_KEY = 'medova_favorites';
+    let lastFavCandidate = null;
 
     function getFavorites() {
         try {
@@ -1511,6 +1542,83 @@
             return Array.isArray(parsed) ? parsed : [];
         } catch (err) {
             return [];
+        }
+    }
+
+    function getSelectedProductVariant(card) {
+        if (!card) return { prodId: '', title: '', price: 0, size: '' };
+        const prodId = card.dataset.prodId || '';
+        const titleEl = card.querySelector('h3');
+        const title = (titleEl ? titleEl.textContent.trim() : '') || card.dataset.favTitle || '';
+        const activeSize = card.querySelector('.size-btn.active');
+        const price = activeSize
+            ? (parseInt(activeSize.dataset.price, 10) || 0)
+            : (parseInt(card.dataset.defaultPrice, 10) || 0);
+        const size = activeSize
+            ? (activeSize.dataset.size || '')
+            : (card.dataset.defaultSize || '');
+        return { prodId, title, price, size };
+    }
+
+    function openFavAddedSheet(variant) {
+        lastFavCandidate = variant;
+        const titleEl = document.getElementById('favSheetTitle');
+        const prodEl = document.getElementById('favSheetProd');
+        const metaEl = document.getElementById('favSheetMeta');
+        const buyBtn = document.getElementById('favSheetBuyBtn');
+        const catBtn = document.getElementById('favSheetCatalogBtn');
+
+        if (titleEl) {
+            titleEl.textContent = currentLang === 'uk' ? 'Додано до бажаного' : 'Добавлено в избранное';
+        }
+        if (prodEl) {
+            prodEl.textContent = variant.title || '';
+        }
+        if (metaEl) {
+            metaEl.textContent = variant.size
+                ? `${variant.size} — ${variant.price} ₴`
+                : `${variant.price} ₴`;
+        }
+        if (buyBtn) {
+            buyBtn.textContent = currentLang === 'uk' ? '🛒 Купити' : '🛒 Купить';
+        }
+        if (catBtn) {
+            catBtn.textContent = currentLang === 'uk' ? '← Повернутися в каталог' : '← Вернуться в каталог';
+        }
+
+        document.getElementById('favAddedModal').classList.add('active');
+    }
+
+    function buyFromFavSheet() {
+        const item = lastFavCandidate;
+        closeModal('favAddedModal');
+        if (!item) return;
+
+        const fullName = typeof window.medovaFormatItemName === 'function'
+            ? window.medovaFormatItemName(item.prodId, item.title, item.size)
+            : `[${item.prodId}] ${item.title}${item.size ? ` (${item.size})` : ''}`;
+
+        const nextCart = [...cart];
+        const existing = nextCart.find(i => i.name === fullName);
+        if (existing) {
+            existing.qty += 1;
+        } else {
+            nextCart.push({
+                prodId: item.prodId,
+                name: fullName,
+                price: Number(item.price) || 0,
+                qty: 1
+            });
+        }
+        saveCartState(nextCart);
+        openCartModal(1);
+    }
+
+    function backToCatalogFromFavSheet() {
+        closeModal('favAddedModal');
+        const catEl = document.getElementById('catalog');
+        if (catEl) {
+            catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
     }
 
@@ -1527,11 +1635,23 @@
         localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(list));
         updateFavoritesUI();
         if (btnEl) btnEl.blur();
-        showToast(
-            currentLang === 'uk'
-                ? (added ? `♥ Додано до бажаного: ${prodTitle}` : `Прибрано з бажаного: ${prodTitle}`)
-                : (added ? `♥ Добавлено в избранное: ${prodTitle}` : `Удалено из избранного: ${prodTitle}`)
-        );
+
+        if (added) {
+            const card = btnEl ? btnEl.closest('.product-card') : null;
+            const variant = getSelectedProductVariant(card);
+            openFavAddedSheet({
+                prodId: variant.prodId || prodId,
+                title: variant.title || prodTitle,
+                price: variant.price,
+                size: variant.size
+            });
+        } else {
+            showToast(
+                currentLang === 'uk'
+                    ? `Прибрано з бажаного: ${prodTitle}`
+                    : `Удалено из избранного: ${prodTitle}`
+            );
+        }
     }
 
     function updateFavoritesUI() {
@@ -1788,6 +1908,7 @@
         setText('f-all', t.fAll); setText('f-tab-may', t.fTabMay); setText('f-tab-sun', t.fTabSun);
         setText('f-tab-wal', t.fTabWal); setText('f-tab-cand', t.fTabCand); setText('f-tab-prop', t.fTabProp);
         setText('f-tab-poll', t.fTabPoll);
+        setText('f-tab-perg', lang === 'uk' ? '🍯 Перга' : '🍯 Перга');
 
         setText('p1-t', t.p1t); setText('p1-d', t.p1d); setText('p2-t', t.p2t); setText('p2-d', t.p2d);
         setText('p3-t', t.p3t); setText('p3-d', t.p3d); setText('p4-t', t.p4t); setText('p4-d', t.p4d);
@@ -1855,10 +1976,6 @@
 
         document.getElementById('b-uk').classList.toggle('active', lang === 'uk');
         document.getElementById('b-ru').classList.toggle('active', lang === 'ru');
-        const mUk = document.getElementById('m-b-uk');
-        const mRu = document.getElementById('m-b-ru');
-        if (mUk) mUk.classList.toggle('active', lang === 'uk');
-        if (mRu) mRu.classList.toggle('active', lang === 'ru');
 
         applyStockToCatalog();
         updateCandleTimers();
