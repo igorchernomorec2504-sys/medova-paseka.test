@@ -187,7 +187,7 @@
 
         .fav-inline-btn {
             display: inline-flex; align-items: center; justify-content: center;
-            width: 30px; height: 28px; border-radius: 10px;
+            width: 32px; height: 30px; border-radius: 10px;
             background: #FFF8F8; border: 1px solid #FECDD3;
             font-size: 14px; line-height: 1; cursor: pointer;
             box-shadow: 0 2px 8px rgba(225, 29, 72, 0.08);
@@ -341,20 +341,28 @@
             box-shadow: 0 4px 12px rgba(180, 83, 9, 0.3); z-index: 2;
         }
         .badge.promo-red-badge { background: var(--promo-red); box-shadow: 0 4px 12px rgba(185, 28, 28, 0.32); }
+
+        /* ID + сердечко в одной строке, а статус наличия на отдельной строке ниже */
         .product-meta-row {
-            display: flex; align-items: center; justify-content: space-between;
-            gap: 6px; flex-wrap: nowrap; margin-bottom: 10px;
+            display: flex; align-items: center; justify-content: flex-start;
+            gap: 8px; flex-wrap: wrap; margin-bottom: 8px;
         }
         .product-sku {
             display: inline-block; font-size: 11px; font-weight: 700; color: var(--text-muted);
-            background: var(--surface); border: 1px solid var(--border); padding: 3px 8px;
-            border-radius: 8px; letter-spacing: 0.04em; white-space: nowrap; flex-shrink: 0;
+            background: var(--surface); border: 1px solid var(--border); padding: 4px 10px;
+            border-radius: 10px; letter-spacing: 0.04em; white-space: nowrap; flex-shrink: 0;
+        }
+        .product-stock-row {
+            display: flex; align-items: center; justify-content: flex-start;
+            margin-bottom: 12px;
         }
         .stock-chip {
-            display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px;
-            font-size: 11px; font-weight: 700; background: #ECFDF5; border: 1px solid #A7F3D0;
-            color: #047857; white-space: nowrap; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 5px 12px; border-radius: 999px;
+            font-size: 12px; font-weight: 700; background: #ECFDF5; border: 1px solid #A7F3D0;
+            color: #047857; line-height: 1.25; max-width: 100%;
         }
+
         .product-body { padding: 22px; display: flex; flex-direction: column; flex-grow: 1; justify-content: space-between; }
         .product-body h3 a { color: var(--text); text-decoration: none; transition: color 0.2s; }
         .product-body h3 a:hover { color: var(--primary); }
@@ -713,10 +721,11 @@
             .cart-qty-pill { min-width: 18px; height: 18px; font-size: 10px; padding: 0 4px; }
             .nav-links { display: none; }
 
-            .product-meta-row { gap: 4px; }
-            .product-sku { font-size: 9px; padding: 2px 5px; border-radius: 6px; }
-            .stock-chip { font-size: 10px; padding: 2px 7px; }
-            .fav-inline-btn { width: 24px; height: 24px; font-size: 12px; border-radius: 8px; }
+            .product-meta-row { gap: 6px; margin-bottom: 6px; }
+            .product-sku { font-size: 10px; padding: 3px 8px; border-radius: 8px; }
+            .product-stock-row { margin-bottom: 10px; }
+            .stock-chip { font-size: 11px; padding: 4px 10px; }
+            .fav-inline-btn { width: 28px; height: 26px; font-size: 13px; border-radius: 8px; }
 
             .hero { padding: 40px 18px 42px; margin: 14px 12px 6px; border-radius: 22px; }
             .hero-deco { display: none; }
@@ -912,6 +921,8 @@
                     <div class="product-meta-row">
                         <span class="product-sku">ID: MR01</span>
                         <button type="button" class="fav-inline-btn" onclick="toggleFavorite('prod-sunflower', 'Мед соняшниковий', this)" title="Додати в бажане" aria-label="Додати в бажане">❤️</button>
+                    </div>
+                    <div class="product-stock-row">
                         <span class="stock-chip" data-stock-chip="MR01">✓ В наявності</span>
                     </div>
                     <h3><a href="/pages/sunflower.html" id="p1-t">Мед соняшниковий</a></h3>
@@ -936,6 +947,8 @@
                     <div class="product-meta-row">
                         <span class="product-sku">ID: MR02</span>
                         <button type="button" class="fav-inline-btn" onclick="toggleFavorite('prod-may', 'Мед Травневий', this)" title="Додати в бажане" aria-label="Додати в бажане">❤️</button>
+                    </div>
+                    <div class="product-stock-row">
                         <span class="stock-chip" data-stock-chip="MR02">✓ В наявності</span>
                     </div>
                     <h3><a href="/pages/may.html" id="p2-t">Мед Травневий</a></h3>
@@ -960,6 +973,8 @@
                     <div class="product-meta-row">
                         <span class="product-sku">ID: MR03</span>
                         <button type="button" class="fav-inline-btn" onclick="toggleFavorite('prod-walnut', 'Мед з волоським горіхом', this)" title="Додати в бажане" aria-label="Додати в бажане">❤️</button>
+                    </div>
+                    <div class="product-stock-row">
                         <span class="stock-chip" data-stock-chip="MR03">✓ В наявності</span>
                     </div>
                     <h3><a href="/pages/walnut.html" id="p3-t">Мед з волоським горіхом</a></h3>
@@ -984,6 +999,8 @@
                     <div class="product-meta-row">
                         <span class="product-sku">ID: MR04</span>
                         <button type="button" class="fav-inline-btn" onclick="toggleFavorite('prod-comb', 'Стільниковий Мед', this)" title="Додати в бажане" aria-label="Додати в бажане">❤️</button>
+                    </div>
+                    <div class="product-stock-row">
                         <span class="stock-chip" data-stock-chip="MR04">✓ В наявності</span>
                     </div>
                     <h3 id="p4-t">Стільниковий Мед</h3>
@@ -1006,6 +1023,8 @@
                     <div class="product-meta-row">
                         <span class="product-sku">ID: MR05</span>
                         <button type="button" class="fav-inline-btn" onclick="toggleFavorite('prod-candle', 'Свічка з вощини', this)" title="Додати в бажане" aria-label="Додати в бажане">❤️</button>
+                    </div>
+                    <div class="product-stock-row">
                         <span class="stock-chip" data-stock-chip="MR05">✓ В наявності</span>
                     </div>
                     <h3><a href="/pages/candles.html" id="p5-t">Свічка з вощини</a></h3>
@@ -1028,6 +1047,8 @@
                     <div class="product-meta-row">
                         <span class="product-sku">ID: MR06</span>
                         <button type="button" class="fav-inline-btn" onclick="toggleFavorite('prod-propolis', 'Прополіс', this)" title="Додати в бажане" aria-label="Додати в бажане">❤️</button>
+                    </div>
+                    <div class="product-stock-row">
                         <span class="stock-chip" data-stock-chip="MR06">✓ В наявності</span>
                     </div>
                     <h3><a href="/pages/propolis.html" id="p6-t">Прополіс</a></h3>
@@ -1050,6 +1071,8 @@
                     <div class="product-meta-row">
                         <span class="product-sku">ID: MR07</span>
                         <button type="button" class="fav-inline-btn" onclick="toggleFavorite('prod-pollen', 'Бджолиний пилок', this)" title="Додати в бажане" aria-label="Додати в бажане">❤️</button>
+                    </div>
+                    <div class="product-stock-row">
                         <span class="stock-chip" data-stock-chip="MR07">✓ В наявності</span>
                     </div>
                     <h3><a href="/pages/pollen.html" id="p7-t">Бджолиний пилок</a></h3>
@@ -1073,6 +1096,8 @@
                     <div class="product-meta-row">
                         <span class="product-sku">ID: MR08</span>
                         <button type="button" class="fav-inline-btn" onclick="toggleFavorite('prod-set-patriot', 'Патріотичний набір свічок', this)" title="Додати в бажане" aria-label="Додати в бажане">❤️</button>
+                    </div>
+                    <div class="product-stock-row">
                         <span class="stock-chip" data-stock-chip="MR08">✓ В наявності</span>
                     </div>
                     <h3 id="p8-t">Патріотичний набір свічок</h3>
@@ -1096,6 +1121,8 @@
                     <div class="product-meta-row">
                         <span class="product-sku">ID: MR09</span>
                         <button type="button" class="fav-inline-btn" onclick="toggleFavorite('prod-set-comfort', 'Набір «Медовий затишок»', this)" title="Додати в бажане" aria-label="Додати в бажане">❤️</button>
+                    </div>
+                    <div class="product-stock-row">
                         <span class="stock-chip" data-stock-chip="MR09">✓ В наявності</span>
                     </div>
                     <h3 id="p9-t">Набір «Медовий затишок»</h3>
@@ -1119,6 +1146,8 @@
                     <div class="product-meta-row">
                         <span class="product-sku">ID: MR10</span>
                         <button type="button" class="fav-inline-btn" onclick="toggleFavorite('prod-set-wax', 'Набір з натуральної вощини', this)" title="Додати в бажане" aria-label="Додати в бажане">❤️</button>
+                    </div>
+                    <div class="product-stock-row">
                         <span class="stock-chip" data-stock-chip="MR10">✓ В наявності</span>
                     </div>
                     <h3 id="p10-t">Набір з натуральної вощини</h3>
@@ -1142,6 +1171,8 @@
                     <div class="product-meta-row">
                         <span class="product-sku">ID: MR11</span>
                         <button type="button" class="fav-inline-btn" onclick="toggleFavorite('prod-perga', 'Перга', this)" title="Додати в бажане" aria-label="Додати в бажане">❤️</button>
+                    </div>
+                    <div class="product-stock-row">
                         <span class="stock-chip" data-stock-chip="MR11">✓ В наявності</span>
                     </div>
                     <h3><a href="/pages/perga.html" id="p11-t">Перга</a></h3>
@@ -1620,13 +1651,8 @@
     }
 
     function applyStockToCatalog() {
-        const isMobile = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
-        const inStockLabel = isMobile
-            ? (currentLang === 'uk' ? '✓ В наяв' : '✓ В налич')
-            : (currentLang === 'uk' ? '✓ В наявності' : '✓ В наличии');
-        const outStockLabel = isMobile
-            ? (currentLang === 'uk' ? '✕ Немає' : '✕ Нет')
-            : (currentLang === 'uk' ? '✕ Немає в наявності' : '✕ Нет в наличии');
+        const inStockLabel = currentLang === 'uk' ? '✓ В наявності' : '✓ В наличии';
+        const outStockLabel = currentLang === 'uk' ? '✕ Немає в наявності' : '✕ Нет в наличии';
 
         document.querySelectorAll('[data-stock-chip]').forEach(chip => {
             const sku = chip.getAttribute('data-stock-chip');
@@ -2885,15 +2911,6 @@
         updateCandleTimers();
         setInterval(updateCandleTimers, 1000);
         loadCartFromSupabaseIfLocalEmpty();
-
-        if (window.matchMedia) {
-            const mq = window.matchMedia('(max-width: 768px)');
-            if (mq.addEventListener) {
-                mq.addEventListener('change', applyStockToCatalog);
-            } else if (mq.addListener) {
-                mq.addListener(applyStockToCatalog);
-            }
-        }
 
         document.querySelectorAll('.product-img, .about-img').forEach(el => {
             const bg = el.style.backgroundImage || '';
