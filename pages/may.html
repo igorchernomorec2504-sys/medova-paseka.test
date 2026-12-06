@@ -188,6 +188,7 @@
         .modal.open { display:flex; animation:fadeUp .3s ease; }
         @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
         .mbox { background:var(--card); border-radius:20px; width:min(480px,100%); max-height:90vh; overflow-y:auto; padding:28px; position:relative; box-shadow:0 25px 50px rgba(0,0,0,.25); }
+        .mbox.wide-modal { width:min(620px,100%); }
         .mclose { position:absolute; top:16px; right:16px; width:36px; height:36px; border-radius:50%; background:var(--bg); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:18px; transition:.2s; }
         .mclose:hover { background:#FEE2E2; color:#DC2626; border-color:#FECACA; }
         .mbox h3 { font-size:24px; margin-bottom:14px; padding-right:34px; }
@@ -238,7 +239,164 @@
         .toast.warn { border-color:#FDE68A; background:#FFFBEB; color:#92400E; }
         @keyframes tin { from{opacity:0;transform:translateX(30px)} to{opacity:1;transform:none} }
 
+        /* ===== ОБНОВЛЁННЫЙ ПОДВАЛ ===== */
+        .site-container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+        .site-footer {
+            position: relative;
+            background: linear-gradient(180deg, #1E1309 0%, #150D06 100%);
+            color: #C8B9A6;
+            padding: 52px 0 26px;
+            margin-top: 64px;
+            border-top: 3px solid #D97706;
+        }
+
+        .footer-main-grid {
+            display: grid;
+            grid-template-columns: 1.35fr 0.9fr 1fr 1fr;
+            gap: 28px;
+            align-items: start;
+            margin-bottom: 36px;
+        }
+
+        .footer-brand-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(245, 158, 11, 0.16);
+            border-radius: 18px;
+            padding: 22px;
+        }
+
+        .footer-brand-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 26px;
+            font-weight: 700;
+            color: #FFFBEB;
+            margin-bottom: 10px;
+        }
+
+        .footer-brand-desc {
+            font-size: 14px;
+            line-height: 1.65;
+            color: #B8A894;
+            margin-bottom: 18px;
+        }
+
+        .footer-socials {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .footer-soc-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: rgba(217, 119, 6, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.28);
+            color: #FDE68A;
+            font-size: 12.5px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .footer-soc-btn:hover {
+            background: #D97706;
+            border-color: #F59E0B;
+            color: #FFFFFF;
+            transform: translateY(-1px);
+        }
+
+        .footer-col h4 {
+            color: #FFFBEB;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .footer-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .footer-list a,
+        .footer-list button.footer-link-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            width: fit-content;
+            color: #C8B9A6;
+            text-decoration: none;
+            font-size: 14px;
+            line-height: 1.45;
+            background: none;
+            border: none;
+            padding: 2px 0;
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+            transition: color 0.2s ease, transform 0.2s ease;
+        }
+
+        .footer-list a:hover,
+        .footer-list button.footer-link-btn:hover {
+            color: #FBBF24;
+            transform: translateX(3px);
+        }
+
+        .footer-info-box {
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 14px 16px;
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: #C8B9A6;
+        }
+
+        .footer-info-box strong {
+            display: block;
+            color: #FDE68A;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .footer-bottom-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            border-top: 1px solid rgba(255, 255, 255, 0.09);
+            padding-top: 20px;
+            font-size: 13px;
+            color: #9A8B78;
+        }
+
+        .footer-bottom-note {
+            color: #B8A894;
+        }
+
+        .policy-content { font-size: 14px; color: var(--muted); line-height: 1.65; }
+        .policy-point { margin-bottom: 18px; }
+        .policy-point-title { font-family: 'Cormorant Garamond', serif; font-size: 21px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+        .policy-sublist { list-style: none; padding-left: 6px; }
+        .policy-sublist li { margin-bottom: 6px; }
+        .policy-sublist li b { color: var(--text); }
+
         @media (max-width:900px){ .galcol{position:static} }
+        @media (max-width: 1024px) {
+            .footer-main-grid { grid-template-columns: 1fr 1fr; }
+        }
         @media (max-width:768px){
             .wrap { padding:84px 14px 30px; } .navc { padding:0 14px; } .logo { font-size:17px; }
             .pdp { grid-template-columns:1fr; gap:26px; } .p-title { font-size:30px; }
@@ -246,6 +404,13 @@
             .buyrow, .trust { grid-template-columns:1fr; }
             .toasts { top:auto; bottom:24px; left:14px; right:14px; } .toast { max-width:100%; width:100%; }
             .mbox { padding:24px 18px; border-radius:16px; } .galfall { font-size:72px; }
+            .site-container { padding: 0 14px; }
+        }
+        @media (max-width: 640px) {
+            .site-footer { padding: 40px 0 22px; margin-top: 44px; }
+            .footer-main-grid { grid-template-columns: 1fr; gap: 22px; }
+            .footer-brand-card { padding: 18px; }
+            .footer-bottom-bar { flex-direction: column; align-items: flex-start; gap: 6px; }
         }
     </style>
 </head>
@@ -362,6 +527,104 @@
     </div>
 </div>
 
+<div class="modal" id="privacyModal">
+    <div class="mbox wide-modal">
+        <button class="mclose" onclick="closePrivacyModal()">✕</button>
+        <h3>🔒 Конфіденційність та права</h3>
+        <div class="policy-content">
+            <div class="policy-point">
+                <div class="policy-point-title">1. Які дані ми збираємо</div>
+                <ul class="policy-sublist">
+                    <li><b>1.1.</b> Прізвище, ім'я та по батькові або ініціали отримувача.</li>
+                    <li><b>1.2.</b> Номер телефону для зв'язку щодо замовлення або запиту.</li>
+                    <li><b>1.3.</b> Дані для доставки: місто, номер відділення або адреса отримувача (зокрема для відправки через Нову пошту чи іншу обрану службу).</li>
+                    <li><b>1.4.</b> За бажанням — email, зручний час для дзвінка, причина звернення або коментар до замовлення.</li>
+                </ul>
+            </div>
+            <div class="policy-point">
+                <div class="policy-point-title">2. Мета та спосіб обробки даних</div>
+                <ul class="policy-sublist">
+                    <li><b>2.1.</b> Особисті дані використовуються виключно для оформлення, уточнення та швидкої відправки вашої посилки.</li>
+                    <li><b>2.2.</b> Усі звернення та дані опрацьовуються вручну — без ботів, роботів та автоматичних розсилок.</li>
+                    <li><b>2.3.</b> Інформація зберігається конфіденційно та не використовується для сторонніх цілей чи реклами.</li>
+                </ul>
+            </div>
+            <div class="policy-point">
+                <div class="policy-point-title">3. Передача третім особам</div>
+                <ul class="policy-sublist">
+                    <li><b>3.1.</b> Третім особам ми не передаємо персональні дані ні в якому разі.</li>
+                    <li><b>3.2.</b> Виняток становить лише безпосередня передача даних отримувача службі доставки (наприклад, Новій пошті) виключно для відправки та отримання вашого замовлення.</li>
+                </ul>
+            </div>
+            <div class="policy-point">
+                <div class="policy-point-title">4. Ваші права</div>
+                <ul class="policy-sublist">
+                    <li><b>4.1.</b> Ви маєте право уточнити свої контактні або платіжно-доставкові дані.</li>
+                    <li><b>4.2.</b> Ви маєте право звернутися з проханням видалити ваші дані з листування чи записів після завершення замовлення або звернення.</li>
+                    <li><b>4.3.</b> З будь-яких питань щодо обробки даних ви можете зв'язатися з нами напряму через контакти на сайті.</li>
+                </ul>
+            </div>
+        </div>
+        <button type="button" class="btn btn-dark" style="width:100%; margin-top:12px;" onclick="closePrivacyModal()">Закрити</button>
+    </div>
+</div>
+
+<footer class="site-footer">
+    <div class="site-container">
+        <div class="footer-main-grid">
+            <div class="footer-brand-card">
+                <div class="footer-brand-title"><span>🍯</span><span>Медова Пасіка</span></div>
+                <p class="footer-brand-desc">
+                    Натуральний мед, стільники та вироби з бджолиного воску з власної пасіки в с. Захарівка — без домішок, цукру та зайвої хімії.
+                </p>
+                <div class="footer-socials">
+                    <a class="footer-soc-btn" href="https://t.me/igor_chernomorec" target="_blank" rel="noopener">✈️ Telegram</a>
+                    <a class="footer-soc-btn" href="viber://chat?number=%2B380968980543">💜 Viber</a>
+                    <a class="footer-soc-btn" href="https://wa.me/380968980543" target="_blank" rel="noopener">💚 WhatsApp</a>
+                    <a class="footer-soc-btn" href="https://www.instagram.com/wax_candles_eco_honey" target="_blank" rel="noopener">📸 Instagram</a>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4>Навігація</h4>
+                <div class="footer-list">
+                    <a href="/#catalog">Каталог</a>
+                    <a href="/#about">Про нас</a>
+                    <a href="/#delivery">Доставка</a>
+                    <a href="/#reviews">Відгуки</a>
+                    <a href="/#faq">FAQ</a>
+                    <a href="/pages/return.html">↩️ Повернення та обмін</a>
+                    <button type="button" class="footer-link-btn" onclick="openPrivacyModal()">🔒 Конфіденційність та права</button>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4>Контакти</h4>
+                <div class="footer-list">
+                    <a href="tel:+380968980543">📞 +380 96 898 0543</a>
+                    <a href="https://t.me/igor_chernomorec" target="_blank" rel="noopener">💬 Написати в Telegram</a>
+                    <a href="https://www.instagram.com/wax_candles_eco_honey" target="_blank" rel="noopener">📷 @wax_candles_eco_honey</a>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4>Пасіка та доставка</h4>
+                <div class="footer-info-box">
+                    <strong>📍 Адреса</strong>
+                    с. Захарівка, Роздільнянський р-н, Одеська обл.
+                    <strong style="margin-top:10px;">🚚 Відправка</strong>
+                    Нова Пошта, Укрпошта та самовивіз за домовленістю.
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-bottom-bar">
+            <span>© 2026 Медова Пасіка. Всі права захищені.</span>
+            <span class="footer-bottom-note">З любов'ю до бджіл та натурального продукту</span>
+        </div>
+    </div>
+</footer>
+
 <div class="toasts" id="toasts"></div>
 
 <script>
@@ -395,6 +658,16 @@
     let selectedVariantName = product.volumes[0].name;
     let cart = typeof window.medovaGetCart === 'function' ? window.medovaGetCart() : [];
     let npSearchTimer = null;
+
+    function openPrivacyModal() {
+        const m = document.getElementById('privacyModal');
+        if (m) { m.classList.add('open'); document.body.style.overflow = 'hidden'; }
+    }
+
+    function closePrivacyModal() {
+        const m = document.getElementById('privacyModal');
+        if (m) { m.classList.remove('open'); document.body.style.overflow = ''; }
+    }
 
     function syncBuyButtonsAvailability(isInStock) {
         const available = Boolean(isInStock);
@@ -996,7 +1269,8 @@
     }
 
     document.getElementById('cartModal').addEventListener('click', e=>{ if(e.target.id==='cartModal') closeCartModal(); });
-    document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeCartModal(); });
+    document.getElementById('privacyModal').addEventListener('click', e=>{ if(e.target.id==='privacyModal') closePrivacyModal(); });
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeCartModal(); closePrivacyModal(); } });
 </script>
 </body>
 </html>
