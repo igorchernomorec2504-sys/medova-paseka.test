@@ -139,6 +139,10 @@
       justify-content: space-between;
       gap: 8px;
     }
+    .quest-item.ready {
+      border-color: #4f7b55;
+      background: #192924;
+    }
     .quest-item.done {
       border-color: #2f543a;
       background: #162421;
@@ -158,93 +162,30 @@
       margin-top: 2px;
     }
     .quest-btn {
-      padding: 6px 8px;
+      padding: 6px 9px;
       border-radius: 5px;
-      border: 1px solid #f6c445;
-      background: linear-gradient(180deg, #b56516 0%, #733908 100%);
-      color: #fff3c4;
+      border: 1px solid #55a6ff;
+      background: linear-gradient(180deg, #254061 0%, #192b42 100%);
+      color: #eef5ff;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
     }
     .quest-btn:hover:not(:disabled) {
-      filter: brightness(1.12);
+      filter: brightness(1.15);
+    }
+    .quest-btn.claim {
+      border-color: #f6c445;
+      background: linear-gradient(180deg, #b56516 0%, #733908 100%);
+      color: #fff3c4;
     }
     .quest-btn:disabled {
-      opacity: 0.55;
+      opacity: 0.6;
       border-color: #3a4c61;
       background: #1b2533;
       color: #8ee59b;
       cursor: default;
-    }
-    .hist-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 7px;
-    }
-    .hist-tab {
-      padding: 6px 8px;
-      border-radius: 5px;
-      border: 1px solid #2d3d52;
-      background: #1c2635;
-      color: #b7c5d8;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .hist-tab.active {
-      border-color: #f6c445;
-      color: #151920;
-      background: #f6c445;
-    }
-    .hist-list {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .hist-row {
-      background: #1c2635;
-      border: 1px solid #2a394d;
-      border-radius: 5px;
-      padding: 6px 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 11px;
-    }
-    .hist-left {
-      min-width: 0;
-      flex: 1;
-    }
-    .hist-name {
-      font-weight: 700;
-      color: #eef3fa;
-    }
-    .hist-time {
-      color: #8f9fb5;
-      font-size: 10px;
-      margin-top: 1px;
-    }
-    .hist-val.plus {
-      color: #6ee787;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .hist-val.minus {
-      color: #ff8c94;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .hist-empty {
-      text-align: center;
-      color: #8f9fb5;
-      font-size: 11px;
-      padding: 10px 6px;
-      border: 1px dashed #2b3a4e;
-      border-radius: 5px;
     }
     .footer-bar {
       margin-top: auto;
@@ -300,15 +241,6 @@
       <div class="quest-list" id="quest-list"></div>
     </section>
 
-    <div class="sec-divider" id="history-head">📜 История ресурсов и боёв</div>
-    <section class="section-box">
-      <div class="hist-tabs">
-        <button type="button" class="hist-tab active" id="tab-res">🍯 Ресурсы</button>
-        <button type="button" class="hist-tab" id="tab-battles">⚔️ Бои</button>
-      </div>
-      <div class="hist-list" id="hist-list"></div>
-    </section>
-
     <footer class="footer-bar">
       <div class="footer-links">
         <button type="button" class="footer-btn" id="lang-ru">RU</button>
@@ -323,7 +255,7 @@
     import { supabase, setOnlineStatus, setSessionPlayerId } from './assets/supabase.js';
     import { initGamePage, getLang, setLang, mountHud } from './assets/ui.js';
     import { awardPlayerExp } from './assets/levels.js';
-    import { loadHistory, recordResourceLog, formatHistoryTime } from './assets/history.js';
+    import { recordResourceLog } from './assets/history.js';
 
     const DAILY_QUESTS = [
       {
@@ -361,18 +293,13 @@
         onlinePrefix: 'Рядом с тобой пчёл (онлайн):',
         questsHead: '📋 Ежедневные задания',
         questsLabel: 'Выполнено сегодня:',
-        claimBtn: 'Забрать',
-        claimedBtn: 'Готово',
-        historyHead: '📜 История ресурсов и боёв',
-        tabRes: '🍯 Ресурсы',
-        tabBattles: '⚔️ Бои',
-        emptyRes: 'Операций с ресурсами пока нет.',
-        emptyBattles: 'Боёв в истории пока нет.',
-        winLabel: 'Победа',
-        lossLabel: 'Поражение',
+        startBtn: 'Начать',
+        claimBtn: 'Награду забрать',
+        doneBtn: 'Выполнено',
+        startedMsg: (title) => `Задание «${title}» начато — можно забирать награду!`,
         logout: 'Выход',
         copy: 'Пчелиные Войны • Браузерная RPG',
-        questDone: (title, xp, amt, icon) => `Задание «${title}» выполнено: +${xp} XP и +${amt} ${icon}`,
+        questDone: (title, xp, amt, icon) => `Награда забрана за «${title}»: +${xp} XP и +${amt} ${icon}`,
         levelUp: (lvl, rank) => ` · Новый уровень ${lvl} (${rank})!`,
         menu: [
           { icon: '👤', label: 'Аккаунт и уровни', href: './account.html' },
@@ -380,6 +307,7 @@
           { icon: '⚔️', label: 'Схватки и бои', href: './pages/battles.html' },
           { icon: '🍯', label: 'Улей и добыча', href: './pages/hive.html' },
           { icon: '🛒', label: 'Лавка ресурсов', href: './pages/shop.html' },
+          { icon: '📜', label: 'История ресурсов и боёв', href: './pages/history.html' },
           { icon: '✉️', label: 'Почта и подарки', href: './pages/mail.html' }
         ]
       },
@@ -388,18 +316,13 @@
         onlinePrefix: 'Поряд з тобою бджіл (онлайн):',
         questsHead: '📋 Щоденні завдання',
         questsLabel: 'Виконано сьогодні:',
-        claimBtn: 'Забрати',
-        claimedBtn: 'Готово',
-        historyHead: '📜 Історія ресурсів та боїв',
-        tabRes: '🍯 Ресурси',
-        tabBattles: '⚔️ Бої',
-        emptyRes: 'Операцій з ресурсами поки немає.',
-        emptyBattles: 'Боїв в історії поки немає.',
-        winLabel: 'Перемога',
-        lossLabel: 'Поразка',
+        startBtn: 'Почати',
+        claimBtn: 'Нагороду забрати',
+        doneBtn: 'Виконано',
+        startedMsg: (title) => `Завдання «${title}» розпочато — можна забирати нагороду!`,
         logout: 'Вихід',
         copy: 'Бджолині Війни • Браузерна RPG',
-        questDone: (title, xp, amt, icon) => `Завдання «${title}» виконано: +${xp} XP та +${amt} ${icon}`,
+        questDone: (title, xp, amt, icon) => `Нагороду забрано за «${title}»: +${xp} XP та +${amt} ${icon}`,
         levelUp: (lvl, rank) => ` · Новий рівень ${lvl} (${rank})!`,
         menu: [
           { icon: '👤', label: 'Акаунт і рівні', href: './account.html' },
@@ -407,50 +330,44 @@
           { icon: '⚔️', label: 'Сутички та бої', href: './pages/battles.html' },
           { icon: '🍯', label: 'Вулик та видобуток', href: './pages/hive.html' },
           { icon: '🛒', label: 'Крамниця ресурсів', href: './pages/shop.html' },
+          { icon: '📜', label: 'Історія ресурсів та боїв', href: './pages/history.html' },
           { icon: '✉️', label: 'Пошта та подарунки', href: './pages/mail.html' }
         ]
       }
     };
 
-    const RES_ICONS = { honey: '🍯', pollen: '🌼', perga: '🥖' };
-
     let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
-
-    let activeHistTab = 'resources';
 
     const langRuBtn = document.getElementById('lang-ru');
     const langUaBtn = document.getElementById('lang-ua');
     const btnLogout = document.getElementById('btn-logout');
     const menuEl = document.getElementById('main-menu');
     const questListEl = document.getElementById('quest-list');
-    const histListEl = document.getElementById('hist-list');
     const msgBannerEl = document.getElementById('msg-banner');
-    const tabResBtn = document.getElementById('tab-res');
-    const tabBattlesBtn = document.getElementById('tab-battles');
 
     function todayStorageKey() {
       const now = new Date();
       const y = now.getFullYear();
       const m = String(now.getMonth() + 1).padStart(2, '0');
       const d = String(now.getDate()).padStart(2, '0');
-      return `bw_daily_quests_${player.id}_${y}-${m}-${d}`;
+      return `bw_daily_quests_v2_${player.id}_${y}-${m}-${d}`;
     }
 
-    function getDoneQuests() {
+    function getQuestStateMap() {
       try {
         const raw = localStorage.getItem(todayStorageKey());
-        const list = raw ? JSON.parse(raw) : [];
-        return Array.isArray(list) ? list : [];
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed && typeof parsed === 'object' ? parsed : {};
       } catch (_) {
-        return [];
+        return {};
       }
     }
 
-    function markQuestDone(id) {
-      const set = new Set(getDoneQuests());
-      set.add(id);
-      localStorage.setItem(todayStorageKey(), JSON.stringify(Array.from(set)));
+    function setQuestStatus(questId, status) {
+      const map = getQuestStateMap();
+      map[questId] = status; // 'started' | 'claimed'
+      localStorage.setItem(todayStorageKey(), JSON.stringify(map));
     }
 
     function showBanner(text, isErr = false) {
@@ -471,95 +388,67 @@
     }
 
     function renderQuests(lang, d) {
-      const doneSet = new Set(getDoneQuests());
+      const map = getQuestStateMap();
+      const claimedCount = DAILY_QUESTS.filter((q) => map[q.id] === 'claimed').length;
+
       document.getElementById('quests-head').textContent = d.questsHead;
       document.getElementById('quests-label').textContent = d.questsLabel;
-      document.getElementById('quests-count').textContent = `${doneSet.size} / ${DAILY_QUESTS.length}`;
+      document.getElementById('quests-count').textContent = `${claimedCount} / ${DAILY_QUESTS.length}`;
 
       questListEl.innerHTML = DAILY_QUESTS.map((q) => {
         const txt = q[lang] || q.ru;
-        const done = doneSet.has(q.id);
+        const st = map[q.id] || 'idle';
+
+        let btnHtml = `<button type="button" class="quest-btn" data-qid="${q.id}" data-act="start">${d.startBtn}</button>`;
+        let cardClass = 'quest-item';
+
+        if (st === 'started') {
+          cardClass = 'quest-item ready';
+          btnHtml = `<button type="button" class="quest-btn claim" data-qid="${q.id}" data-act="claim">${d.claimBtn}</button>`;
+        } else if (st === 'claimed') {
+          cardClass = 'quest-item done';
+          btnHtml = `<button type="button" class="quest-btn" disabled>✔ ${d.doneBtn}</button>`;
+        }
+
         return `
-          <div class="quest-item ${done ? 'done' : ''}">
+          <div class="${cardClass}">
             <div class="quest-info">
               <div class="quest-title">${txt.title}</div>
               <div class="quest-reward">${txt.reward}</div>
             </div>
-            <button
-              type="button"
-              class="quest-btn"
-              data-qid="${q.id}"
-              ${done ? 'disabled' : ''}
-            >${done ? `✔ ${d.claimedBtn}` : d.claimBtn}</button>
+            ${btnHtml}
           </div>
         `;
       }).join('');
 
-      questListEl.querySelectorAll('.quest-btn').forEach((btn) => {
-        btn.addEventListener('click', () => handleClaimQuest(btn.dataset.qid));
+      questListEl.querySelectorAll('.quest-btn[data-qid]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.act === 'start') {
+            handleStartQuest(btn.dataset.qid);
+          } else if (btn.dataset.act === 'claim') {
+            handleClaimQuest(btn.dataset.qid);
+          }
+        });
       });
     }
 
-    function renderHistory(lang, d) {
-      const history = loadHistory(player.id);
-      document.getElementById('history-head').textContent = d.historyHead;
-      tabResBtn.textContent = d.tabRes;
-      tabBattlesBtn.textContent = d.tabBattles;
-      tabResBtn.classList.toggle('active', activeHistTab === 'resources');
-      tabBattlesBtn.classList.toggle('active', activeHistTab === 'battles');
+    async function handleStartQuest(questId) {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const q = DAILY_QUESTS.find((x) => x.id === questId);
+      if (!q) return;
 
-      if (activeHistTab === 'resources') {
-        const rows = (history.resources || []).slice(0, 6);
-        if (!rows.length) {
-          histListEl.innerHTML = `<div class="hist-empty">${d.emptyRes}</div>`;
-          return;
-        }
-        histListEl.innerHTML = rows.map((r) => {
-          const plus = Number(r.delta) >= 0;
-          const sign = plus ? '+' : '−';
-          const abs = Math.abs(Number(r.delta) || 0);
-          const reason = lang === 'ua' ? r.reasonUa : r.reasonRu;
-          const time = formatHistoryTime(r.createdAt, lang);
-          const icon = RES_ICONS[r.resource] || '';
-          return `
-            <div class="hist-row">
-              <div class="hist-left">
-                <div class="hist-name">${reason}</div>
-                <div class="hist-time">${time}</div>
-              </div>
-              <div class="hist-val ${plus ? 'plus' : 'minus'}">${sign}${abs} ${icon}</div>
-            </div>
-          `;
-        }).join('');
-      } else {
-        const battles = (history.battles || []).slice(0, 6);
-        if (!battles.length) {
-          histListEl.innerHTML = `<div class="hist-empty">${d.emptyBattles}</div>`;
-          return;
-        }
-        histListEl.innerHTML = battles.map((b) => {
-          const opp = lang === 'ua' ? b.opponentUa : b.opponentRu;
-          const time = formatHistoryTime(b.createdAt, lang);
-          const xpPart = b.xpGain ? `+${b.xpGain} XP` : '';
-          const sub = [xpPart, time].filter(Boolean).join(' · ');
-          return `
-            <div class="hist-row">
-              <div class="hist-left">
-                <div class="hist-name">${opp}</div>
-                <div class="hist-time">${sub}</div>
-              </div>
-              <div class="hist-val ${b.won ? 'plus' : 'minus'}">${b.won ? d.winLabel : d.lossLabel}</div>
-            </div>
-          `;
-        }).join('');
-      }
+      setQuestStatus(questId, 'started');
+      renderQuests(lang, d);
+      const txt = q[lang] || q.ru;
+      showBanner(d.startedMsg(txt.title), false);
     }
 
     async function handleClaimQuest(questId) {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const doneSet = new Set(getDoneQuests());
-      if (doneSet.has(questId)) return;
+      const map = getQuestStateMap();
+      if (map[questId] !== 'started') return;
 
       const q = DAILY_QUESTS.find((x) => x.id === questId);
       if (!q) return;
@@ -589,7 +478,7 @@
         reasonUa: q.ua.title
       });
 
-      markQuestDone(questId);
+      setQuestStatus(questId, 'claimed');
       await renderPage();
 
       let msg = d.questDone(txt.title, q.xp, q.amount, q.icon);
@@ -626,20 +515,7 @@
         .join('');
 
       renderQuests(lang, d);
-      renderHistory(lang, d);
     }
-
-    tabResBtn.addEventListener('click', () => {
-      activeHistTab = 'resources';
-      const lang = getLang();
-      renderHistory(lang, I18N[lang] || I18N.ru);
-    });
-
-    tabBattlesBtn.addEventListener('click', () => {
-      activeHistTab = 'battles';
-      const lang = getLang();
-      renderHistory(lang, I18N[lang] || I18N.ru);
-    });
 
     langRuBtn.addEventListener('click', async () => {
       setLang('ru');
