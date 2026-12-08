@@ -5,7 +5,7 @@ const LANG_KEY = 'bp_lang';
 
 const DICT = {
   ru: {
-    gameTitle: '🐝 Пчелиные Войны',
+    gameTitle: '🐝 Пчелиные Войны 🐝',
     gameSub: 'Защити улей и укрепи рой',
     mail: 'Почта',
     lvl: 'Ур.',
@@ -18,7 +18,7 @@ const DICT = {
     stats: 'Параметры'
   },
   ua: {
-    gameTitle: '🐝 Бджолині Війни',
+    gameTitle: '🐝 Бджолині Війни 🐝',
     gameSub: 'Захисти вулик та зміцни рій',
     mail: 'Пошта',
     lvl: 'Рів.',
@@ -88,11 +88,17 @@ function ensureHudStyles() {
       background: linear-gradient(180deg, #253246 0%, #1c2432 100%);
       border-bottom: 1px solid #283447;
     }
-    .bp-hud-title {
+    .bp-hud-title-link {
+      display: inline-block;
       font-size: 15px;
       font-weight: 700;
       color: #f6c445;
+      text-decoration: none;
       line-height: 1.25;
+    }
+    .bp-hud-title-link:hover {
+      color: #ffe07d;
+      text-decoration: underline;
     }
     .bp-hud-sub {
       font-size: 11px;
@@ -195,7 +201,7 @@ export async function mountHud(player, options = {}) {
 
   hudEl.innerHTML = `
     <div class="bp-hud-banner">
-      <div class="bp-hud-title">${t('gameTitle')}</div>
+      <a href="${prefix}game.html" class="bp-hud-title-link">${t('gameTitle')}</a>
       <div class="bp-hud-sub">${t('gameSub')}</div>
     </div>
     <div class="bp-hud-body">
