@@ -1,47 +1,34 @@
 import { supabase, getCurrentPlayer, setOnlineStatus } from './supabase.js';
+import { calculateLevelState } from './levels.js';
 
 const LANG_KEY = 'bp_lang';
 
 const DICT = {
   ru: {
+    gameTitle: '🐝 Пчелиные Войны',
+    gameSub: 'Защити улей и укрепи рой',
     mail: 'Почта',
     lvl: 'Ур.',
+    hp: 'Здоровье',
     honey: 'Мёд',
     pollen: 'Пыльца',
     perga: 'Перга',
     battles: 'Бои',
-    recoverIn: 'Восст.',
-    full: 'Макс.',
-    serverTime: 'Время',
-    home: 'Главная',
-    hero: 'Герой',
-    arena: 'Бои',
-    hive: 'Улей',
-    shop: 'Лавка',
-    admin: 'Админка',
-    logout: 'Выход',
-    online: 'Онлайн',
-    offline: 'Оффлайн'
+    clock: 'Время',
+    stats: 'Параметры'
   },
   ua: {
+    gameTitle: '🐝 Бджолині Війни',
+    gameSub: 'Захисти вулик та зміцни рій',
     mail: 'Пошта',
     lvl: 'Рів.',
+    hp: 'Здоров’я',
     honey: 'Мед',
     pollen: 'Пилок',
     perga: 'Перга',
     battles: 'Бої',
-    recoverIn: 'Відн.',
-    full: 'Макс.',
-    serverTime: 'Час',
-    home: 'Головна',
-    hero: 'Герой',
-    arena: 'Бої',
-    hive: 'Вулик',
-    shop: 'Крамниця',
-    admin: 'Адмінка',
-    logout: 'Вихід',
-    online: 'Онлайн',
-    offline: 'Офлайн'
+    clock: 'Час',
+    stats: 'Параметри'
   }
 };
 
@@ -75,6 +62,91 @@ export function formatClock(date = new Date()) {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+function ensureHudStyles() {
+  if (document.getElementById('bp-sticky-hud-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'bp-sticky-hud-styles';
+  style.textContent = `
+    .bp-sticky-hud {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      max-width: 480px;
+      margin: 0 auto;
+      background: #151b24;
+      border-left: 1px solid #2b3546;
+      border-right: 1px solid #2b3546;
+      border-bottom: 1px solid #2f3b4e;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      font-family: Arial, Helvetica, sans-serif;
+      color: #d9e2ef;
+      box-sizing: border-box;
+    }
+    .bp-hud-banner {
+      text-align: center;
+      padding: 7px 10px 5px;
+      background: linear-gradient(180deg, #253246 0%, #1c2432 100%);
+      border-bottom: 1px solid #283447;
+    }
+    .bp-hud-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f6c445;
+      line-height: 1.25;
+    }
+    .bp-hud-sub {
+      font-size: 11px;
+      color: #9fb0c7;
+      margin-top: 1px;
+    }
+    .bp-hud-body {
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+    .bp-hud-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .bp-hud-row + .bp-hud-row {
+      margin-top: 4px;
+      color: #9fb0c7;
+    }
+    .bp-hud-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+    .bp-hud-nick {
+      font-weight: 700;
+      color: #ffffff;
+      text-decoration: none;
+    }
+    .bp-hud-nick:hover {
+      color: #f6c445;
+      text-decoration: underline;
+    }
+    .bp-hud-mail {
+      position: relative;
+      text-decoration: none;
+      color: inherit;
+    }
+    .bp-hud-badge {
+      background: #e5484d;
+      color: #fff;
+      border-radius: 999px;
+      padding: 0 4px;
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: 2px;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 export async function getUnreadMailCount(playerId) {
   if (!playerId) return 0;
   const { count, error } = await supabase
@@ -87,10 +159,9 @@ export async function getUnreadMailCount(playerId) {
   return count || 0;
 }
 
-export async function initGamePage(options = {}) {
+export async function mountHud(player, options = {}) {
   const { requireAuth = true } = options;
   const prefix = basePrefix();
-  const player = await getCurrentPlayer();
 
   if (!player && requireAuth) {
     window.location.href = `${prefix}index.html`;
@@ -101,12 +172,74 @@ export async function initGamePage(options = {}) {
     setLang(player.lang);
   }
 
+  const lang = getLang();
+  ensureHudStyles();
+  const unreadCount = player ? await getUnreadMailCount(player.id) : 0;
+
+  let hudEl = document.getElementById('bp-sticky-hud');
+  if (!hudEl) {
+    hudEl = document.createElement('header');
+    hudEl.id = 'bp-sticky-hud';
+    hudEl.className = 'bp-sticky-hud';
+    document.body.prepend(hudEl);
+  }
+
+  const levelState = calculateLevelState(player?.exp ?? 0, lang);
+  const nick = player?.nickname || 'Игрок';
+  const hpText = `${player?.hp_current ?? 50}/${player?.hp_max ?? 50}`;
+  const honey = player?.honey ?? 0;
+  const pollen = player?.pollen ?? 0;
+  const perga = player?.perga ?? 0;
+  const battlesLeft = player?.battles_left ?? 6;
+  const statsText = `${player?.strength ?? 5}/${player?.power ?? 5}/${player?.speed ?? 5}`;
+
+  hudEl.innerHTML = `
+    <div class="bp-hud-banner">
+      <div class="bp-hud-title">${t('gameTitle')}</div>
+      <div class="bp-hud-sub">${t('gameSub')}</div>
+    </div>
+    <div class="bp-hud-body">
+      <div class="bp-hud-row">
+        <span class="bp-hud-item">
+          <a href="${prefix}pages/mail.html" class="bp-hud-mail" title="${t('mail')}">✉️${unreadCount > 0 ? `<span class="bp-hud-badge">${unreadCount}</span>` : ''}</a>
+          <a href="${prefix}account.html" class="bp-hud-nick">${nick}</a>
+        </span>
+        <span class="bp-hud-item" title="${t('lvl')}">⭐ <span>${levelState.level}</span></span>
+        <span class="bp-hud-item" title="${t('hp')}">❤️ <span>${hpText}</span></span>
+        <span class="bp-hud-item" title="${t('honey')}">🍯 <span>${honey}</span></span>
+        <span class="bp-hud-item" title="${t('pollen')}">🌼 <span>${pollen}</span></span>
+        <span class="bp-hud-item" title="${t('perga')}">🥖 <span>${perga}</span></span>
+        <span class="bp-hud-item" title="${t('battles')}">⚔️ <span>${battlesLeft}/6</span></span>
+      </div>
+      <div class="bp-hud-row">
+        <span class="bp-hud-item" title="${t('clock')}">🕒 <span id="bp-hud-clock">${formatClock(new Date())}</span></span>
+        <span class="bp-hud-item" title="${t('stats')}">🛡️ <span>${statsText}</span></span>
+      </div>
+    </div>
+  `;
+
+  const clockEl = document.getElementById('bp-hud-clock');
+  if (window.__bpHudClockInterval) {
+    clearInterval(window.__bpHudClockInterval);
+  }
+  window.__bpHudClockInterval = setInterval(() => {
+    if (clockEl) {
+      clockEl.textContent = formatClock(new Date());
+    }
+  }, 1000);
+
   if (player) {
     setOnlineStatus(true);
     window.addEventListener('beforeunload', () => {
+      clearInterval(window.__bpHudClockInterval);
       setOnlineStatus(false);
     });
   }
 
   return player;
+}
+
+export async function initGamePage(options = {}) {
+  const player = await getCurrentPlayer();
+  return mountHud(player, options);
 }
