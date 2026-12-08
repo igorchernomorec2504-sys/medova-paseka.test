@@ -76,6 +76,7 @@
       margin-top: 10px;
       font-size: 13px;
       min-height: 18px;
+      word-break: break-word;
     }
     .msg-err { color: var(--red); }
     .msg-ok { color: var(--green); }
@@ -216,7 +217,7 @@
         errForbiddenNick: 'Этот никнейм запрещён правилами (служебное имя или недопустимые слова).',
         loading: 'Выполняется запрос...',
         regOk: 'Аккаунт создан! Переходим в игру...',
-        checkMail: 'Регистрация отправлена. Если включено подтверждение почты — проверьте входящие.'
+        checkMail: 'Подтвердите email по ссылке в письме (проверьте папку Спам), затем войдите.'
       },
       ua: {
         title: 'Бджолині Війни',
@@ -241,7 +242,7 @@
         errForbiddenNick: 'Цей нікнейм заборонено правилами (службове ім’я або неприпустимі слова).',
         loading: 'Виконується запит...',
         regOk: 'Акаунт створено! Переходимо до гри...',
-        checkMail: 'Реєстрацію надіслано. Якщо увімкнено підтвердження пошти — перевірте вхідні.'
+        checkMail: 'Підтвердіть email за посиланням у листі (перевірте Спам), потім увійдіть.'
       }
     };
 
@@ -290,6 +291,34 @@
         const normWord = normalizeForFilter(word);
         return raw.includes(word) || (normWord.length >= 3 && latinized.includes(normWord));
       });
+    }
+
+    async function ensurePlayerProfile(user, preferredNick, lang) {
+      const { data: existing } = await supabase
+        .from('players')
+        .select('id')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (existing) return null;
+
+      const fallbackNick = (preferredNick || user.user_metadata?.nickname || `Bee_${user.id.slice(0, 5)}`).slice(0, 20);
+      const startHoney = Math.floor(Math.random() * 3) + 1;
+
+      const { error } = await supabase.from('players').insert({
+        id: user.id,
+        nickname: fallbackNick,
+        lang: lang || 'ru',
+        level: 1,
+        exp: 0,
+        honey: startHoney,
+        pollen: 0,
+        perga: 0,
+        battles_left: 6,
+        is_online: true
+      });
+
+      return error;
     }
 
     const langRuBtn = document.getElementById('lang-ru');
@@ -363,6 +392,7 @@
       window.location.href = './game.html';
     }
 
+    // Вход
     formLogin.addEventListener('submit', async (e) => {
       e.preventDefault();
       const lang = getLang();
@@ -372,14 +402,24 @@
       const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-pass').value;
 
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        setMsg(error.message, true);
+        setMsg(`Ошибка входа: ${error.message}`, true);
         return;
       }
+
+      if (data?.user) {
+        const profileErr = await ensurePlayerProfile(data.user, null, lang);
+        if (profileErr) {
+          setMsg(`Ошибка профиля БД: ${profileErr.message}`, true);
+          return;
+        }
+      }
+
       window.location.href = './game.html';
     });
 
+    // Регистрация
     formRegister.addEventListener('submit', async (e) => {
       e.preventDefault();
       const lang = getLang();
@@ -409,35 +449,20 @@
         email,
         password,
         options: {
+          data: { nickname },
           emailRedirectTo: `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}game.html`
         }
       });
 
       if (error) {
-        setMsg(error.message, true);
+        setMsg(`Ошибка регистрации: ${error.message}`, true);
         return;
       }
 
-      const userId = data?.user?.id;
-      const hasSession = Boolean(data?.session);
-      const startHoney = Math.floor(Math.random() * 3) + 1;
-
-      if (userId && hasSession) {
-        const { error: insertErr } = await supabase.from('players').insert({
-          id: userId,
-          nickname,
-          lang,
-          level: 1,
-          exp: 0,
-          honey: startHoney,
-          pollen: 0,
-          perga: 0,
-          battles_left: 6,
-          is_online: true
-        });
-
+      if (data?.user && data?.session) {
+        const insertErr = await ensurePlayerProfile(data.user, nickname, lang);
         if (insertErr) {
-          setMsg(insertErr.message, true);
+          setMsg(`Ошибка записи в players: ${insertErr.message}`, true);
           return;
         }
         setMsg(d.regOk, false);
