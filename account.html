@@ -28,16 +28,24 @@
       display: flex;
       flex-direction: column;
     }
+    .sticky-top {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: #141d28;
+      border-bottom: 1px solid #2b3d52;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
     .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 10px;
+      padding: 7px 10px;
       background: linear-gradient(180deg, #223244 0%, #17222f 100%);
-      border-bottom: 1px solid #2b3d52;
+      border-bottom: 1px solid #253649;
     }
     .top-title {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       color: #f6c445;
     }
@@ -50,9 +58,30 @@
     .top-link:hover {
       color: #f6c445;
     }
+    .hud-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      color: #d9e2ef;
+      background: #101720;
+    }
+    .hud-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+    .hud-val {
+      font-weight: 700;
+      color: #ffffff;
+    }
     .hero-top {
       text-align: center;
-      padding: 12px 10px 10px;
+      padding: 12px 10px 8px;
     }
     .hero-name {
       font-size: 17px;
@@ -92,10 +121,10 @@
       border: 1px solid rgba(246, 196, 69, 0.35);
     }
     .status-list {
-      padding: 6px 14px 10px;
+      padding: 8px 14px 12px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
       font-size: 12px;
       color: #e4ecf5;
     }
@@ -108,78 +137,10 @@
       color: #5ee677;
       font-size: 11px;
     }
-    .xp-box {
-      margin: 2px 12px 10px;
-      padding: 8px 10px;
-      background: #192431;
-      border: 1px solid #2a3b4e;
-      border-radius: 6px;
-    }
-    .xp-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: #c5d3e3;
-    }
-    .xp-track {
-      height: 8px;
-      background: #0d131a;
-      border: 1px solid #2b3c4f;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-top: 5px;
-    }
-    .xp-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #e5a920 0%, #ffd55a 100%);
-    }
-    .xp-foot {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10px;
-      color: #93a5ba;
-      margin-top: 4px;
-    }
-    .sec-divider {
-      margin: 8px 0 6px;
-      padding: 5px 10px;
-      text-align: center;
-      font-size: 13px;
-      font-weight: 700;
-      color: #f6c445;
-      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
-      border-top: 1px solid #2d4157;
-      border-bottom: 1px solid #2d4157;
-    }
-    .info-list {
-      padding: 4px 14px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      font-size: 12px;
-      color: #e4ecf5;
-    }
-    .info-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .info-left {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      color: #c7d5e6;
-    }
-    .info-val {
-      font-weight: 700;
-      color: #ffffff;
-    }
     .menu-stack {
       display: flex;
       flex-direction: column;
-      margin-top: 6px;
+      margin-top: 4px;
     }
     .menu-item {
       display: flex;
@@ -208,52 +169,25 @@
       font-weight: 700;
       letter-spacing: -1px;
     }
-    .action-bar {
-      padding: 10px 12px 14px;
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .btn {
-      flex: 1 1 auto;
-      background: linear-gradient(180deg, #253950 0%, #192636 100%);
-      border: 1px solid #354c66;
-      color: #eef3fa;
-      border-radius: 6px;
-      padding: 8px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-      text-decoration: none;
-    }
-    .btn.gold {
-      background: linear-gradient(180deg, #f6c445 0%, #d49d1e 100%);
-      border-color: #f6c445;
-      color: #151920;
-    }
-    .notice {
-      margin: 0 12px 10px;
-      padding: 7px 9px;
-      border-radius: 6px;
-      background: #1d3122;
-      border: 1px solid #355c3e;
-      color: #8cf09a;
-      font-size: 11px;
-      display: none;
-    }
-    .notice.show {
-      display: block;
-    }
   </style>
 </head>
 <body>
   <div class="page-shell">
-    <header class="top-bar">
-      <a class="top-link" href="./game.html" id="back-top">&lt;&lt; Главная</a>
-      <span class="top-title" id="top-title">👤 Аккаунт</span>
-      <a class="top-link" href="./pages/mail.html" id="mail-top">✉️ Почта</a>
-    </header>
+    <div class="sticky-top">
+      <header class="top-bar">
+        <a class="top-link" href="./game.html" id="back-top">&lt;&lt; Главная</a>
+        <span class="top-title" id="top-title">👤 Аккаунт</span>
+        <a class="top-link" href="./pages/mail.html" id="mail-top">✉️ Почта</a>
+      </header>
+      <div class="hud-strip">
+        <span class="hud-item" title="Уровень">⭐ <span class="hud-val" id="hud-lvl">1</span></span>
+        <span class="hud-item" title="Здоровье">❤️ <span class="hud-val" id="hud-hp">50/50</span></span>
+        <span class="hud-item" title="Мёд">🍯 <span class="hud-val" id="hud-honey">0</span></span>
+        <span class="hud-item" title="Пыльца">🌼 <span class="hud-val" id="hud-pollen">0</span></span>
+        <span class="hud-item" title="Перга">🥖 <span class="hud-val" id="hud-perga">0</span></span>
+        <span class="hud-item" title="Бои">⚔️ <span class="hud-val" id="hud-battles">6/6</span></span>
+      </div>
+    </div>
 
     <section class="hero-top">
       <div>
@@ -273,86 +207,29 @@
       <div class="status-row"><span>🏅</span> <span id="st-title">Звание: Личинка</span></div>
     </section>
 
-    <section class="xp-box">
-      <div class="xp-top">
-        <span id="xp-label">Опыт (XP)</span>
-        <strong id="acc-xp">0 XP</strong>
-      </div>
-      <div class="xp-track">
-        <div class="xp-fill" id="xp-bar"></div>
-      </div>
-      <div class="xp-foot">
-        <span id="xp-pct">0%</span>
-        <span id="xp-next">До след. уровня: 100 XP</span>
-      </div>
-    </section>
-
-    <div class="notice" id="levelup-notice"></div>
-
-    <div class="sec-divider" id="sec-params">Параметры</div>
-    <section class="info-list">
-      <div class="info-row">
-        <span class="info-left"><span>💪</span> <span id="p-str">Сила</span></span>
-        <span class="info-val" id="val-str">5</span>
-      </div>
-      <div class="info-row">
-        <span class="info-left"><span>⚡</span> <span id="p-pwr">Мощь</span></span>
-        <span class="info-val" id="val-pwr">5</span>
-      </div>
-      <div class="info-row">
-        <span class="info-left"><span>💨</span> <span id="p-spd">Скорость</span></span>
-        <span class="info-val" id="val-spd">5</span>
-      </div>
-      <div class="info-row">
-        <span class="info-left"><span>❤️</span> <span id="p-hp">Здоровье</span></span>
-        <span class="info-val" id="val-hp">50/50</span>
-      </div>
-    </section>
-
-    <div class="sec-divider" id="sec-stats">Статистика</div>
-    <section class="info-list">
-      <div class="info-row">
-        <span class="info-left"><span>🍯</span> <span id="s-honey">Мёд</span></span>
-        <span class="info-val" id="val-honey">0</span>
-      </div>
-      <div class="info-row">
-        <span class="info-left"><span>🌼</span> <span id="s-pollen">Пыльца</span></span>
-        <span class="info-val" id="val-pollen">0</span>
-      </div>
-      <div class="info-row">
-        <span class="info-left"><span>🥖</span> <span id="s-perga">Перга</span></span>
-        <span class="info-val" id="val-perga">0</span>
-      </div>
-      <div class="info-row">
-        <span class="info-left"><span>⚔️</span> <span id="s-battles">Доступно боёв</span></span>
-        <span class="info-val" id="val-battles">6/6</span>
-      </div>
-    </section>
-
     <nav class="menu-stack">
-      <a class="menu-item" href="./pages/mail.html">
-        <span class="menu-left"><span>✉️</span> <span id="m-mail">Почта и сообщения</span></span>
+      <a class="menu-item" href="./pages/stats.html">
+        <span class="menu-left"><span>📊</span> <span id="m-stats">Характеристики</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="./pages/hero.html">
-        <span class="menu-left"><span>👑</span> <span id="m-hero">Герой / Пасечник</span></span>
+      <a class="menu-item" href="./pages/training.html">
+        <span class="menu-left"><span>💪</span> <span id="m-training">Тренировка</span></span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./pages/mail.html">
+        <span class="menu-left"><span>✉️</span> <span id="m-mail">Сообщения</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
       <a class="menu-item" href="./game.html">
-        <span class="menu-left"><span>↩️</span> <span id="m-back">Назад на главную</span></span>
+        <span class="menu-left"><span>↩️</span> <span id="m-back">Назад</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
     </nav>
-
-    <div class="action-bar">
-      <button type="button" class="btn gold" id="btn-add-xp">+25 XP</button>
-      <a class="btn" href="./pages/mail.html" id="btn-mail">Сообщения</a>
-    </div>
   </div>
 
   <script type="module">
     import { initGamePage, getLang } from './assets/ui.js';
-    import { calculateLevelState, awardPlayerExp } from './assets/levels.js';
+    import { calculateLevelState } from './assets/levels.js';
 
     const I18N = {
       ru: {
@@ -363,24 +240,10 @@
         level: (n) => `Уровень: ${n}`,
         hive: 'Рой: Пасека №1',
         title: (t) => `Звание: ${t}`,
-        xpLabel: 'Опыт (XP)',
-        toNext: (n) => `До след. уровня: ${n} XP`,
-        secParams: 'Параметры',
-        str: 'Сила',
-        pwr: 'Мощь',
-        spd: 'Скорость',
-        hp: 'Здоровье',
-        secStats: 'Статистика',
-        honey: 'Мёд',
-        pollen: 'Пыльца',
-        perga: 'Перга',
-        battles: 'Доступно боёв',
-        mMail: 'Почта и сообщения',
-        mHero: 'Герой / Пасечник',
-        mBack: 'Назад на главную',
-        addXp: '+25 XP',
-        mailBtn: 'Сообщения',
-        levelUp: (lvl, title) => `🎉 Новый уровень ${lvl}! Звание: «${title}». Статы и HP повышены!`
+        mStats: 'Характеристики',
+        mTraining: 'Тренировка',
+        mMail: 'Сообщения',
+        mBack: 'Назад'
       },
       ua: {
         backTop: '<< Головна',
@@ -390,100 +253,44 @@
         level: (n) => `Рівень: ${n}`,
         hive: 'Рій: Пасіка №1',
         title: (t) => `Звання: ${t}`,
-        xpLabel: 'Досвід (XP)',
-        toNext: (n) => `До наступного рівня: ${n} XP`,
-        secParams: 'Параметри',
-        str: 'Сила',
-        pwr: 'Міць',
-        spd: 'Швидкість',
-        hp: 'Здоров’я',
-        secStats: 'Статистика',
-        honey: 'Мед',
-        pollen: 'Пилок',
-        perga: 'Перга',
-        battles: 'Доступно боїв',
-        mMail: 'Пошта та повідомлення',
-        mHero: 'Герой / Пасічник',
-        mBack: 'Назад на головну',
-        addXp: '+25 XP',
-        mailBtn: 'Повідомлення',
-        levelUp: (lvl, title) => `🎉 Новий рівень ${lvl}! Звання: «${title}». Стати та HP підвищено!`
+        mStats: 'Характеристики',
+        mTraining: 'Тренування',
+        mMail: 'Повідомлення',
+        mBack: 'Назад'
       }
     };
 
-    let player = await initGamePage();
+    const player = await initGamePage();
     if (!player) throw new Error('Unauthorized');
 
-    const noticeEl = document.getElementById('levelup-notice');
-    const btnAddXp = document.getElementById('btn-add-xp');
+    const lang = getLang();
+    const d = I18N[lang] || I18N.ru;
+    const state = calculateLevelState(player.exp ?? 0, lang);
 
-    function renderAccount() {
-      const lang = getLang();
-      const d = I18N[lang] || I18N.ru;
-      const state = calculateLevelState(player.exp ?? 0, lang);
+    document.getElementById('back-top').textContent = d.backTop;
+    document.getElementById('top-title').textContent = d.topTitle;
+    document.getElementById('mail-top').textContent = d.mailTop;
 
-      document.getElementById('back-top').textContent = d.backTop;
-      document.getElementById('top-title').textContent = d.topTitle;
-      document.getElementById('mail-top').textContent = d.mailTop;
+    document.getElementById('hud-lvl').textContent = String(state.level);
+    document.getElementById('hud-hp').textContent = `${player.hp_current ?? 50}/${player.hp_max ?? 50}`;
+    document.getElementById('hud-honey').textContent = String(player.honey ?? 0);
+    document.getElementById('hud-pollen').textContent = String(player.pollen ?? 0);
+    document.getElementById('hud-perga').textContent = String(player.perga ?? 0);
+    document.getElementById('hud-battles').textContent = `${player.battles_left ?? 6}/6`;
 
-      document.getElementById('acc-nick').textContent = player.nickname || 'Игрок';
-      document.getElementById('acc-num').textContent = `#${player.player_num ?? 1}`;
-      document.getElementById('acc-rank').textContent = state.title;
+    document.getElementById('acc-nick').textContent = player.nickname || 'Игрок';
+    document.getElementById('acc-num').textContent = `#${player.player_num ?? 1}`;
+    document.getElementById('acc-rank').textContent = state.title;
 
-      document.getElementById('st-online').textContent = d.online;
-      document.getElementById('st-level').textContent = d.level(state.level);
-      document.getElementById('st-hive').textContent = d.hive;
-      document.getElementById('st-title').textContent = d.title(state.title);
+    document.getElementById('st-online').textContent = d.online;
+    document.getElementById('st-level').textContent = d.level(state.level);
+    document.getElementById('st-hive').textContent = d.hive;
+    document.getElementById('st-title').textContent = d.title(state.title);
 
-      document.getElementById('xp-label').textContent = d.xpLabel;
-      document.getElementById('acc-xp').textContent = `${state.exp} XP`;
-      document.getElementById('xp-bar').style.width = `${state.pct}%`;
-      document.getElementById('xp-pct').textContent = `${state.pct}%`;
-      document.getElementById('xp-next').textContent = d.toNext(state.toNext);
-
-      document.getElementById('sec-params').textContent = d.secParams;
-      document.getElementById('p-str').textContent = d.str;
-      document.getElementById('p-pwr').textContent = d.pwr;
-      document.getElementById('p-spd').textContent = d.spd;
-      document.getElementById('p-hp').textContent = d.hp;
-
-      document.getElementById('val-str').textContent = String(player.strength ?? 5);
-      document.getElementById('val-pwr').textContent = String(player.power ?? 5);
-      document.getElementById('val-spd').textContent = String(player.speed ?? 5);
-      document.getElementById('val-hp').textContent = `${player.hp_current ?? 50}/${player.hp_max ?? 50}`;
-
-      document.getElementById('sec-stats').textContent = d.secStats;
-      document.getElementById('s-honey').textContent = d.honey;
-      document.getElementById('s-pollen').textContent = d.pollen;
-      document.getElementById('s-perga').textContent = d.perga;
-      document.getElementById('s-battles').textContent = d.battles;
-
-      document.getElementById('val-honey').textContent = String(player.honey ?? 0);
-      document.getElementById('val-pollen').textContent = String(player.pollen ?? 0);
-      document.getElementById('val-perga').textContent = String(player.perga ?? 0);
-      document.getElementById('val-battles').textContent = `${player.battles_left ?? 6}/6`;
-
-      document.getElementById('m-mail').textContent = d.mMail;
-      document.getElementById('m-hero').textContent = d.mHero;
-      document.getElementById('m-back').textContent = d.mBack;
-      btnAddXp.textContent = d.addXp;
-      document.getElementById('btn-mail').textContent = d.mailBtn;
-    }
-
-    btnAddXp.addEventListener('click', async () => {
-      const result = await awardPlayerExp(player, 25);
-      player = result.player;
-      renderAccount();
-
-      if (result.levelsGained > 0) {
-        const lang = getLang();
-        const d = I18N[lang] || I18N.ru;
-        noticeEl.textContent = d.levelUp(result.state.level, result.state.title);
-        noticeEl.classList.add('show');
-      }
-    });
-
-    renderAccount();
+    document.getElementById('m-stats').textContent = d.mStats;
+    document.getElementById('m-training').textContent = d.mTraining;
+    document.getElementById('m-mail').textContent = d.mMail;
+    document.getElementById('m-back').textContent = d.mBack;
   </script>
 </body>
 </html>
