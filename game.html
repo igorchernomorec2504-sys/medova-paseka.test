@@ -61,7 +61,7 @@
   </div>
 
   <script type="module">
-    import { supabase, setOnlineStatus } from './assets/supabase.js';
+    import { supabase, setOnlineStatus, setSessionPlayerId } from './assets/supabase.js';
     import { initGamePage, getLang, setLang } from './assets/ui.js';
 
     const I18N = {
@@ -110,59 +110,4 @@
     }
 
     function renderMenu() {
-      const lang = getLang();
-      const d = I18N[lang] || I18N.ru;
-      document.documentElement.lang = lang;
-      langRuBtn.classList.toggle('active', lang === 'ru');
-      langUaBtn.classList.toggle('active', lang === 'ua');
-
-      document.getElementById('welcome-title').textContent = `${d.welcome} (${player.nickname})`;
-      btnLogout.textContent = d.logout;
-
-      const items = [
-        { icon: '🐝', label: d.mHero, href: './pages/hero.html' },
-        { icon: '⚔️', label: d.mBattles, href: './pages/battles.html' },
-        { icon: '🍯', label: d.mHive, href: './pages/hive.html' },
-        { icon: '🛒', label: d.mShop, href: './pages/shop.html' },
-        { icon: '✉️', label: d.mMail, href: './pages/mail.html' }
-      ];
-
-      if (player.is_admin) {
-        items.push({ icon: '🛡️', label: d.mAdmin, href: './admin.html' });
-      }
-
-      menuEl.innerHTML = items.map(item => `
-        <a href="${item.href}" class="menu-link">
-          <span class="menu-left"><span>${item.icon}</span><span>${item.label}</span></span>
-          <span class="menu-arrow">»</span>
-        </a>
-      `).join('');
-    }
-
-    async function switchLang(newLang) {
-      setLang(newLang);
-      await supabase.from('players').update({ lang: newLang }).eq('id', player.id);
-      player.lang = newLang;
-      await initGamePage();
-      renderMenu();
-    }
-
-    langRuBtn.addEventListener('click', () => switchLang('ru'));
-    langUaBtn.addEventListener('click', () => switchLang('ua'));
-
-    btnLogout.addEventListener('click', async () => {
-      await setOnlineStatus(false);
-      await supabase.auth.signOut();
-      window.location.href = './index.html';
-    });
-
-    const onlineCount = await getOnlinePlayersCount();
-    const d = I18N[getLang()] || I18N.ru;
-    document.getElementById('online-line').innerHTML =
-      `${d.onlinePrefix} <span class="status-online">${onlineCount}</span>`;
-
-    renderMenu();
-  </script>
-</body>
-</html>
-
+      const lang = get
