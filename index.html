@@ -209,6 +209,8 @@
         agClose: 'Понятно',
         errAgree: 'Необходимо принять соглашение.',
         errNick: 'Введите никнейм (от 1 до 30 символов).',
+        errNickReserved: 'Нельзя использовать слова «админ», «модератор», «бот» и подобные служебные названия.',
+        errNickProfanity: 'Никнейм содержит недопустимые или ругательные слова.',
         errPin: 'Пароль должен состоять ровно из 4 цифр.',
         errNickTaken: 'Этот никнейм уже занят.',
         errLogin: 'Неверный никнейм или 4-значный пароль.',
@@ -234,6 +236,8 @@
         agClose: 'Зрозуміло',
         errAgree: 'Потрібно прийняти умови угоди.',
         errNick: 'Введіть нікнейм (від 1 до 30 символів).',
+        errNickReserved: 'Не можна використовувати слова «адмін», «модератор», «бот» та подібні службові назви.',
+        errNickProfanity: 'Нікнейм містить неприпустимі або образливі слова.',
         errPin: 'Пароль має складатися рівно з 4 цифр.',
         errNickTaken: 'Цей нікнейм уже зайнятий.',
         errLogin: 'Невірний нікнейм або 4-значний пароль.',
@@ -241,6 +245,83 @@
         regOk: 'Акаунт створено (#{id})! Входимо...'
       }
     };
+
+    const RESERVED_WORDS = [
+      'admin', 'админ', 'администратор', 'адмін', 'адміністратор',
+      'moderator', 'модератор', 'mod', 'мод',
+      'bot', 'бот',
+      'system', 'система',
+      'support', 'поддержка', 'підтримка',
+      'root', 'owner', 'владелец', 'власник', 'gm', 'game master'
+    ];
+
+    const PROFANITY_PATTERNS = [
+      /ху[йяеёюи]/i,
+      /п[иіеё]зд/i,
+      /[её]б[аоуиыеё]/i,
+      /бл[яі]д?/i,
+      /муд[аои]/i,
+      /г[оа]нд[оа]н/i,
+      /шл[юу]х/i,
+      /д[оа]лб[ао]ёб/i,
+      /суч[аоік]/i,
+      /пид[аое]р/i,
+      /хуйл/i,
+      /fuck/i,
+      /bitch/i,
+      /shit/i,
+      /asshole/i
+    ];
+
+    function normalizeForFilter(str) {
+      return str
+        .toLowerCase()
+        .replace(/ё/g, 'е')
+        .replace(/і/g, 'и')
+        .replace(/ї/g, 'и')
+        .replace(/є/g, 'е')
+        .replace(/0/g, 'о')
+        .replace(/1/g, 'и')
+        .replace(/3/g, 'з')
+        .replace(/4/g, 'ч')
+        .replace(/6/g, 'б')
+        .replace(/@/g, 'а')
+        .replace(/\$/g, 'с')
+        .replace(/a/g, 'а')
+        .replace(/b/g, 'в')
+        .replace(/c/g, 'с')
+        .replace(/e/g, 'е')
+        .replace(/h/g, 'н')
+        .replace(/k/g, 'к')
+        .replace(/m/g, 'м')
+        .replace(/o/g, 'о')
+        .replace(/p/g, 'р')
+        .replace(/t/g, 'т')
+        .replace(/x/g, 'х')
+        .replace(/y/g, 'у');
+    }
+
+    function validateNickname(rawNick) {
+      const lower = rawNick.toLowerCase();
+      const norm = normalizeForFilter(rawNick);
+      const compact = norm.replace(/[^а-яa-z0-9]/g, '');
+
+      for (const word of RESERVED_WORDS) {
+        const normWord = normalizeForFilter(word).replace(/[^а-яa-z0-9]/g, '');
+        if (!normWord) continue;
+        if (lower.includes(word) || norm.includes(word) || compact.includes(normWord)) {
+          return 'reserved';
+        }
+      }
+
+      for (const rx of PROFANITY_PATTERNS) {
+        if (rx.test(lower) || rx.test(norm) || rx.test(compact)) {
+          return 'profanity';
+        }
+      }
+
+      return null;
+    }
 
     function createUuid() {
       if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -382,6 +463,17 @@
         setMsg(d.errNick, true);
         return;
       }
+
+      const nickIssue = validateNickname(nickname);
+      if (nickIssue === 'reserved') {
+        setMsg(d.errNickReserved, true);
+        return;
+      }
+      if (nickIssue === 'profanity') {
+        setMsg(d.errNickProfanity, true);
+        return;
+      }
+
       if (!/^\d{4}$/.test(pinCode)) {
         setMsg(d.errPin, true);
         return;
