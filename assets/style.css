@@ -1,1 +1,232 @@
+:root {
+  --bg-main: #0c0d10;
+  --bg-card: #151821;
+  --bg-row: #181c26;
+  --bg-row-hover: #212736;
+  --border: #272d3d;
+  --amber: #f5b700;
+  --amber-dark: #b88400;
+  --text: #f3f5f8;
+  --muted: #98a2b3;
+  --green: #22c55e;
+  --red: #ef4444;
+}
 
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  background: var(--bg-main);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.4;
+}
+
+.app-wrap {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: var(--bg-main);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  padding-bottom: 28px;
+}
+
+/* Верхняя панель игрока */
+.top-hud {
+  background: linear-gradient(180deg, #1b202c 0%, #12151d 100%);
+  border-bottom: 2px solid var(--amber-dark);
+  padding: 8px 10px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.hud-row + .hud-row {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.hud-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hud-nick {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.hud-mail {
+  position: relative;
+  text-decoration: none;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.hud-badge {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 8px;
+}
+
+/* Кнопки и карточки */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin: 12px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--amber-dark);
+  background: linear-gradient(180deg, #ffcc29 0%, #e09f00 100%);
+  color: #111;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:active {
+  transform: scale(0.99);
+}
+
+.btn-secondary {
+  background: var(--bg-row);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* Меню в стиле браузерных RPG */
+.menu-list {
+  margin: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.menu-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 14px;
+  background: var(--bg-row);
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.menu-link:last-child {
+  border-bottom: none;
+}
+
+.menu-link:hover,
+.menu-link:active {
+  background: var(--bg-row-hover);
+}
+
+.menu-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.menu-arrow {
+  color: var(--amber);
+  font-weight: 800;
+}
+
+.field {
+  margin-bottom: 12px;
+}
+
+.field label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #0e1117;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.lang-switch {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.lang-btn {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-row);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lang-btn.active {
+  background: var(--amber);
+  color: #111;
+  border-color: var(--amber);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status-online {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.status-offline {
+  color: var(--red);
+  font-weight: 700;
+}
