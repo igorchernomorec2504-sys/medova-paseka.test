@@ -72,6 +72,11 @@
     .hud-nick {
       font-weight: 700;
       color: #ffffff;
+      text-decoration: none;
+    }
+    .hud-nick:hover {
+      color: #f6c445;
+      text-decoration: underline;
     }
     .hud-num {
       color: #f6c445;
@@ -169,7 +174,7 @@
 
     <div class="hud-bar">
       <div class="hud-line">
-        <span class="hud-item">🐝 <span class="hud-nick" id="hud-nick">Игрок</span> <span class="hud-num" id="hud-num">#1</span></span>
+        <span class="hud-item">🐝 <a class="hud-nick" id="hud-nick" href="./account.html" title="Открыть аккаунт">Игрок</a> <span class="hud-num" id="hud-num">#1</span></span>
         <span class="hud-item" title="Уровень">⭐ <span id="hud-lvl">1</span></span>
         <span class="hud-item" title="Здоровье">❤️ <span id="hud-hp">50/50</span></span>
         <span class="hud-item" title="Мёд">🍯 <span id="hud-honey">0</span></span>
@@ -206,6 +211,7 @@
   <script type="module">
     import { supabase, setOnlineStatus, setSessionPlayerId } from './assets/supabase.js';
     import { initGamePage, getLang, setLang, formatClock } from './assets/ui.js';
+    import { calculateLevelState } from './assets/levels.js';
 
     const I18N = {
       ru: {
@@ -216,6 +222,7 @@
         logout: 'Выход',
         copy: 'Пчелиные Войны • Браузерная RPG',
         menu: [
+          { icon: '👤', label: 'Аккаунт и уровни', href: './account.html' },
           { icon: '👑', label: 'Герой / Пасечник', href: './pages/hero.html' },
           { icon: '⚔️', label: 'Схватки и бои', href: './pages/battles.html' },
           { icon: '🍯', label: 'Улей и добыча', href: './pages/hive.html' },
@@ -231,6 +238,7 @@
         logout: 'Вихід',
         copy: 'Бджолині Війни • Браузерна RPG',
         menu: [
+          { icon: '👤', label: 'Акаунт і рівні', href: './account.html' },
           { icon: '👑', label: 'Герой / Пасічник', href: './pages/hero.html' },
           { icon: '⚔️', label: 'Сутички та бої', href: './pages/battles.html' },
           { icon: '🍯', label: 'Вулик та видобуток', href: './pages/hive.html' },
@@ -268,9 +276,10 @@
     }
 
     function renderHud() {
+      const levelState = calculateLevelState(player.exp ?? 0, getLang());
       document.getElementById('hud-nick').textContent = player.nickname || 'Игрок';
       document.getElementById('hud-num').textContent = `#${player.player_num ?? 1}`;
-      document.getElementById('hud-lvl').textContent = String(player.level ?? 1);
+      document.getElementById('hud-lvl').textContent = String(levelState.level);
       document.getElementById('hud-hp').textContent = `${player.hp_current ?? 50}/${player.hp_max ?? 50}`;
       document.getElementById('hud-honey').textContent = String(player.honey ?? 0);
       document.getElementById('hud-pollen').textContent = String(player.pollen ?? 0);
