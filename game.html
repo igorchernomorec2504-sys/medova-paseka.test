@@ -1,1 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Главная</title>
+  <link rel="stylesheet" href="./assets/style.css" />
+  <style>
+    .welcome-box {
+      text-align: center;
+      padding: 14px 12px;
+      margin: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .welcome-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 10px 12px 0;
+      gap: 8px;
+    }
+    .logout-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-row);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .logout-btn:hover {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <div class="toolbar-row">
+      <div class="lang-switch">
+        <button type="button" class="lang-btn" id="lang-ru">RU</button>
+        <button type="button" class="lang-btn" id="lang-ua">UA</button>
+      </div>
+      <button type="button" class="logout-btn" id="btn-logout">Выход</button>
+    </div>
+
+    <div class="welcome-box">
+      <div class="welcome-title" id="welcome-title">Добро пожаловать в улей!</div>
+      <div class="muted" id="online-line">Рядом с тобой пчёл онлайн: <span class="status-online" id="online-count">1</span></div>
+    </div>
+
+    <nav class="menu-list" id="main-menu"></nav>
+  </div>
+
+  <script type="module">
+    import { supabase, setOnlineStatus } from './assets/supabase.js';
+    import { initGamePage, getLang, setLang } from './assets/ui.js';
+
+    const I18N = {
+      ru: {
+        welcome: 'Добро пожаловать в рой!',
+        onlinePrefix: 'Рядом с тобой пчёл онлайн:',
+        mHero: 'Герой / Пасечник',
+        mBattles: 'Схватки и бои',
+        mHive: 'Улей и добыча',
+        mShop: 'Лавка ресурсов',
+        mMail: 'Почта и подарки',
+        mAdmin: 'Админ-панель',
+        logout: 'Выход'
+      },
+      ua: {
+        welcome: 'Ласкаво просимо до рою!',
+        onlinePrefix: 'Поряд з тобою бджіл онлайн:',
+        mHero: 'Герой / Пасічник',
+        mBattles: 'Сутички та бої',
+        mHive: 'Вулик та видобуток',
+        mShop: 'Крамниця ресурсів',
+        mMail: 'Пошта та подарунки',
+        mAdmin: 'Адмін-панель',
+        logout: 'Вихід'
+      }
+    };
+
+    const player = await initGamePage();
+    if (!player) throw new Error('Unauthorized');
+
+    const langRuBtn = document.getElementById('lang-ru');
+    const langUaBtn = document.getElementById('lang-ua');
+    const btnLogout = document.getElementById('btn-logout');
+    const menuEl = document.getElementById('main-menu');
+
+    async function getOnlinePlayersCount() {
+      const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+      const { count, error } = await supabase
+        .from('players')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_online', true)
+        .gte('last_seen', fiveMinAgo);
+
+      if (error || !count) return 1;
+      return count;
+    }
+
+    function renderMenu() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      document.documentElement.lang = lang;
+      langRuBtn.classList.toggle('active', lang === 'ru');
+      langUaBtn.classList.toggle('active', lang === 'ua');
+
+      document.getElementById('welcome-title').textContent = `${d.welcome} (${player.nickname})`;
+      btnLogout.textContent = d.logout;
+
+      const items = [
+        { icon: '🐝', label: d.mHero, href: './pages/hero.html' },
+        { icon: '⚔️', label: d.mBattles, href: './pages/battles.html' },
+        { icon: '🍯', label: d.mHive, href: './pages/hive.html' },
+        { icon: '🛒', label: d.mShop, href: './pages/shop.html' },
+        { icon: '✉️', label: d.mMail, href: './pages/mail.html' }
+      ];
+
+      if (player.is_admin) {
+        items.push({ icon: '🛡️', label: d.mAdmin, href: './admin.html' });
+      }
+
+      menuEl.innerHTML = items.map(item => `
+        <a href="${item.href}" class="menu-link">
+          <span class="menu-left"><span>${item.icon}</span><span>${item.label}</span></span>
+          <span class="menu-arrow">»</span>
+        </a>
+      `).join('');
+    }
+
+    async function switchLang(newLang) {
+      setLang(newLang);
+      await supabase.from('players').update({ lang: newLang }).eq('id', player.id);
+      player.lang = newLang;
+      await initGamePage();
+      renderMenu();
+    }
+
+    langRuBtn.addEventListener('click', () => switchLang('ru'));
+    langUaBtn.addEventListener('click', () => switchLang('ua'));
+
+    btnLogout.addEventListener('click', async () => {
+      await setOnlineStatus(false);
+      await supabase.auth.signOut();
+      window.location.href = './index.html';
+    });
+
+    const onlineCount = await getOnlinePlayersCount();
+    const d = I18N[getLang()] || I18N.ru;
+    document.getElementById('online-line').innerHTML =
+      `${d.onlinePrefix} <span class="status-online">${onlineCount}</span>`;
+
+    renderMenu();
+  </script>
+</body>
+</html>
 
