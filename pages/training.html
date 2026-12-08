@@ -21,66 +21,15 @@
     .page-shell {
       max-width: 480px;
       margin: 0 auto;
-      min-height: 100vh;
+      min-height: calc(100vh - 86px);
       background: #131c26;
       border-left: 1px solid #263545;
       border-right: 1px solid #263545;
       display: flex;
       flex-direction: column;
     }
-    .sticky-top {
-      position: sticky;
-      top: 0;
-      z-index: 25;
-      background: #141d28;
-      border-bottom: 1px solid #2b3d52;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-    }
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 7px 10px;
-      background: linear-gradient(180deg, #223244 0%, #17222f 100%);
-      border-bottom: 1px solid #253649;
-    }
-    .top-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #f6c445;
-    }
-    .top-link {
-      color: #cfe0f5;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .top-link:hover {
-      color: #f6c445;
-    }
-    .hud-strip {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 5px 8px;
-      font-size: 11px;
-      color: #d9e2ef;
-      background: #101720;
-    }
-    .hud-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      white-space: nowrap;
-    }
-    .hud-val {
-      font-weight: 700;
-      color: #ffffff;
-    }
     .sec-head {
-      padding: 8px 12px;
+      padding: 7px 12px;
       text-align: center;
       font-size: 13px;
       font-weight: 700;
@@ -125,14 +74,14 @@
       align-items: flex-start;
     }
     .train-icon {
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
       border-radius: 6px;
       border: 1px solid #3a526e;
       background: #111923;
       display: grid;
       place-items: center;
-      font-size: 24px;
+      font-size: 23px;
       flex-shrink: 0;
     }
     .train-info {
@@ -162,49 +111,66 @@
       width: 100%;
       padding: 8px 10px;
       border-radius: 6px;
-      border: 1px solid #b87919;
-      background: linear-gradient(180deg, #8f4316 0%, #5c260b 100%);
-      color: #ffe7a3;
+      border: 1px solid #f6c445;
+      background: linear-gradient(180deg, #b56516 0%, #733908 100%);
+      color: #fff3c4;
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
     }
     .btn-upgrade:hover:not(:disabled) {
-      filter: brightness(1.12);
+      filter: brightness(1.14);
     }
     .btn-upgrade:disabled {
       opacity: 0.45;
+      border-color: #3a4c61;
       cursor: not-allowed;
+    }
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      margin-top: auto;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      color: #eef3fa;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
+      border-top: 1px solid #2c4159;
+      border-bottom: 1px solid #0e151d;
+    }
+    .menu-item:hover {
+      background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
+      color: #ffd55a;
+    }
+    .menu-arrow {
+      color: #55a6ff;
+      font-weight: 700;
+      letter-spacing: -1px;
     }
   </style>
 </head>
 <body>
   <div class="page-shell">
-    <div class="sticky-top">
-      <header class="top-bar">
-        <a class="top-link" href="../account.html" id="back-link">&lt;&lt; Аккаунт</a>
-        <span class="top-title" id="top-title">💪 Тренировка</span>
-        <a class="top-link" href="../game.html" id="home-link">Главная</a>
-      </header>
-      <div class="hud-strip">
-        <span class="hud-item" title="Уровень">⭐ <span class="hud-val" id="hud-lvl">1</span></span>
-        <span class="hud-item" title="Здоровье">❤️ <span class="hud-val" id="hud-hp">50/50</span></span>
-        <span class="hud-item" title="Мёд">🍯 <span class="hud-val" id="hud-honey">0</span></span>
-        <span class="hud-item" title="Пыльца">🌼 <span class="hud-val" id="hud-pollen">0</span></span>
-        <span class="hud-item" title="Перга">🥖 <span class="hud-val" id="hud-perga">0</span></span>
-        <span class="hud-item" title="Бои">⚔️ <span class="hud-val" id="hud-battles">6/6</span></span>
-      </div>
-    </div>
-
     <div class="sec-head" id="sec-head">Улучшение за мёд 🍯</div>
     <div class="msg-box" id="msg-box"></div>
     <main class="train-list" id="train-list"></main>
+    <nav class="menu-stack">
+      <a class="menu-item" href="../account.html">
+        <span id="back-acc">↩️ Назад в аккаунт</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+    </nav>
   </div>
 
   <script type="module">
     import { supabase } from '../assets/supabase.js';
-    import { initGamePage, getLang } from '../assets/ui.js';
-    import { calculateLevelState } from '../assets/levels.js';
+    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
 
     const ITEMS = [
       {
@@ -252,32 +218,28 @@
 
     const I18N = {
       ru: {
-        back: '<< Аккаунт',
-        title: '💪 Тренировка',
-        home: 'Главная',
         secHead: 'Улучшение за мёд 🍯',
         curVal: 'Значение:',
         cost: 'Цена улучшения:',
         honeyUnit: 'мёда',
         btn: 'Улучшить',
+        backAcc: '↩️ Назад в аккаунт',
         noHoney: 'Недостаточно мёда для улучшения!',
         done: (name) => `Параметр «${name}» улучшен!`
       },
       ua: {
-        back: '<< Акаунт',
-        title: '💪 Тренування',
-        home: 'Головна',
         secHead: 'Покращення за мед 🍯',
         curVal: 'Значення:',
         cost: 'Ціна покращення:',
         honeyUnit: 'меду',
         btn: 'Покращити',
+        backAcc: '↩️ Назад в акаунт',
         noHoney: 'Недостатньо меду для покращення!',
         done: (name) => `Параметр «${name}» покращено!`
       }
     };
 
-    let player = await initGamePage();
+    let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
     const listEl = document.getElementById('train-list');
@@ -295,28 +257,14 @@
       msgEl.className = `msg-box ${isError ? 'err' : 'ok'}`;
     }
 
-    function renderHud() {
-      const lang = getLang();
-      const state = calculateLevelState(player.exp ?? 0, lang);
-      document.getElementById('hud-lvl').textContent = String(state.level);
-      document.getElementById('hud-hp').textContent = `${player.hp_current ?? 50}/${player.hp_max ?? 50}`;
-      document.getElementById('hud-honey').textContent = String(player.honey ?? 0);
-      document.getElementById('hud-pollen').textContent = String(player.pollen ?? 0);
-      document.getElementById('hud-perga').textContent = String(player.perga ?? 0);
-      document.getElementById('hud-battles').textContent = `${player.battles_left ?? 6}/6`;
-    }
-
-    function renderTraining() {
+    async function renderTraining() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const honey = Number(player.honey ?? 0);
 
-      document.getElementById('back-link').textContent = d.back;
-      document.getElementById('top-title').textContent = d.title;
-      document.getElementById('home-link').textContent = d.home;
       document.getElementById('sec-head').textContent = d.secHead;
-
-      renderHud();
+      document.getElementById('back-acc').textContent = d.backAcc;
+      await mountHud(player, { requireAuth: true });
 
       listEl.innerHTML = ITEMS.map((item) => {
         const text = item[lang] || item.ru;
@@ -364,8 +312,7 @@
         return;
       }
 
-      const nextHoney = honey - cost;
-      const updates = { honey: nextHoney };
+      const updates = { honey: honey - cost };
 
       if (item.key === 'vitality') {
         const nextMax = Number(player.hp_max ?? 50) + (item.stepGain || 10);
@@ -389,11 +336,11 @@
       }
 
       player = data;
-      renderTraining();
+      await renderTraining();
       showMsg(d.done((item[lang] || item.ru).name), false);
     }
 
-    renderTraining();
+    await renderTraining();
   </script>
 </body>
 </html>
