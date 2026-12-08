@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Аккаунт</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: #1b222e;
+      border-left: 1px solid #2b3546;
+      border-right: 1px solid #2b3546;
+      display: flex;
+      flex-direction: column;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      background: linear-gradient(180deg, #253246 0%, #1c2432 100%);
+      border-bottom: 1px solid #2f3b4e;
+    }
+    .top-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f6c445;
+    }
+    .back-link {
+      color: #cfe0f5;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .back-link:hover {
+      color: #f6c445;
+    }
+    .content {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card {
+      background: #151b24;
+      border: 1px solid #2c3749;
+      border-radius: 8px;
+      padding: 11px;
+    }
+    .acc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .acc-nick {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .acc-num {
+      color: #f6c445;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .acc-rank {
+      margin-top: 3px;
+      font-size: 12px;
+      color: #9fb0c7;
+    }
+    .acc-rank strong {
+      color: #ffd55a;
+    }
+    .lvl-badge {
+      background: #243347;
+      border: 1px solid #354b68;
+      color: #f6c445;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .xp-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #b7c5d8;
+      margin-top: 10px;
+    }
+    .xp-track {
+      height: 9px;
+      background: #0f131a;
+      border: 1px solid #2b3648;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #e5a920 0%, #ffd55a 100%);
+      transition: width 0.25s ease;
+    }
+    .xp-sub {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #8f9fb5;
+      margin-top: 4px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .mini-box {
+      background: #1b222e;
+      border: 1px solid #2a3444;
+      border-radius: 6px;
+      padding: 8px;
+    }
+    .mini-label {
+      font-size: 11px;
+      color: #9fb0c7;
+    }
+    .mini-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn {
+      flex: 1 1 auto;
+      background: linear-gradient(180deg, #283a52 0%, #1d293b 100%);
+      border: 1px solid #374d6b;
+      color: #eef3fa;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn:hover {
+      border-color: #f6c445;
+      color: #ffd55a;
+    }
+    .btn.gold {
+      background: linear-gradient(180deg, #f6c445 0%, #d49d1e 100%);
+      border-color: #f6c445;
+      color: #161a20;
+    }
+    .notice {
+      margin-top: 8px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: #233024;
+      border: 1px solid #38583b;
+      color: #8ef09c;
+      font-size: 11px;
+      display: none;
+    }
+    .notice.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="top-bar">
+      <a class="back-link" href="./game.html">&lt;&lt; Главная</a>
+      <span class="top-title" id="page-title">👤 Аккаунт</span>
+      <a class="back-link" href="./pages/mail.html" id="mail-link">✉️ Почта</a>
+    </header>
+
+    <main class="content">
+      <section class="card">
+        <div class="acc-head">
+          <div>
+            <div><span class="acc-nick" id="acc-nick">Игрок</span> <span class="acc-num" id="acc-num">#1</span></div>
+            <div class="acc-rank"><span id="rank-label">Звание:</span> <strong id="acc-rank">Личинка</strong></div>
+          </div>
+          <div class="lvl-badge" id="acc-lvl">⭐ Ур. 1</div>
+        </div>
+
+        <div class="xp-meta">
+          <span id="xp-label">Опыт (XP)</span>
+          <strong id="acc-xp">0 XP</strong>
+        </div>
+        <div class="xp-track">
+          <div class="xp-fill" id="xp-bar"></div>
+        </div>
+        <div class="xp-sub">
+          <span id="xp-pct">0%</span>
+          <span id="xp-next">До след. уровня: 100 XP</span>
+        </div>
+
+        <div class="notice" id="levelup-notice"></div>
+
+        <div class="btn-row">
+          <button type="button" class="btn gold" id="btn-add-xp">+25 XP</button>
+          <a class="btn" href="./pages/mail.html" id="btn-open-mail">Открыть сообщения</a>
+        </div>
+      </section>
+
+      <section class="card">
+        <strong id="stats-title">⚔️ Характеристики и здоровье</strong>
+        <div class="grid-2">
+          <div class="mini-box">
+            <div class="mini-label" id="lbl-hp">Здоровье (HP)</div>
+            <div class="mini-val" id="val-hp">50/50</div>
+          </div>
+          <div class="mini-box">
+            <div class="mini-label" id="lbl-str">Сила (STR)</div>
+            <div class="mini-val" id="val-str">5</div>
+          </div>
+          <div class="mini-box">
+            <div class="mini-label" id="lbl-pwr">Мощь (PWR)</div>
+            <div class="mini-val" id="val-pwr">5</div>
+          </div>
+          <div class="mini-box">
+            <div class="mini-label" id="lbl-spd">Скорость (SPD)</div>
+            <div class="mini-val" id="val-spd">5</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <strong id="res-title">🍯 Ресурсы пасеки</strong>
+        <div class="grid-2">
+          <div class="mini-box">
+            <div class="mini-label" id="lbl-honey">🍯 Мёд</div>
+            <div class="mini-val" id="val-honey">0</div>
+          </div>
+          <div class="mini-box">
+            <div class="mini-label" id="lbl-pollen">🌼 Пыльца</div>
+            <div class="mini-val" id="val-pollen">0</div>
+          </div>
+          <div class="mini-box">
+            <div class="mini-label" id="lbl-perga">🥖 Перга</div>
+            <div class="mini-val" id="val-perga">0</div>
+          </div>
+          <div class="mini-box">
+            <div class="mini-label" id="lbl-battles">⚔️ Бои</div>
+            <div class="mini-val" id="val-battles">6/6</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { initGamePage, getLang } from './assets/ui.js';
+    import { calculateLevelState, awardPlayerExp } from './assets/levels.js';
+
+    const I18N = {
+      ru: {
+        pageTitle: '👤 Аккаунт',
+        mailLink: '✉️ Почта',
+        rankLabel: 'Звание:',
+        lvlPrefix: '⭐ Ур.',
+        xpLabel: 'Опыт (XP)',
+        toNext: (n) => `До след. уровня: ${n} XP`,
+        addXp: '+25 XP',
+        openMail: 'Открыть сообщения',
+        statsTitle: '⚔️ Характеристики и здоровье',
+        hp: 'Здоровье (HP)',
+        str: 'Сила (STR)',
+        pwr: 'Мощь (PWR)',
+        spd: 'Скорость (SPD)',
+        resTitle: '🍯 Ресурсы пасеки',
+        honey: '🍯 Мёд',
+        pollen: '🌼 Пыльца',
+        perga: '🥖 Перга',
+        battles: '⚔️ Бои',
+        levelUp: (lvl, title) => `🎉 Новый уровень ${lvl}! Звание: «${title}». Статы и HP повышены!`
+      },
+      ua: {
+        pageTitle: '👤 Акаунт',
+        mailLink: '✉️ Пошта',
+        rankLabel: 'Звання:',
+        lvlPrefix: '⭐ Рів.',
+        xpLabel: 'Досвід (XP)',
+        toNext: (n) => `До наступного рівня: ${n} XP`,
+        addXp: '+25 XP',
+        openMail: 'Відкрити повідомлення',
+        statsTitle: '⚔️ Характеристики та здоров’я',
+        hp: 'Здоров’я (HP)',
+        str: 'Сила (STR)',
+        pwr: 'Міць (PWR)',
+        spd: 'Швидкість (SPD)',
+        resTitle: '🍯 Ресурси пасіки',
+        honey: '🍯 Мед',
+        pollen: '🌼 Пилок',
+        perga: '🥖 Перга',
+        battles: '⚔️ Бої',
+        levelUp: (lvl, title) => `🎉 Новий рівень ${lvl}! Звання: «${title}». Стати та HP підвищено!`
+      }
+    };
+
+    let player = await initGamePage();
+    if (!player) throw new Error('Unauthorized');
+
+    const noticeEl = document.getElementById('levelup-notice');
+    const btnAddXp = document.getElementById('btn-add-xp');
+
+    function renderAccount() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const state = calculateLevelState(player.exp ?? 0, lang);
+
+      document.getElementById('page-title').textContent = d.pageTitle;
+      document.getElementById('mail-link').textContent = d.mailLink;
+      document.getElementById('rank-label').textContent = d.rankLabel;
+      document.getElementById('xp-label').textContent = d.xpLabel;
+      btnAddXp.textContent = d.addXp;
+      document.getElementById('btn-open-mail').textContent = d.openMail;
+      document.getElementById('stats-title').textContent = d.statsTitle;
+      document.getElementById('lbl-hp').textContent = d.hp;
+      document.getElementById('lbl-str').textContent = d.str;
+      document.getElementById('lbl-pwr').textContent = d.pwr;
+      document.getElementById('lbl-spd').textContent = d.spd;
+      document.getElementById('res-title').textContent = d.resTitle;
+      document.getElementById('lbl-honey').textContent = d.honey;
+      document.getElementById('lbl-pollen').textContent = d.pollen;
+      document.getElementById('lbl-perga').textContent = d.perga;
+      document.getElementById('lbl-battles').textContent = d.battles;
+
+      document.getElementById('acc-nick').textContent = player.nickname || 'Игрок';
+      document.getElementById('acc-num').textContent = `#${player.player_num ?? 1}`;
+      document.getElementById('acc-lvl').textContent = `${d.lvlPrefix} ${state.level}`;
+      document.getElementById('acc-rank').textContent = state.title;
+      document.getElementById('acc-xp').textContent = `${state.exp} XP`;
+      document.getElementById('xp-bar').style.width = `${state.pct}%`;
+      document.getElementById('xp-pct').textContent = `${state.pct}%`;
+      document.getElementById('xp-next').textContent = d.toNext(state.toNext);
+
+      document.getElementById('val-hp').textContent = `${player.hp_current ?? 50}/${player.hp_max ?? 50}`;
+      document.getElementById('val-str').textContent = String(player.strength ?? 5);
+      document.getElementById('val-pwr').textContent = String(player.power ?? 5);
+      document.getElementById('val-spd').textContent = String(player.speed ?? 5);
+
+      document.getElementById('val-honey').textContent = String(player.honey ?? 0);
+      document.getElementById('val-pollen').textContent = String(player.pollen ?? 0);
+      document.getElementById('val-perga').textContent = String(player.perga ?? 0);
+      document.getElementById('val-battles').textContent = `${player.battles_left ?? 6}/6`;
+    }
+
+    btnAddXp.addEventListener('click', async () => {
+      const result = await awardPlayerExp(player, 25);
+      player = result.player;
+      renderAccount();
+
+      if (result.levelsGained > 0) {
+        const lang = getLang();
+        const d = I18N[lang] || I18N.ru;
+        noticeEl.textContent = d.levelUp(result.state.level, result.state.title);
+        noticeEl.classList.add('show');
+      }
+    });
+
+    renderAccount();
+  </script>
+</body>
+</html>
