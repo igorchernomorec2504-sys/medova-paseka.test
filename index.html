@@ -135,32 +135,28 @@
         <button type="button" class="tab-btn" id="tab-register">Регистрация</button>
       </div>
 
-      <!-- Форма входа -->
+      <!-- Вход: Ник + 4 цифры -->
       <form id="form-login">
         <div class="field">
-          <label id="lbl-login-email">Email</label>
-          <input type="email" id="login-email" required autocomplete="email" placeholder="player@example.com" />
+          <label id="lbl-login-nick">Никнейм пчелы</label>
+          <input type="text" id="login-nick" required maxlength="30" autocomplete="username" placeholder="Любой ник" />
         </div>
         <div class="field">
-          <label id="lbl-login-pass">Пароль</label>
-          <input type="password" id="login-pass" required autocomplete="current-password" placeholder="••••••••" />
+          <label id="lbl-login-pass">Пароль (4 цифры)</label>
+          <input type="password" id="login-pass" required inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="current-password" placeholder="1234" />
         </div>
         <button type="submit" class="btn" id="btn-login">Войти</button>
       </form>
 
-      <!-- Форма регистрации -->
+      <!-- Регистрация: Ник + 4 цифры -->
       <form id="form-register" style="display:none;">
         <div class="field">
           <label id="lbl-reg-nick">Никнейм пчелы</label>
-          <input type="text" id="reg-nick" required minlength="2" maxlength="20" placeholder="Медовый_воин" />
+          <input type="text" id="reg-nick" required maxlength="30" placeholder="Любой ник" />
         </div>
         <div class="field">
-          <label id="lbl-reg-email">Email</label>
-          <input type="email" id="reg-email" required autocomplete="email" placeholder="player@example.com" />
-        </div>
-        <div class="field">
-          <label id="lbl-reg-pass">Пароль (от 6 символов)</label>
-          <input type="password" id="reg-pass" required minlength="6" autocomplete="new-password" placeholder="••••••••" />
+          <label id="lbl-reg-pass">Пароль (ровно 4 цифры)</label>
+          <input type="password" id="reg-pass" required inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="1234" />
         </div>
 
         <label class="agree-row">
@@ -190,7 +186,7 @@
   </div>
 
   <script type="module">
-    import { supabase, getCurrentPlayer } from './assets/supabase.js';
+    import { supabase, getCurrentPlayer, setSessionPlayerId } from './assets/supabase.js';
     import { getLang, setLang } from './assets/ui.js';
 
     const I18N = {
@@ -199,9 +195,8 @@
         subtitle: 'Браузерная RPG о мире улья и роя',
         tabLogin: 'Вход',
         tabReg: 'Регистрация',
-        email: 'Email',
-        pass: 'Пароль',
-        passNew: 'Пароль (от 6 символов)',
+        passLogin: 'Пароль (4 цифры)',
+        passReg: 'Пароль (ровно 4 цифры)',
         nick: 'Никнейм пчелы',
         loginBtn: 'Войти',
         regBtn: 'Зарегистрироваться',
@@ -213,20 +208,20 @@
         agP3: '3. Запрещено использование скриптов автоматизации и попытки нарушения работы сервиса.',
         agClose: 'Понятно',
         errAgree: 'Необходимо принять соглашение.',
-        errNick: 'Никнейм: 2–20 символов (буквы, цифры, _ и -).',
-        errForbiddenNick: 'Этот никнейм запрещён правилами (служебное имя или недопустимые слова).',
+        errNick: 'Введите никнейм (от 1 до 30 символов).',
+        errPin: 'Пароль должен состоять ровно из 4 цифр.',
+        errNickTaken: 'Этот никнейм уже занят.',
+        errLogin: 'Неверный никнейм или 4-значный пароль.',
         loading: 'Выполняется запрос...',
-        regOk: 'Аккаунт создан! Переходим в игру...',
-        checkMail: 'Подтвердите email по ссылке в письме (проверьте папку Спам), затем войдите.'
+        regOk: 'Аккаунт создан (ID #{id})! Входим...'
       },
       ua: {
         title: 'Бджолині Війни',
         subtitle: 'Браузерна RPG про світ вулика та рою',
         tabLogin: 'Вхід',
         tabReg: 'Реєстрація',
-        email: 'Email',
-        pass: 'Пароль',
-        passNew: 'Пароль (від 6 символів)',
+        passLogin: 'Пароль (4 цифри)',
+        passReg: 'Пароль (рівно 4 цифри)',
         nick: 'Нікнейм бджоли',
         loginBtn: 'Увійти',
         regBtn: 'Зареєструватися',
@@ -238,88 +233,14 @@
         agP3: '3. Заборонено використання скриптів автоматизації та спроби втручання в роботу сервісу.',
         agClose: 'Зрозуміло',
         errAgree: 'Потрібно прийняти умови угоди.',
-        errNick: 'Нікнейм: 2–20 символів (літери, цифри, _ та -).',
-        errForbiddenNick: 'Цей нікнейм заборонено правилами (службове ім’я або неприпустимі слова).',
+        errNick: 'Введіть нікнейм (від 1 до 30 символів).',
+        errPin: 'Пароль має складатися рівно з 4 цифр.',
+        errNickTaken: 'Цей нікнейм уже зайнятий.',
+        errLogin: 'Невірний нікнейм або 4-значний пароль.',
         loading: 'Виконується запит...',
-        regOk: 'Акаунт створено! Переходимо до гри...',
-        checkMail: 'Підтвердіть email за посиланням у листі (перевірте Спам), потім увійдіть.'
+        regOk: 'Акаунт створено (ID #{id})! Входимо...'
       }
     };
-
-    function normalizeForFilter(str) {
-      const map = {
-        '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's',
-        'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'ґ': 'g', 'д': 'd', 'е': 'e', 'ё': 'e',
-        'є': 'e', 'ж': 'zh', 'з': 'z', 'и': 'i', 'і': 'i', 'ї': 'i', 'й': 'y', 'к': 'k',
-        'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't',
-        'у': 'u', 'ф': 'f', 'х': 'h', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'щ': 'sh',
-        'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya'
-      };
-      return str
-        .toLowerCase()
-        .split('')
-        .map(ch => (ch in map ? map[ch] : ch))
-        .join('')
-        .replace(/[^a-z]/g, '');
-    }
-
-    function isForbiddenNickname(nick) {
-      const raw = nick.toLowerCase().replace(/[^a-zа-яёіїєґ0-9]/g, '');
-      const latinized = normalizeForFilter(nick);
-
-      const bannedPatterns = [
-        'admin', 'админ', 'адмін',
-        'moder', 'модер', 'moderator', 'модератор',
-        'support', 'саппорт', 'підтримка', 'поддержка',
-        'owner', 'владелец', 'власник', 'creator', 'создатель', 'разраб',
-        'system', 'система', 'server', 'сервер', 'staff', 'gm', 'гейммастер',
-        'helper', 'хелпер', 'bot', 'бот',
-        'хуй', 'хуе', 'хуя', 'хуи', 'huy', 'hui', 'khuy',
-        'пизд', 'pizd',
-        'бля', 'blya', 'blat',
-        'ебат', 'ебан', 'ебл', 'ёб', 'ebat', 'eban', 'ebal', 'yob',
-        'сука', 'сучк', 'suka', 'suchk',
-        'пидор', 'пидар', 'підор', 'підар', 'pidor', 'pidar',
-        'гандон', 'гондон', 'gandon', 'gondon',
-        'мудак', 'мудил', 'mudak', 'mudil',
-        'шлюх', 'shlyuh', 'shluh',
-        'zalup', 'залуп', 'mraz', 'мраз', 'тварь', 'твар', 'долбоеб', 'долбоёб', 'dolboeb',
-        'fuck', 'shit', 'bitch', 'asshole', 'cunt', 'nigger', 'nigga', 'faggot'
-      ];
-
-      return bannedPatterns.some(word => {
-        const normWord = normalizeForFilter(word);
-        return raw.includes(word) || (normWord.length >= 3 && latinized.includes(normWord));
-      });
-    }
-
-    async function ensurePlayerProfile(user, preferredNick, lang) {
-      const { data: existing } = await supabase
-        .from('players')
-        .select('id')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (existing) return null;
-
-      const fallbackNick = (preferredNick || user.user_metadata?.nickname || `Bee_${user.id.slice(0, 5)}`).slice(0, 20);
-      const startHoney = Math.floor(Math.random() * 3) + 1;
-
-      const { error } = await supabase.from('players').insert({
-        id: user.id,
-        nickname: fallbackNick,
-        lang: lang || 'ru',
-        level: 1,
-        exp: 0,
-        honey: startHoney,
-        pollen: 0,
-        perga: 0,
-        battles_left: 6,
-        is_online: true
-      });
-
-      return error;
-    }
 
     const langRuBtn = document.getElementById('lang-ru');
     const langUaBtn = document.getElementById('lang-ua');
@@ -341,11 +262,10 @@
       document.getElementById('game-subtitle').textContent = d.subtitle;
       tabLogin.textContent = d.tabLogin;
       tabRegister.textContent = d.tabReg;
-      document.getElementById('lbl-login-email').textContent = d.email;
-      document.getElementById('lbl-login-pass').textContent = d.pass;
+      document.getElementById('lbl-login-nick').textContent = d.nick;
+      document.getElementById('lbl-login-pass').textContent = d.passLogin;
       document.getElementById('lbl-reg-nick').textContent = d.nick;
-      document.getElementById('lbl-reg-email').textContent = d.email;
-      document.getElementById('lbl-reg-pass').textContent = d.passNew;
+      document.getElementById('lbl-reg-pass').textContent = d.passReg;
       document.getElementById('btn-login').textContent = d.loginBtn;
       document.getElementById('btn-register').textContent = d.regBtn;
       document.getElementById('lbl-agree-prefix').textContent = d.agreePrefix;
@@ -392,84 +312,120 @@
       window.location.href = './game.html';
     }
 
-    // Вход
+    // Вход по нику и 4-значному паролю
     formLogin.addEventListener('submit', async (e) => {
       e.preventDefault();
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      setMsg(d.loading, false);
 
-      const email = document.getElementById('login-email').value.trim();
-      const password = document.getElementById('login-pass').value;
+      const nickname = document.getElementById('login-nick').value.trim();
+      const pinCode = document.getElementById('login-pass').value.trim();
 
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setMsg(`Ошибка входа: ${error.message}`, true);
+      if (!nickname) {
+        setMsg(d.errNick, true);
+        return;
+      }
+      if (!/^\d{4}$/.test(pinCode)) {
+        setMsg(d.errPin, true);
         return;
       }
 
-      if (data?.user) {
-        const profileErr = await ensurePlayerProfile(data.user, null, lang);
-        if (profileErr) {
-          setMsg(`Ошибка профиля БД: ${profileErr.message}`, true);
-          return;
-        }
+      setMsg(d.loading, false);
+
+      const { data, error } = await supabase
+        .from('players')
+        .select('id, nickname, pin_code')
+        .eq('nickname', nickname)
+        .maybeSingle();
+
+      if (error || !data || data.pin_code !== pinCode) {
+        setMsg(d.errLogin, true);
+        return;
       }
+
+      setSessionPlayerId(data.id);
+      await supabase
+        .from('players')
+        .update({ is_online: true, last_seen: new Date().toISOString() })
+        .eq('id', data.id);
 
       window.location.href = './game.html';
     });
 
-    // Регистрация
+    // Регистрация: любой ник + 4 цифры + ID 1, 2, 3...
     formRegister.addEventListener('submit', async (e) => {
       e.preventDefault();
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
 
       const nickname = document.getElementById('reg-nick').value.trim();
-      const email = document.getElementById('reg-email').value.trim();
-      const password = document.getElementById('reg-pass').value;
+      const pinCode = document.getElementById('reg-pass').value.trim();
       const agreed = document.getElementById('agree-check').checked;
 
       if (!agreed) {
         setMsg(d.errAgree, true);
         return;
       }
-      if (!/^[a-zA-Zа-яА-ЯёЁіІїЇєЄґҐ0-9_-]{2,20}$/.test(nickname)) {
+      if (!nickname || nickname.length > 30) {
         setMsg(d.errNick, true);
         return;
       }
-      if (isForbiddenNickname(nickname)) {
-        setMsg(d.errForbiddenNick, true);
+      if (!/^\d{4}$/.test(pinCode)) {
+        setMsg(d.errPin, true);
         return;
       }
 
       setMsg(d.loading, false);
 
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { nickname },
-          emailRedirectTo: `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}game.html`
-        }
-      });
+      const { data: existingNick } = await supabase
+        .from('players')
+        .select('id')
+        .eq('nickname', nickname)
+        .maybeSingle();
 
-      if (error) {
-        setMsg(`Ошибка регистрации: ${error.message}`, true);
+      if (existingNick) {
+        setMsg(d.errNickTaken, true);
         return;
       }
 
-      if (data?.user && data?.session) {
-        const insertErr = await ensurePlayerProfile(data.user, nickname, lang);
-        if (insertErr) {
-          setMsg(`Ошибка записи в players: ${insertErr.message}`, true);
-          return;
-        }
-        setMsg(d.regOk, false);
-        setTimeout(() => { window.location.href = './game.html'; }, 350);
-      } else {
-        setMsg(d.checkMail, false);
+      // Вычисляем следующий ID по порядку: 1, 2, 3...
+      const { data: maxRow } = await supabase
+        .from('players')
+        .select('id')
+        .order('id', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const nextId = maxRow && Number.isFinite(Number(maxRow.id)) ? Number(maxRow.id) + 1 : 1;
+      const startHoney = Math.floor(Math.random() * 3) + 1;
+
+      const { data: created, error: insertErr } = await supabase
+        .from('players')
+        .insert({
+          id: nextId,
+          nickname,
+          pin_code: pinCode,
+          lang,
+          level: 1,
+          exp: 0,
+          honey: startHoney,
+          pollen: 0,
+          perga: 0,
+          battles_left: 6,
+          is_online: true,
+          last_seen: new Date().toISOString()
+        })
+        .select('id')
+        .single();
+
+      if (insertErr) {
+        setMsg(`Ошибка регистрации: ${insertErr.message}`, true);
+        return;
       }
+
+      setSessionPlayerId(created.id);
+      setMsg(d.regOk.replace('{id}', created.id), false);
+      setTimeout(() => { window.location.href = './game.html'; }, 350);
     });
 
     applyLang();
