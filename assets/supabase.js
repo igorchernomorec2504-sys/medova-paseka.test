@@ -46,7 +46,7 @@ export async function setOnlineStatus(isOnline) {
   await supabase
     .from('players')
     .update({
-      is_online: isOnline,
+      is_online: Boolean(isOnline),
       last_seen: new Date().toISOString()
     })
     .eq('id', playerId);
