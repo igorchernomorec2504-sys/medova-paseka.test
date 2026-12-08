@@ -213,7 +213,7 @@
         errNickTaken: 'Этот никнейм уже занят.',
         errLogin: 'Неверный никнейм или 4-значный пароль.',
         loading: 'Выполняется запрос...',
-        regOk: 'Аккаунт создан (ID #{id})! Входим...'
+        regOk: 'Аккаунт создан (#{id})! Входим...'
       },
       ua: {
         title: 'Бджолині Війни',
@@ -238,9 +238,20 @@
         errNickTaken: 'Цей нікнейм уже зайнятий.',
         errLogin: 'Невірний нікнейм або 4-значний пароль.',
         loading: 'Виконується запит...',
-        regOk: 'Акаунт створено (ID #{id})! Входимо...'
+        regOk: 'Акаунт створено (#{id})! Входимо...'
       }
     };
+
+    function createUuid() {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+      });
+    }
 
     const langRuBtn = document.getElementById('lang-ru');
     const langUaBtn = document.getElementById('lang-ua');
@@ -307,7 +318,6 @@
       if (e.target === modal) modal.classList.remove('open');
     });
 
-    // Вход по нику и 4-значному паролю
     formLogin.addEventListener('submit', async (e) => {
       e.preventDefault();
       const lang = getLang();
@@ -355,7 +365,6 @@
       }
     });
 
-    // Регистрация: любой ник + 4 цифры + ID 1, 2, 3...
     formRegister.addEventListener('submit', async (e) => {
       e.preventDefault();
       const lang = getLang();
@@ -398,18 +407,22 @@
 
         const { data: maxRow } = await supabase
           .from('players')
-          .select('id')
-          .order('id', { ascending: false })
+          .select('player_num')
+          .order('player_num', { ascending: false })
           .limit(1)
           .maybeSingle();
 
-        const nextId = maxRow && Number.isFinite(Number(maxRow.id)) ? Number(maxRow.id) + 1 : 1;
+        const nextNum = maxRow && Number.isFinite(Number(maxRow.player_num))
+          ? Number(maxRow.player_num) + 1
+          : 1;
         const startHoney = Math.floor(Math.random() * 3) + 1;
+        const newId = createUuid();
 
         const { data: created, error: insertErr } = await supabase
           .from('players')
           .insert({
-            id: nextId,
+            id: newId,
+            player_num: nextNum,
             nickname,
             pin_code: pinCode,
             lang,
@@ -419,10 +432,16 @@
             pollen: 0,
             perga: 0,
             battles_left: 6,
+            strength: 5,
+            power: 5,
+            speed: 5,
+            hp_current: 50,
+            hp_max: 50,
             is_online: true,
+            is_admin: false,
             last_seen: new Date().toISOString()
           })
-          .select('id')
+          .select('id, player_num')
           .single();
 
         if (insertErr) {
@@ -431,7 +450,7 @@
         }
 
         setSessionPlayerId(created.id);
-        setMsg(d.regOk.replace('{id}', created.id), false);
+        setMsg(d.regOk.replace('{id}', created.player_num ?? nextNum), false);
         setTimeout(() => { window.location.href = './game.html'; }, 350);
       } catch (err) {
         setMsg(`Ошибка регистрации: ${err?.message || err}`, true);
