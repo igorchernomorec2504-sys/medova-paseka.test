@@ -136,31 +136,31 @@
       </div>
 
       <!-- Вход: Ник + 4 цифры -->
-      <form id="form-login">
+      <form id="form-login" novalidate>
         <div class="field">
           <label id="lbl-login-nick">Никнейм пчелы</label>
-          <input type="text" id="login-nick" required maxlength="30" autocomplete="username" placeholder="Любой ник" />
+          <input type="text" id="login-nick" maxlength="30" autocomplete="username" placeholder="Любой ник" />
         </div>
         <div class="field">
           <label id="lbl-login-pass">Пароль (4 цифры)</label>
-          <input type="password" id="login-pass" required inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="current-password" placeholder="1234" />
+          <input type="password" id="login-pass" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="1234" />
         </div>
         <button type="submit" class="btn" id="btn-login">Войти</button>
       </form>
 
       <!-- Регистрация: Ник + 4 цифры -->
-      <form id="form-register" style="display:none;">
+      <form id="form-register" style="display:none;" novalidate>
         <div class="field">
           <label id="lbl-reg-nick">Никнейм пчелы</label>
-          <input type="text" id="reg-nick" required maxlength="30" placeholder="Любой ник" />
+          <input type="text" id="reg-nick" maxlength="30" placeholder="Любой ник" />
         </div>
         <div class="field">
           <label id="lbl-reg-pass">Пароль (ровно 4 цифры)</label>
-          <input type="password" id="reg-pass" required inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="1234" />
+          <input type="password" id="reg-pass" inputmode="numeric" maxlength="4" placeholder="1234" />
         </div>
 
         <label class="agree-row">
-          <input type="checkbox" id="agree-check" required />
+          <input type="checkbox" id="agree-check" />
           <span>
             <span id="lbl-agree-prefix">Я принимаю условия</span>
             <button type="button" class="agree-link" id="open-agreement">соглашения</button>
@@ -307,11 +307,6 @@
       if (e.target === modal) modal.classList.remove('open');
     });
 
-    const existingPlayer = await getCurrentPlayer();
-    if (existingPlayer) {
-      window.location.href = './game.html';
-    }
-
     // Вход по нику и 4-значному паролю
     formLogin.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -332,24 +327,32 @@
 
       setMsg(d.loading, false);
 
-      const { data, error } = await supabase
-        .from('players')
-        .select('id, nickname, pin_code')
-        .eq('nickname', nickname)
-        .maybeSingle();
+      try {
+        const { data, error } = await supabase
+          .from('players')
+          .select('id, nickname, pin_code')
+          .eq('nickname', nickname)
+          .maybeSingle();
 
-      if (error || !data || data.pin_code !== pinCode) {
-        setMsg(d.errLogin, true);
-        return;
+        if (error) {
+          setMsg(`Ошибка базы: ${error.message}`, true);
+          return;
+        }
+        if (!data || data.pin_code !== pinCode) {
+          setMsg(d.errLogin, true);
+          return;
+        }
+
+        setSessionPlayerId(data.id);
+        await supabase
+          .from('players')
+          .update({ is_online: true, last_seen: new Date().toISOString() })
+          .eq('id', data.id);
+
+        window.location.href = './game.html';
+      } catch (err) {
+        setMsg(`Ошибка входа: ${err?.message || err}`, true);
       }
-
-      setSessionPlayerId(data.id);
-      await supabase
-        .from('players')
-        .update({ is_online: true, last_seen: new Date().toISOString() })
-        .eq('id', data.id);
-
-      window.location.href = './game.html';
     });
 
     // Регистрация: любой ник + 4 цифры + ID 1, 2, 3...
@@ -377,58 +380,73 @@
 
       setMsg(d.loading, false);
 
-      const { data: existingNick } = await supabase
-        .from('players')
-        .select('id')
-        .eq('nickname', nickname)
-        .maybeSingle();
+      try {
+        const { data: existingNick, error: checkErr } = await supabase
+          .from('players')
+          .select('id')
+          .eq('nickname', nickname)
+          .maybeSingle();
 
-      if (existingNick) {
-        setMsg(d.errNickTaken, true);
-        return;
+        if (checkErr) {
+          setMsg(`Ошибка проверки ника: ${checkErr.message}`, true);
+          return;
+        }
+        if (existingNick) {
+          setMsg(d.errNickTaken, true);
+          return;
+        }
+
+        const { data: maxRow } = await supabase
+          .from('players')
+          .select('id')
+          .order('id', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        const nextId = maxRow && Number.isFinite(Number(maxRow.id)) ? Number(maxRow.id) + 1 : 1;
+        const startHoney = Math.floor(Math.random() * 3) + 1;
+
+        const { data: created, error: insertErr } = await supabase
+          .from('players')
+          .insert({
+            id: nextId,
+            nickname,
+            pin_code: pinCode,
+            lang,
+            level: 1,
+            exp: 0,
+            honey: startHoney,
+            pollen: 0,
+            perga: 0,
+            battles_left: 6,
+            is_online: true,
+            last_seen: new Date().toISOString()
+          })
+          .select('id')
+          .single();
+
+        if (insertErr) {
+          setMsg(`Ошибка регистрации: ${insertErr.message}`, true);
+          return;
+        }
+
+        setSessionPlayerId(created.id);
+        setMsg(d.regOk.replace('{id}', created.id), false);
+        setTimeout(() => { window.location.href = './game.html'; }, 350);
+      } catch (err) {
+        setMsg(`Ошибка регистрации: ${err?.message || err}`, true);
       }
-
-      // Вычисляем следующий ID по порядку: 1, 2, 3...
-      const { data: maxRow } = await supabase
-        .from('players')
-        .select('id')
-        .order('id', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      const nextId = maxRow && Number.isFinite(Number(maxRow.id)) ? Number(maxRow.id) + 1 : 1;
-      const startHoney = Math.floor(Math.random() * 3) + 1;
-
-      const { data: created, error: insertErr } = await supabase
-        .from('players')
-        .insert({
-          id: nextId,
-          nickname,
-          pin_code: pinCode,
-          lang,
-          level: 1,
-          exp: 0,
-          honey: startHoney,
-          pollen: 0,
-          perga: 0,
-          battles_left: 6,
-          is_online: true,
-          last_seen: new Date().toISOString()
-        })
-        .select('id')
-        .single();
-
-      if (insertErr) {
-        setMsg(`Ошибка регистрации: ${insertErr.message}`, true);
-        return;
-      }
-
-      setSessionPlayerId(created.id);
-      setMsg(d.regOk.replace('{id}', created.id), false);
-      setTimeout(() => { window.location.href = './game.html'; }, 350);
     });
 
     applyLang();
+
+    getCurrentPlayer()
+      .then((existingPlayer) => {
+        if (existingPlayer) {
+          window.location.href = './game.html';
+        }
+      })
+      .catch(() => {});
   </script>
 </body>
 </html>
