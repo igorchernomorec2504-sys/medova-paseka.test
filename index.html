@@ -212,7 +212,8 @@
         agP3: '3. Запрещено использование скриптов автоматизации и попытки нарушения работы сервиса.',
         agClose: 'Понятно',
         errAgree: 'Необходимо принять соглашение.',
-        errNick: 'Никнейм должен содержать от 2 до 20 символов.',
+        errNick: 'Никнейм: 2–20 символов (только буквы, цифры, _ и -).',
+        errForbiddenNick: 'Этот никнейм запрещён правилами (служебное имя или недопустимые слова).',
         loading: 'Выполняется запрос...',
         regOk: 'Аккаунт создан! Переходим в игру...',
         checkMail: 'Регистрация отправлена. Если включено подтверждение почты — проверьте входящие.'
@@ -236,12 +237,63 @@
         agP3: '3. Заборонено використання скриптів автоматизації та спроби втручання в роботу сервісу.',
         agClose: 'Зрозуміло',
         errAgree: 'Потрібно прийняти умови угоди.',
-        errNick: 'Нікнейм має містити від 2 до 20 символів.',
+        errNick: 'Нікнейм: 2–20 символів (лише літери, цифри, _ та -).',
+        errForbiddenNick: 'Цей нікнейм заборонено правилами (службове ім’я або неприпустимі слова).',
         loading: 'Виконується запит...',
         regOk: 'Акаунт створено! Переходимо до гри...',
         checkMail: 'Реєстрацію надіслано. Якщо увімкнено підтвердження пошти — перевірте вхідні.'
       }
     };
+
+    // Проверка запрещённых слов, должностей и матов
+    function normalizeForFilter(str) {
+      const map = {
+        '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's',
+        'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'ґ': 'g', 'д': 'd', 'е': 'e', 'ё': 'e',
+        'є': 'e', 'ж': 'zh', 'з': 'z', 'и': 'i', 'і': 'i', 'ї': 'i', 'й': 'y', 'к': 'k',
+        'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't',
+        'у': 'u', 'ф': 'f', 'х': 'h', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'щ': 'sh',
+        'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya'
+      };
+      return str
+        .toLowerCase()
+        .split('')
+        .map(ch => (ch in map ? map[ch] : ch))
+        .join('')
+        .replace(/[^a-z]/g, '');
+    }
+
+    function isForbiddenNickname(nick) {
+      const raw = nick.toLowerCase().replace(/[^a-zа-яёіїєґ0-9]/g, '');
+      const latinized = normalizeForFilter(nick);
+
+      const bannedPatterns = [
+        // Служебные роли и персонал
+        'admin', 'админ', 'адмін',
+        'moder', 'модер', 'moderator', 'модератор',
+        'support', 'саппорт', 'підтримка', 'поддержка',
+        'owner', 'владелец', 'власник', 'creator', 'создатель', 'разраб',
+        'system', 'система', 'server', 'сервер', 'staff', 'gm', 'гейммастер',
+        'helper', 'хелпер', 'bot', 'бот',
+        // Нецензурная лексика и оскорбления (RU / UA / EN)
+        'хуй', 'хуе', 'хуя', 'хуи', 'huy', 'hui', 'khuy',
+        'пизд', 'pizd',
+        'бля', 'blya', 'blat',
+        'ебат', 'ебан', 'ебл', 'ёб', 'ebat', 'eban', 'ebal', 'yob',
+        'сука', 'сучк', 'suka', 'suchk',
+        'пидор', 'пидар', 'підор', 'підар', 'pidor', 'pidar',
+        'гандон', 'гондон', 'gandon', 'gondon',
+        'мудак', 'мудил', 'mudak', 'mudil',
+        'шлюх', 'shlyuh', 'shluh',
+        'zalup', 'залуп', 'mraz', 'мраз', 'тварь', 'твар', 'долбоеб', 'долбоёб', 'dolboeb',
+        'fuck', 'shit', 'bitch', 'asshole', 'cunt', 'nigger', 'nigga', 'faggot'
+      ];
+
+      return bannedPatterns.some(word => {
+        const normWord = normalizeForFilter(word);
+        return raw.includes(word) || (normWord.length >= 3 && latinized.includes(normWord));
+      });
+    }
 
     const langRuBtn = document.getElementById('lang-ru');
     const langUaBtn = document.getElementById('lang-ua');
@@ -309,13 +361,11 @@
       if (e.target === modal) modal.classList.remove('open');
     });
 
-    // Если игрок уже авторизован — сразу в game.html
     const existingPlayer = await getCurrentPlayer();
     if (existingPlayer) {
       window.location.href = './game.html';
     }
 
-    // Вход
     formLogin.addEventListener('submit', async (e) => {
       e.preventDefault();
       const lang = getLang();
@@ -333,7 +383,6 @@
       window.location.href = './game.html';
     });
 
-    // Регистрация
     formRegister.addEventListener('submit', async (e) => {
       e.preventDefault();
       const lang = getLang();
@@ -348,8 +397,12 @@
         setMsg(d.errAgree, true);
         return;
       }
-      if (nickname.length < 2 || nickname.length > 20) {
+      if (!/^[a-zA-Zа-яА-ЯёЁіІїЇєЄґҐ0-9_-]{2,20}$/.test(nickname)) {
         setMsg(d.errNick, true);
+        return;
+      }
+      if (isForbiddenNickname(nickname)) {
+        setMsg(d.errForbiddenNick, true);
         return;
       }
 
@@ -396,4 +449,3 @@
   </script>
 </body>
 </html>
-
