@@ -21,66 +21,12 @@
     .page-shell {
       max-width: 480px;
       margin: 0 auto;
-      min-height: 100vh;
+      min-height: calc(100vh - 86px);
       background: #1b222e;
       border-left: 1px solid #2b3546;
       border-right: 1px solid #2b3546;
       display: flex;
       flex-direction: column;
-    }
-    .top-banner {
-      text-align: center;
-      padding: 8px 10px 6px;
-      background: linear-gradient(180deg, #253246 0%, #1c2432 100%);
-      border-bottom: 1px solid #2f3b4e;
-    }
-    .top-game-name {
-      font-size: 15px;
-      font-weight: 700;
-      color: #f6c445;
-      letter-spacing: 0.3px;
-    }
-    .top-subline {
-      font-size: 11px;
-      color: #9fb0c7;
-      margin-top: 2px;
-    }
-    .hud-bar {
-      background: #151b24;
-      border-bottom: 1px solid #2c3749;
-      padding: 6px 8px;
-      font-size: 11px;
-      color: #d9e2ef;
-    }
-    .hud-line {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-    }
-    .hud-line + .hud-line {
-      margin-top: 4px;
-      color: #9fb0c7;
-    }
-    .hud-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      white-space: nowrap;
-    }
-    .hud-nick {
-      font-weight: 700;
-      color: #ffffff;
-      text-decoration: none;
-    }
-    .hud-nick:hover {
-      color: #f6c445;
-      text-decoration: underline;
-    }
-    .hud-num {
-      color: #f6c445;
-      font-weight: 700;
     }
     .welcome-block {
       text-align: center;
@@ -167,27 +113,6 @@
 </head>
 <body>
   <div class="page-shell">
-    <header class="top-banner">
-      <div class="top-game-name" id="top-title">🐝 Пчелиные Войны</div>
-      <div class="top-subline" id="top-sub">Защити улей и укрепи рой</div>
-    </header>
-
-    <div class="hud-bar">
-      <div class="hud-line">
-        <span class="hud-item">🐝 <a class="hud-nick" id="hud-nick" href="./account.html" title="Открыть аккаунт">Игрок</a> <span class="hud-num" id="hud-num">#1</span></span>
-        <span class="hud-item" title="Уровень">⭐ <span id="hud-lvl">1</span></span>
-        <span class="hud-item" title="Здоровье">❤️ <span id="hud-hp">50/50</span></span>
-        <span class="hud-item" title="Мёд">🍯 <span id="hud-honey">0</span></span>
-        <span class="hud-item" title="Пыльца">🌼 <span id="hud-pollen">0</span></span>
-        <span class="hud-item" title="Перга">🥖 <span id="hud-perga">0</span></span>
-        <span class="hud-item" title="Бои">⚔️ <span id="hud-battles">6/6</span></span>
-      </div>
-      <div class="hud-line">
-        <span class="hud-item">🕒 <span id="hud-clock">00:00:00</span></span>
-        <span class="hud-item">🛡️ <span id="hud-stats">5/5/5</span></span>
-      </div>
-    </div>
-
     <section class="welcome-block">
       <div class="welcome-title" id="welcome-title">Добро пожаловать!</div>
       <div class="welcome-online">
@@ -210,13 +135,10 @@
 
   <script type="module">
     import { supabase, setOnlineStatus, setSessionPlayerId } from './assets/supabase.js';
-    import { initGamePage, getLang, setLang, formatClock } from './assets/ui.js';
-    import { calculateLevelState } from './assets/levels.js';
+    import { initGamePage, getLang, setLang, mountHud } from './assets/ui.js';
 
     const I18N = {
       ru: {
-        title: '🐝 Пчелиные Войны',
-        sub: 'Защити улей и укрепи рой',
         welcome: 'Добро пожаловать!',
         onlinePrefix: 'Рядом с тобой пчёл (онлайн):',
         logout: 'Выход',
@@ -231,8 +153,6 @@
         ]
       },
       ua: {
-        title: '🐝 Бджолині Війни',
-        sub: 'Захисти вулик та зміцни рій',
         welcome: 'Ласкаво просимо!',
         onlinePrefix: 'Поряд з тобою бджіл (онлайн):',
         logout: 'Вихід',
@@ -248,20 +168,13 @@
       }
     };
 
-    const player = await initGamePage();
+    const player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
     const langRuBtn = document.getElementById('lang-ru');
     const langUaBtn = document.getElementById('lang-ua');
     const btnLogout = document.getElementById('btn-logout');
     const menuEl = document.getElementById('main-menu');
-
-    function updateClock() {
-      const clockEl = document.getElementById('hud-clock');
-      if (clockEl) {
-        clockEl.textContent = formatClock(new Date());
-      }
-    }
 
     async function getOnlinePlayersCount() {
       const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
@@ -275,21 +188,7 @@
       return count;
     }
 
-    function renderHud() {
-      const levelState = calculateLevelState(player.exp ?? 0, getLang());
-      document.getElementById('hud-nick').textContent = player.nickname || 'Игрок';
-      document.getElementById('hud-num').textContent = `#${player.player_num ?? 1}`;
-      document.getElementById('hud-lvl').textContent = String(levelState.level);
-      document.getElementById('hud-hp').textContent = `${player.hp_current ?? 50}/${player.hp_max ?? 50}`;
-      document.getElementById('hud-honey').textContent = String(player.honey ?? 0);
-      document.getElementById('hud-pollen').textContent = String(player.pollen ?? 0);
-      document.getElementById('hud-perga').textContent = String(player.perga ?? 0);
-      document.getElementById('hud-battles').textContent = `${player.battles_left ?? 6}/6`;
-      document.getElementById('hud-stats').textContent =
-        `${player.strength ?? 5}/${player.power ?? 5}/${player.speed ?? 5}`;
-    }
-
-    function renderPage() {
+    async function renderPage() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
 
@@ -297,14 +196,12 @@
       langRuBtn.classList.toggle('active', lang === 'ru');
       langUaBtn.classList.toggle('active', lang === 'ua');
 
-      document.getElementById('top-title').textContent = d.title;
-      document.getElementById('top-sub').textContent = d.sub;
       document.getElementById('welcome-title').textContent = d.welcome;
       document.getElementById('online-prefix').textContent = d.onlinePrefix;
       btnLogout.textContent = d.logout;
       document.getElementById('footer-copy').textContent = d.copy;
 
-      renderHud();
+      await mountHud(player, { requireAuth: true });
 
       menuEl.innerHTML = d.menu
         .map(
@@ -318,14 +215,14 @@
         .join('');
     }
 
-    langRuBtn.addEventListener('click', () => {
+    langRuBtn.addEventListener('click', async () => {
       setLang('ru');
-      renderPage();
+      await renderPage();
     });
 
-    langUaBtn.addEventListener('click', () => {
+    langUaBtn.addEventListener('click', async () => {
       setLang('ua');
-      renderPage();
+      await renderPage();
     });
 
     btnLogout.addEventListener('click', async () => {
@@ -336,9 +233,7 @@
       window.location.href = './index.html';
     });
 
-    updateClock();
-    setInterval(updateClock, 1000);
-    renderPage();
+    await renderPage();
 
     const onlineCount = await getOnlinePlayersCount();
     document.getElementById('online-count').textContent = String(onlineCount);
