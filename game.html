@@ -178,7 +178,7 @@
         <span class="hud-item" title="Бои">⚔️ <span id="hud-battles">6/6</span></span>
       </div>
       <div class="hud-line">
-        <span class="hud-item">⏱️ <span id="hud-clock">00:00:00</span></span>
+        <span class="hud-item">🕒 <span id="hud-clock">00:00:00</span></span>
         <span class="hud-item">🛡️ <span id="hud-stats">5/5/5</span></span>
       </div>
     </div>
@@ -205,7 +205,7 @@
 
   <script type="module">
     import { supabase, setOnlineStatus, setSessionPlayerId } from './assets/supabase.js';
-    import { initGamePage, getLang, setLang } from './assets/ui.js';
+    import { initGamePage, getLang, setLang, formatClock } from './assets/ui.js';
 
     const I18N = {
       ru: {
@@ -249,10 +249,10 @@
     const menuEl = document.getElementById('main-menu');
 
     function updateClock() {
-      const now = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      document.getElementById('hud-clock').textContent =
-        `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      const clockEl = document.getElementById('hud-clock');
+      if (clockEl) {
+        clockEl.textContent = formatClock(new Date());
+      }
     }
 
     async function getOnlinePlayersCount() {
@@ -321,14 +321,7 @@
 
     btnLogout.addEventListener('click', async () => {
       try {
-        if (typeof setOnlineStatus === 'function') {
-          await setOnlineStatus(player.id, false);
-        } else {
-          await supabase
-            .from('players')
-            .update({ is_online: false, last_seen: new Date().toISOString() })
-            .eq('id', player.id);
-        }
+        await setOnlineStatus(false);
       } catch (_) {}
       setSessionPlayerId(null);
       window.location.href = './index.html';
