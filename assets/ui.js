@@ -76,6 +76,66 @@ function formatClock(date) {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+function ensureHudStyles() {
+  if (document.getElementById('bp-hud-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'bp-hud-styles';
+  style.textContent = `
+    .top-hud {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #151b24;
+      border-left: 1px solid #2b3546;
+      border-right: 1px solid #2b3546;
+      border-bottom: 1px solid #2c3749;
+      padding: 6px 8px;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      color: #d9e2ef;
+      box-sizing: border-box;
+    }
+    .top-hud .hud-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .top-hud .hud-row + .hud-row {
+      margin-top: 4px;
+      color: #9fb0c7;
+    }
+    .top-hud .hud-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+    .top-hud .hud-nick {
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .top-hud .hud-mail {
+      position: relative;
+      text-decoration: none;
+      color: inherit;
+    }
+    .top-hud .hud-badge {
+      background: #e5484d;
+      color: #fff;
+      border-radius: 999px;
+      padding: 0 4px;
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: 2px;
+    }
+    .top-hud .muted {
+      color: #9fb0c7;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 async function getUnreadMailCount(playerId) {
   if (!playerId) return 0;
   const { count, error } = await supabase
@@ -102,6 +162,7 @@ export async function mountHud(player, options = {}) {
     setLang(player.lang);
   }
 
+  ensureHudStyles();
   let unreadCount = player ? await getUnreadMailCount(player.id) : 0;
 
   let hudEl = document.getElementById('top-hud');
