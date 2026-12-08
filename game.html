@@ -40,6 +40,77 @@
     .logout-btn:hover {
       color: var(--text);
     }
+    .player-card {
+      margin: 0 12px 12px;
+      padding: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .player-nick {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .player-num {
+      font-size: 12px;
+      color: var(--amber);
+      font-weight: 700;
+    }
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .mini-cell {
+      background: var(--bg-row);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+    .mini-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .mini-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0 12px 18px;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .menu-item:hover {
+      border-color: var(--amber);
+    }
+    .menu-arrow {
+      color: var(--amber);
+    }
   </style>
 </head>
 <body>
@@ -53,9 +124,49 @@
     </div>
 
     <div class="welcome-box">
-      <div class="welcome-title" id="welcome-title">Добро пожаловать в улей!</div>
-      <div class="muted" id="online-line">Рядом с тобой пчёл онлайн: <span class="status-online" id="online-count">1</span></div>
+      <div class="welcome-title" id="welcome-title">Добро пожаловать в рой!</div>
+      <div class="muted" id="online-line">
+        <span id="online-prefix">Рядом с тобой пчёл онлайн:</span>
+        <span class="status-online" id="online-count">1</span>
+      </div>
     </div>
+
+    <section class="player-card" id="player-card">
+      <div class="player-top">
+        <div class="player-nick" id="p-nick">—</div>
+        <div class="player-num" id="p-num">#—</div>
+      </div>
+
+      <div class="mini-grid">
+        <div class="mini-cell">
+          <div class="mini-label" id="lbl-level">Уровень</div>
+          <div class="mini-val" id="p-level">1</div>
+        </div>
+        <div class="mini-cell">
+          <div class="mini-label" id="lbl-hp">Здоровье</div>
+          <div class="mini-val" id="p-hp">50 / 50</div>
+        </div>
+        <div class="mini-cell">
+          <div class="mini-label" id="lbl-battles">Боёв</div>
+          <div class="mini-val" id="p-battles">6</div>
+        </div>
+      </div>
+
+      <div class="mini-grid" style="margin-bottom:0;">
+        <div class="mini-cell">
+          <div class="mini-label" id="lbl-honey">🍯 Мёд</div>
+          <div class="mini-val" id="p-honey">0</div>
+        </div>
+        <div class="mini-cell">
+          <div class="mini-label" id="lbl-pollen">🌼 Пыльца</div>
+          <div class="mini-val" id="p-pollen">0</div>
+        </div>
+        <div class="mini-cell">
+          <div class="mini-label" id="lbl-perga">🥖 Перга</div>
+          <div class="mini-val" id="p-perga">0</div>
+        </div>
+      </div>
+    </section>
 
     <nav class="menu-list" id="main-menu"></nav>
   </div>
@@ -68,6 +179,12 @@
       ru: {
         welcome: 'Добро пожаловать в рой!',
         onlinePrefix: 'Рядом с тобой пчёл онлайн:',
+        level: 'Уровень',
+        hp: 'Здоровье',
+        battles: 'Боёв',
+        honey: '🍯 Мёд',
+        pollen: '🌼 Пыльца',
+        perga: '🥖 Перга',
         mHero: 'Герой / Пасечник',
         mBattles: 'Схватки и бои',
         mHive: 'Улей и добыча',
@@ -79,6 +196,12 @@
       ua: {
         welcome: 'Ласкаво просимо до рою!',
         onlinePrefix: 'Поряд з тобою бджіл онлайн:',
+        level: 'Рівень',
+        hp: 'Здоров’я',
+        battles: 'Боїв',
+        honey: '🍯 Мед',
+        pollen: '🌼 Пилок',
+        perga: '🥖 Перга',
         mHero: 'Герой / Пасічник',
         mBattles: 'Сутички та бої',
         mHive: 'Вулик та видобуток',
@@ -109,5 +232,85 @@
       return count;
     }
 
+    function renderPlayerCard(d) {
+      document.getElementById('p-nick').textContent = player.nickname || '—';
+      document.getElementById('p-num').textContent = `#${player.player_num ?? '—'}`;
+      document.getElementById('lbl-level').textContent = d.level;
+      document.getElementById('p-level').textContent = String(player.level ?? 1);
+      document.getElementById('lbl-hp').textContent = d.hp;
+      document.getElementById('p-hp').textContent = `${player.hp_current ?? 50} / ${player.hp_max ?? 50}`;
+      document.getElementById('lbl-battles').textContent = d.battles;
+      document.getElementById('p-battles').textContent = String(player.battles_left ?? 6);
+      document.getElementById('lbl-honey').textContent = d.honey;
+      document.getElementById('p-honey').textContent = String(player.honey ?? 0);
+      document.getElementById('lbl-pollen').textContent = d.pollen;
+      document.getElementById('p-pollen').textContent = String(player.pollen ?? 0);
+      document.getElementById('lbl-perga').textContent = d.perga;
+      document.getElementById('p-perga').textContent = String(player.perga ?? 0);
+    }
+
     function renderMenu() {
-      const lang = get
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      document.documentElement.lang = lang;
+      langRuBtn.classList.toggle('active', lang === 'ru');
+      langUaBtn.classList.toggle('active', lang === 'ua');
+
+      document.getElementById('welcome-title').textContent = d.welcome;
+      document.getElementById('online-prefix').textContent = d.onlinePrefix;
+      btnLogout.textContent = d.logout;
+
+      renderPlayerCard(d);
+
+      const items = [
+        { href: './pages/hero.html', label: d.mHero },
+        { href: './pages/battles.html', label: d.mBattles },
+        { href: './pages/hive.html', label: d.mHive },
+        { href: './pages/shop.html', label: d.mShop },
+        { href: './pages/mail.html', label: d.mMail }
+      ];
+
+      if (player.is_admin) {
+        items.push({ href: './admin.html', label: d.mAdmin });
+      }
+
+      menuEl.innerHTML = items
+        .map(
+          (item) =>
+            `<a class="menu-item" href="${item.href}"><span>${item.label}</span><span class="menu-arrow">→</span></a>`
+        )
+        .join('');
+    }
+
+    langRuBtn.addEventListener('click', () => {
+      setLang('ru');
+      renderMenu();
+    });
+
+    langUaBtn.addEventListener('click', () => {
+      setLang('ua');
+      renderMenu();
+    });
+
+    btnLogout.addEventListener('click', async () => {
+      try {
+        if (typeof setOnlineStatus === 'function') {
+          await setOnlineStatus(player.id, false);
+        } else {
+          await supabase
+            .from('players')
+            .update({ is_online: false, last_seen: new Date().toISOString() })
+            .eq('id', player.id);
+        }
+      } catch (_) {}
+      setSessionPlayerId(null);
+      window.location.href = './index.html';
+    });
+
+    renderMenu();
+    const onlineCount = await getOnlinePlayersCount();
+    document.getElementById('online-count').textContent = String(onlineCount);
+  </script>
+</body>
+</html>
