@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — События</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: calc(100vh - 86px);
+      background: #131c26;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      display: flex;
+      flex-direction: column;
+    }
+    .sec-head {
+      padding: 7px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6c445;
+      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
+      border-bottom: 1px solid #2d4157;
+    }
+    .summary-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #182330;
+      border-bottom: 1px solid #26374b;
+      font-size: 12px;
+      color: #c7d5e6;
+    }
+    .summary-bar strong {
+      color: #ffd55a;
+    }
+    .msg-box {
+      margin: 8px 10px 0;
+      padding: 7px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: none;
+    }
+    .msg-box.ok {
+      display: block;
+      background: #1b3322;
+      border: 1px solid #356341;
+      color: #8cf09a;
+    }
+    .msg-box.err {
+      display: block;
+      background: #361d20;
+      border: 1px solid #6b343b;
+      color: #ff9ca6;
+    }
+    .events-list {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .event-card {
+      background: #182330;
+      border: 1px solid #2a3c52;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .event-card.done {
+      border-color: #2f543a;
+      background: #152420;
+    }
+    .event-top {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .event-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      border: 1px solid #3a526e;
+      background: #111923;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .event-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .event-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .event-desc {
+      font-size: 11px;
+      color: #b7c6d8;
+      margin-top: 2px;
+    }
+    .event-reward {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #ffd55a;
+      font-weight: 700;
+    }
+    .btn-claim {
+      margin-top: 9px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #f6c445;
+      background: linear-gradient(180deg, #b56516 0%, #733908 100%);
+      color: #fff3c4;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-claim:hover:not(:disabled) {
+      filter: brightness(1.14);
+    }
+    .btn-claim:disabled {
+      opacity: 0.55;
+      border-color: #3a4c61;
+      background: #1e2a38;
+      color: #9fb0c7;
+      cursor: default;
+    }
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      margin-top: auto;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      color: #eef3fa;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
+      border-top: 1px solid #2c4159;
+      border-bottom: 1px solid #0e151d;
+    }
+    .menu-item:hover {
+      background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
+      color: #ffd55a;
+    }
+    .menu-arrow {
+      color: #55a6ff;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="sec-head" id="sec-head">📅 Ежедневные события</div>
+    <div class="summary-bar">
+      <span id="lbl-progress">Выполнено сегодня:</span>
+      <strong id="val-progress">0 / 3</strong>
+    </div>
+    <div class="msg-box" id="msg-box"></div>
+    <main class="events-list" id="events-list"></main>
+    <nav class="menu-stack">
+      <a class="menu-item" href="../account.html">
+        <span id="m-acc">👤 Аккаунт</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="../game.html">
+        <span id="m-home">↩️ На главную</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+    </nav>
+  </div>
+
+  <script type="module">
+    import { supabase } from '../assets/supabase.js';
+    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
+    import { awardPlayerExp } from '../assets/levels.js';
+
+    const DAILY_EVENTS = [
+      {
+        id: 'morning_patrol',
+        icon: '🛖',
+        xp: 20,
+        rewardField: 'honey',
+        rewardAmount: 2,
+        ru: {
+          title: 'Утренний обход улья',
+          desc: 'Проверь летки и состояние расплода на пасеке',
+          rewardText: '+20 XP · +2 🍯 мёда'
+        },
+        ua: {
+          title: 'Ранковий обхід вулика',
+          desc: 'Перевір льотки та стан розплоду на пасіці',
+          rewardText: '+20 XP · +2 🍯 меду'
+        }
+      },
+      {
+        id: 'pollen_gather',
+        icon: '🌼',
+        xp: 25,
+        rewardField: 'pollen',
+        rewardAmount: 3,
+        ru: {
+          title: 'Сбор цветочной пыльцы',
+          desc: 'Отправь разведчиков к ближайшему лугу и цветущим полям',
+          rewardText: '+25 XP · +3 🌼 пыльцы'
+        },
+        ua: {
+          title: 'Збір квіткового пилку',
+          desc: 'Відправ розвідників до найближчого лугу та квітучих полів',
+          rewardText: '+25 XP · +3 🌼 пилку'
+        }
+      },
+      {
+        id: 'perga_store',
+        icon: '🥖',
+        xp: 30,
+        rewardField: 'perga',
+        rewardAmount: 2,
+        ru: {
+          title: 'Закладка перги в соты',
+          desc: 'Укрепи запасы роя для выносливости и долгих походов',
+          rewardText: '+30 XP · +2 🥖 перги'
+        },
+        ua: {
+          title: 'Закладка перги у стільники',
+          desc: 'Зміцни запаси рою для витривалості та довгих походів',
+          rewardText: '+30 XP · +2 🥖 перги'
+        }
+      }
+    ];
+
+    const I18N = {
+      ru: {
+        secHead: '📅 Ежедневные события',
+        progress: 'Выполнено сегодня:',
+        claim: 'Забрать награду',
+        claimed: 'Награда получена',
+        mAcc: '👤 Аккаунт',
+        mHome: '↩️ На главную',
+        okMsg: (title, xp, amt, icon) => `Событие «${title}» завершено: +${xp} XP и +${amt} ${icon}!`,
+        lvlUp: (lvl, title) => ` Новый уровень ${lvl}! Звание: «${title}»!`
+      },
+      ua: {
+        secHead: '📅 Щоденні події',
+        progress: 'Виконано сьогодні:',
+        claim: 'Забрати нагороду',
+        claimed: 'Нагороду отримано',
+        mAcc: '👤 Акаунт',
+        mHome: '↩️ На головну',
+        okMsg: (title, xp, amt, icon) => `Подію «${title}» завершено: +${xp} XP та +${amt} ${icon}!`,
+        lvlUp: (lvl, title) => ` Новий рівень ${lvl}! Звання: «${title}»!`
+      }
+    };
+
+    let player = await initGamePage({ requireAuth: true });
+    if (!player) throw new Error('Unauthorized');
+
+    const listEl = document.getElementById('events-list');
+    const msgEl = document.getElementById('msg-box');
+
+    function todayKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `bw_events_${player.id}_${y}-${m}-${d}`;
+    }
+
+    function getCompletedIds() {
+      try {
+        const raw = localStorage.getItem(todayKey());
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function markCompleted(eventId) {
+      const set = new Set(getCompletedIds());
+      set.add(eventId);
+      localStorage.setItem(todayKey(), JSON.stringify(Array.from(set)));
+    }
+
+    function showMsg(text, isError = false) {
+      msgEl.textContent = text;
+      msgEl.className = `msg-box ${isError ? 'err' : 'ok'}`;
+    }
+
+    async function renderEvents() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const doneIds = new Set(getCompletedIds());
+
+      document.getElementById('sec-head').textContent = d.secHead;
+      document.getElementById('lbl-progress').textContent = d.progress;
+      document.getElementById('val-progress').textContent = `${doneIds.size} / ${DAILY_EVENTS.length}`;
+      document.getElementById('m-acc').textContent = d.mAcc;
+      document.getElementById('m-home').textContent = d.mHome;
+
+      await mountHud(player, { requireAuth: true });
+
+      listEl.innerHTML = DAILY_EVENTS.map((ev) => {
+        const text = ev[lang] || ev.ru;
+        const isDone = doneIds.has(ev.id);
+
+        return `
+          <article class="event-card ${isDone ? 'done' : ''}">
+            <div class="event-top">
+              <div class="event-icon">${ev.icon}</div>
+              <div class="event-info">
+                <div class="event-title">${text.title}</div>
+                <div class="event-desc">${text.desc}</div>
+                <div class="event-reward">${text.rewardText}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn-claim"
+              data-id="${ev.id}"
+              ${isDone ? 'disabled' : ''}
+            >${isDone ? `✔ ${d.claimed}` : d.claim}</button>
+          </article>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.btn-claim').forEach((btn) => {
+        btn.addEventListener('click', () => claimEvent(btn.dataset.id));
+      });
+    }
+
+    async function claimEvent(eventId) {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const doneIds = new Set(getCompletedIds());
+      if (doneIds.has(eventId)) return;
+
+      const ev = DAILY_EVENTS.find((x) => x.id === eventId);
+      if (!ev) return;
+
+      const curRes = Number(player[ev.rewardField] ?? 0);
+      const nextRes = curRes + ev.rewardAmount;
+
+      const { data: updatedPlayer, error } = await supabase
+        .from('players')
+        .update({ [ev.rewardField]: nextRes })
+        .eq('id', player.id)
+        .select('*')
+        .single();
+
+      if (error) {
+        showMsg(error.message, true);
+        return;
+      }
+
+      player = updatedPlayer;
+      const expResult = await awardPlayerExp(player, ev.xp);
+      player = expResult.player;
+
+      markCompleted(eventId);
+      await renderEvents();
+
+      const text = ev[lang] || ev.ru;
+      let message = d.okMsg(text.title, ev.xp, ev.rewardAmount, ev.icon);
+      if (expResult.levelsGained > 0) {
+        message += d.lvlUp(expResult.state.level, expResult.state.title);
+      }
+      showMsg(message, false);
+    }
+
+    await renderEvents();
+  </script>
+</body>
+</html>
