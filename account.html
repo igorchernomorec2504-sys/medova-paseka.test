@@ -21,63 +21,12 @@
     .page-shell {
       max-width: 480px;
       margin: 0 auto;
-      min-height: 100vh;
+      min-height: calc(100vh - 86px);
       background: #131c26;
       border-left: 1px solid #263545;
       border-right: 1px solid #263545;
       display: flex;
       flex-direction: column;
-    }
-    .sticky-top {
-      position: sticky;
-      top: 0;
-      z-index: 25;
-      background: #141d28;
-      border-bottom: 1px solid #2b3d52;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-    }
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 7px 10px;
-      background: linear-gradient(180deg, #223244 0%, #17222f 100%);
-      border-bottom: 1px solid #253649;
-    }
-    .top-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #f6c445;
-    }
-    .top-link {
-      color: #cfe0f5;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .top-link:hover {
-      color: #f6c445;
-    }
-    .hud-strip {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 5px 8px;
-      font-size: 11px;
-      color: #d9e2ef;
-      background: #101720;
-    }
-    .hud-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      white-space: nowrap;
-    }
-    .hud-val {
-      font-weight: 700;
-      color: #ffffff;
     }
     .hero-top {
       text-align: center;
@@ -87,11 +36,6 @@
       font-size: 17px;
       font-weight: 700;
       color: #ffffff;
-    }
-    .hero-num {
-      font-size: 13px;
-      color: #f6c445;
-      font-weight: 700;
     }
     .avatar-box {
       width: 148px;
@@ -173,27 +117,8 @@
 </head>
 <body>
   <div class="page-shell">
-    <div class="sticky-top">
-      <header class="top-bar">
-        <a class="top-link" href="./game.html" id="back-top">&lt;&lt; Главная</a>
-        <span class="top-title" id="top-title">👤 Аккаунт</span>
-        <a class="top-link" href="./pages/mail.html" id="mail-top">✉️ Почта</a>
-      </header>
-      <div class="hud-strip">
-        <span class="hud-item" title="Уровень">⭐ <span class="hud-val" id="hud-lvl">1</span></span>
-        <span class="hud-item" title="Здоровье">❤️ <span class="hud-val" id="hud-hp">50/50</span></span>
-        <span class="hud-item" title="Мёд">🍯 <span class="hud-val" id="hud-honey">0</span></span>
-        <span class="hud-item" title="Пыльца">🌼 <span class="hud-val" id="hud-pollen">0</span></span>
-        <span class="hud-item" title="Перга">🥖 <span class="hud-val" id="hud-perga">0</span></span>
-        <span class="hud-item" title="Бои">⚔️ <span class="hud-val" id="hud-battles">6/6</span></span>
-      </div>
-    </div>
-
     <section class="hero-top">
-      <div>
-        <span class="hero-name" id="acc-nick">Игрок</span>
-        <span class="hero-num" id="acc-num">#1</span>
-      </div>
+      <div class="hero-name" id="acc-nick">Игрок</div>
       <div class="avatar-box">
         <div class="avatar-emoji">🐝</div>
         <div class="avatar-rank" id="acc-rank">Личинка</div>
@@ -233,9 +158,6 @@
 
     const I18N = {
       ru: {
-        backTop: '<< Главная',
-        topTitle: '👤 Аккаунт',
-        mailTop: '✉️ Почта',
         online: 'Сейчас играет',
         level: (n) => `Уровень: ${n}`,
         hive: 'Рой: Пасека №1',
@@ -246,9 +168,6 @@
         mBack: 'Назад'
       },
       ua: {
-        backTop: '<< Головна',
-        topTitle: '👤 Акаунт',
-        mailTop: '✉️ Пошта',
         online: 'Зараз грає',
         level: (n) => `Рівень: ${n}`,
         hive: 'Рій: Пасіка №1',
@@ -260,26 +179,14 @@
       }
     };
 
-    const player = await initGamePage();
+    const player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
     const lang = getLang();
     const d = I18N[lang] || I18N.ru;
     const state = calculateLevelState(player.exp ?? 0, lang);
 
-    document.getElementById('back-top').textContent = d.backTop;
-    document.getElementById('top-title').textContent = d.topTitle;
-    document.getElementById('mail-top').textContent = d.mailTop;
-
-    document.getElementById('hud-lvl').textContent = String(state.level);
-    document.getElementById('hud-hp').textContent = `${player.hp_current ?? 50}/${player.hp_max ?? 50}`;
-    document.getElementById('hud-honey').textContent = String(player.honey ?? 0);
-    document.getElementById('hud-pollen').textContent = String(player.pollen ?? 0);
-    document.getElementById('hud-perga').textContent = String(player.perga ?? 0);
-    document.getElementById('hud-battles').textContent = `${player.battles_left ?? 6}/6`;
-
     document.getElementById('acc-nick').textContent = player.nickname || 'Игрок';
-    document.getElementById('acc-num').textContent = `#${player.player_num ?? 1}`;
     document.getElementById('acc-rank').textContent = state.title;
 
     document.getElementById('st-online').textContent = d.online;
