@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Тренировка</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: #131c26;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      display: flex;
+      flex-direction: column;
+    }
+    .sticky-top {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: #141d28;
+      border-bottom: 1px solid #2b3d52;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: linear-gradient(180deg, #223244 0%, #17222f 100%);
+      border-bottom: 1px solid #253649;
+    }
+    .top-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6c445;
+    }
+    .top-link {
+      color: #cfe0f5;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .top-link:hover {
+      color: #f6c445;
+    }
+    .hud-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      color: #d9e2ef;
+      background: #101720;
+    }
+    .hud-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+    .hud-val {
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .sec-head {
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6c445;
+      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
+      border-bottom: 1px solid #2d4157;
+    }
+    .msg-box {
+      margin: 8px 10px 0;
+      padding: 7px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: none;
+    }
+    .msg-box.ok {
+      display: block;
+      background: #1b3322;
+      border: 1px solid #356341;
+      color: #8cf09a;
+    }
+    .msg-box.err {
+      display: block;
+      background: #361d20;
+      border: 1px solid #6b343b;
+      color: #ff9ca6;
+    }
+    .train-list {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .train-card {
+      background: #182330;
+      border: 1px solid #2a3c52;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .train-top {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .train-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 6px;
+      border: 1px solid #3a526e;
+      background: #111923;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .train-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .train-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .train-desc {
+      font-size: 11px;
+      color: #b7c6d8;
+      margin-top: 2px;
+    }
+    .train-meta {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #dce6f2;
+    }
+    .train-meta strong {
+      color: #ffd55a;
+    }
+    .btn-upgrade {
+      margin-top: 9px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #b87919;
+      background: linear-gradient(180deg, #8f4316 0%, #5c260b 100%);
+      color: #ffe7a3;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-upgrade:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+    .btn-upgrade:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="sticky-top">
+      <header class="top-bar">
+        <a class="top-link" href="../account.html" id="back-link">&lt;&lt; Аккаунт</a>
+        <span class="top-title" id="top-title">💪 Тренировка</span>
+        <a class="top-link" href="../game.html" id="home-link">Главная</a>
+      </header>
+      <div class="hud-strip">
+        <span class="hud-item" title="Уровень">⭐ <span class="hud-val" id="hud-lvl">1</span></span>
+        <span class="hud-item" title="Здоровье">❤️ <span class="hud-val" id="hud-hp">50/50</span></span>
+        <span class="hud-item" title="Мёд">🍯 <span class="hud-val" id="hud-honey">0</span></span>
+        <span class="hud-item" title="Пыльца">🌼 <span class="hud-val" id="hud-pollen">0</span></span>
+        <span class="hud-item" title="Перга">🥖 <span class="hud-val" id="hud-perga">0</span></span>
+        <span class="hud-item" title="Бои">⚔️ <span class="hud-val" id="hud-battles">6/6</span></span>
+      </div>
+    </div>
+
+    <div class="sec-head" id="sec-head">Улучшение за мёд 🍯</div>
+    <div class="msg-box" id="msg-box"></div>
+    <main class="train-list" id="train-list"></main>
+  </div>
+
+  <script type="module">
+    import { supabase } from '../assets/supabase.js';
+    import { initGamePage, getLang } from '../assets/ui.js';
+    import { calculateLevelState } from '../assets/levels.js';
+
+    const ITEMS = [
+      {
+        key: 'strength',
+        field: 'strength',
+        baseVal: 5,
+        baseCost: 3,
+        growth: 1.15,
+        icon: '💪',
+        ru: { name: 'Сила', desc: 'Усиливает укус и базовый урон пчелы в бою' },
+        ua: { name: 'Сила', desc: 'Підсилює укус та базову шкоду бджоли в бою' }
+      },
+      {
+        key: 'power',
+        field: 'power',
+        baseVal: 5,
+        baseCost: 2,
+        growth: 1.12,
+        icon: '⚡',
+        ru: { name: 'Мощь', desc: 'Повышает пробивную мощь и стойкость роя' },
+        ua: { name: 'Міць', desc: 'Підвищує пробивну міць та стійкість рою' }
+      },
+      {
+        key: 'speed',
+        field: 'speed',
+        baseVal: 5,
+        baseCost: 1,
+        growth: 1.10,
+        icon: '💨',
+        ru: { name: 'Скорость', desc: 'Повышает скорость атаки и шанс уклонения' },
+        ua: { name: 'Швидкість', desc: 'Підвищує швидкість атаки та шанс ухилення' }
+      },
+      {
+        key: 'vitality',
+        field: 'hp_max',
+        baseVal: 50,
+        stepGain: 10,
+        baseCost: 2,
+        growth: 1.12,
+        icon: '❤️',
+        ru: { name: 'Живучесть', desc: 'Увеличивает максимальное здоровье (+10 HP) и подлечивает пчелу' },
+        ua: { name: 'Живучість', desc: 'Збільшує максимальне здоров’я (+10 HP) та підліковує бджолу' }
+      }
+    ];
+
+    const I18N = {
+      ru: {
+        back: '<< Аккаунт',
+        title: '💪 Тренировка',
+        home: 'Главная',
+        secHead: 'Улучшение за мёд 🍯',
+        curVal: 'Значение:',
+        cost: 'Цена улучшения:',
+        honeyUnit: 'мёда',
+        btn: 'Улучшить',
+        noHoney: 'Недостаточно мёда для улучшения!',
+        done: (name) => `Параметр «${name}» улучшен!`
+      },
+      ua: {
+        back: '<< Акаунт',
+        title: '💪 Тренування',
+        home: 'Головна',
+        secHead: 'Покращення за мед 🍯',
+        curVal: 'Значення:',
+        cost: 'Ціна покращення:',
+        honeyUnit: 'меду',
+        btn: 'Покращити',
+        noHoney: 'Недостатньо меду для покращення!',
+        done: (name) => `Параметр «${name}» покращено!`
+      }
+    };
+
+    let player = await initGamePage();
+    if (!player) throw new Error('Unauthorized');
+
+    const listEl = document.getElementById('train-list');
+    const msgEl = document.getElementById('msg-box');
+
+    function getUpgradeCost(item) {
+      const currentVal = Number(player[item.field] ?? item.baseVal);
+      const gainPerStep = item.stepGain || 1;
+      const steps = Math.max(0, Math.floor((currentVal - item.baseVal) / gainPerStep));
+      return Math.max(1, Math.ceil(item.baseCost * Math.pow(item.growth, steps)));
+    }
+
+    function showMsg(text, isError = false) {
+      msgEl.textContent = text;
+      msgEl.className = `msg-box ${isError ? 'err' : 'ok'}`;
+    }
+
+    function renderHud() {
+      const lang = getLang();
+      const state = calculateLevelState(player.exp ?? 0, lang);
+      document.getElementById('hud-lvl').textContent = String(state.level);
+      document.getElementById('hud-hp').textContent = `${player.hp_current ?? 50}/${player.hp_max ?? 50}`;
+      document.getElementById('hud-honey').textContent = String(player.honey ?? 0);
+      document.getElementById('hud-pollen').textContent = String(player.pollen ?? 0);
+      document.getElementById('hud-perga').textContent = String(player.perga ?? 0);
+      document.getElementById('hud-battles').textContent = `${player.battles_left ?? 6}/6`;
+    }
+
+    function renderTraining() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const honey = Number(player.honey ?? 0);
+
+      document.getElementById('back-link').textContent = d.back;
+      document.getElementById('top-title').textContent = d.title;
+      document.getElementById('home-link').textContent = d.home;
+      document.getElementById('sec-head').textContent = d.secHead;
+
+      renderHud();
+
+      listEl.innerHTML = ITEMS.map((item) => {
+        const text = item[lang] || item.ru;
+        const val = Number(player[item.field] ?? item.baseVal);
+        const cost = getUpgradeCost(item);
+        const canAfford = honey >= cost;
+
+        return `
+          <article class="train-card">
+            <div class="train-top">
+              <div class="train-icon">${item.icon}</div>
+              <div class="train-info">
+                <div class="train-name">${text.name}</div>
+                <div class="train-desc">${text.desc}</div>
+                <div class="train-meta">
+                  ${d.curVal} <strong>${val}</strong> · ${d.cost} <strong>${cost}</strong> 🍯 ${d.honeyUnit}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn-upgrade"
+              data-key="${item.key}"
+              ${canAfford ? '' : 'disabled'}
+            >${d.btn} (${cost} 🍯)</button>
+          </article>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.btn-upgrade').forEach((btn) => {
+        btn.addEventListener('click', () => handleUpgrade(btn.dataset.key));
+      });
+    }
+
+    async function handleUpgrade(key) {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const item = ITEMS.find((x) => x.key === key);
+      if (!item) return;
+
+      const honey = Number(player.honey ?? 0);
+      const cost = getUpgradeCost(item);
+      if (honey < cost) {
+        showMsg(d.noHoney, true);
+        return;
+      }
+
+      const nextHoney = honey - cost;
+      const updates = { honey: nextHoney };
+
+      if (item.key === 'vitality') {
+        const nextMax = Number(player.hp_max ?? 50) + (item.stepGain || 10);
+        const nextCur = Math.min(nextMax, Number(player.hp_current ?? 50) + (item.stepGain || 10));
+        updates.hp_max = nextMax;
+        updates.hp_current = nextCur;
+      } else {
+        updates[item.field] = Number(player[item.field] ?? item.baseVal) + 1;
+      }
+
+      const { data, error } = await supabase
+        .from('players')
+        .update(updates)
+        .eq('id', player.id)
+        .select('*')
+        .single();
+
+      if (error) {
+        showMsg(error.message, true);
+        return;
+      }
+
+      player = data;
+      renderTraining();
+      showMsg(d.done((item[lang] || item.ru).name), false);
+    }
+
+    renderTraining();
+  </script>
+</body>
+</html>
