@@ -1,48 +1,53 @@
 import { supabase } from './supabase.js';
 
+// Соответствие:
+// Серебро -> honey (Мёд)
+// Кристаллы -> pollen (Пыльца)
+// Золото -> perga (Перга)
+// Слава -> glory (Слава)
 export const LEVEL_TABLE = [
-  { level: 1, exp: 0, silver: 0, gold: 0, glory: 0 },
-  { level: 2, exp: 5, silver: 501, gold: 3, glory: 4 },
-  { level: 3, exp: 15, silver: 510, gold: 6, glory: 8 },
-  { level: 4, exp: 30, silver: 538, gold: 9, glory: 12 },
-  { level: 5, exp: 50, silver: 597, gold: 12, glory: 16 },
-  { level: 6, exp: 80, silver: 703, gold: 15, glory: 20 },
-  { level: 7, exp: 120, silver: 870, gold: 18, glory: 24 },
-  { level: 8, exp: 170, silver: 1115, gold: 21, glory: 28 },
-  { level: 9, exp: 230, silver: 1455, gold: 24, glory: 32 },
-  { level: 10, exp: 300, silver: 1909, gold: 27, glory: 36 },
-  { level: 11, exp: 385, silver: 2495, gold: 30, glory: 40 },
-  { level: 12, exp: 486, silver: 3233, gold: 33, glory: 44 },
-  { level: 13, exp: 600, silver: 4142, gold: 36, glory: 48 },
-  { level: 14, exp: 730, silver: 5243, gold: 39, glory: 52 },
-  { level: 15, exp: 875, silver: 6557, gold: 42, glory: 56 },
-  { level: 16, exp: 1040, silver: 8105, gold: 45, glory: 60 },
-  { level: 17, exp: 1225, silver: 9910, gold: 48, glory: 64 },
-  { level: 18, exp: 1430, silver: 11994, gold: 51, glory: 68 },
-  { level: 19, exp: 1655, silver: 14380, gold: 54, glory: 72 },
-  { level: 20, exp: 1900, silver: 17092, gold: 57, glory: 76 },
-  { level: 21, exp: 2170, silver: 20152, gold: 60, glory: 80 },
-  { level: 22, exp: 2465, silver: 23585, gold: 63, glory: 84 },
-  { level: 23, exp: 2785, silver: 27415, gold: 66, glory: 88 },
-  { level: 24, exp: 3130, silver: 31667, gold: 69, glory: 92 },
-  { level: 25, exp: 3500, silver: 36367, gold: 72, glory: 96 },
-  { level: 26, exp: 3900, silver: 41539, gold: 75, glory: 100 },
-  { level: 27, exp: 4330, silver: 47210, gold: 78, glory: 104 },
-  { level: 28, exp: 4790, silver: 53405, gold: 81, glory: 108 },
-  { level: 29, exp: 5280, silver: 60152, gold: 84, glory: 112 },
-  { level: 30, exp: 5800, silver: 67475, gold: 87, glory: 116 },
-  { level: 31, exp: 6355, silver: 75403, gold: 90, glory: 120 },
-  { level: 32, exp: 6945, silver: 83963, gold: 93, glory: 124 },
-  { level: 33, exp: 7570, silver: 93182, gold: 96, glory: 128 },
-  { level: 34, exp: 8230, silver: 103088, gold: 99, glory: 132 },
-  { level: 35, exp: 8925, silver: 113709, gold: 102, glory: 136 },
-  { level: 36, exp: 9820, silver: 125073, gold: 105, glory: 140 },
-  { level: 37, exp: 10915, silver: 137209, gold: 108, glory: 144 },
-  { level: 38, exp: 12210, silver: 150146, gold: 111, glory: 148 },
-  { level: 39, exp: 13705, silver: 163913, gold: 114, glory: 152 },
-  { level: 40, exp: 15400, silver: 178538, gold: 117, glory: 156 },
-  { level: 41, exp: 18595, silver: 194052, gold: 120, glory: 160 },
-  { level: 42, exp: 23290, silver: 210484, gold: 123, glory: 164 }
+  { level: 1, exp: 0, honey: 0, pollen: 0, perga: 0, glory: 0 },
+  { level: 2, exp: 5, honey: 501, pollen: 0, perga: 3, glory: 4 },
+  { level: 3, exp: 15, honey: 510, pollen: 0, perga: 6, glory: 8 },
+  { level: 4, exp: 30, honey: 538, pollen: 0, perga: 9, glory: 12 },
+  { level: 5, exp: 50, honey: 597, pollen: 0, perga: 12, glory: 16 },
+  { level: 6, exp: 80, honey: 703, pollen: 0, perga: 15, glory: 20 },
+  { level: 7, exp: 120, honey: 870, pollen: 0, perga: 18, glory: 24 },
+  { level: 8, exp: 170, honey: 1115, pollen: 0, perga: 21, glory: 28 },
+  { level: 9, exp: 230, honey: 1455, pollen: 0, perga: 24, glory: 32 },
+  { level: 10, exp: 300, honey: 1909, pollen: 0, perga: 27, glory: 36 },
+  { level: 11, exp: 385, honey: 2495, pollen: 0, perga: 30, glory: 40 },
+  { level: 12, exp: 486, honey: 3233, pollen: 0, perga: 33, glory: 44 },
+  { level: 13, exp: 600, honey: 4142, pollen: 0, perga: 36, glory: 48 },
+  { level: 14, exp: 730, honey: 5243, pollen: 0, perga: 39, glory: 52 },
+  { level: 15, exp: 875, honey: 6557, pollen: 0, perga: 42, glory: 56 },
+  { level: 16, exp: 1040, honey: 8105, pollen: 0, perga: 45, glory: 60 },
+  { level: 17, exp: 1225, honey: 9910, pollen: 0, perga: 48, glory: 64 },
+  { level: 18, exp: 1430, honey: 11994, pollen: 0, perga: 51, glory: 68 },
+  { level: 19, exp: 1655, honey: 14380, pollen: 0, perga: 54, glory: 72 },
+  { level: 20, exp: 1900, honey: 17092, pollen: 0, perga: 57, glory: 76 },
+  { level: 21, exp: 2170, honey: 20152, pollen: 0, perga: 60, glory: 80 },
+  { level: 22, exp: 2465, honey: 23585, pollen: 0, perga: 63, glory: 84 },
+  { level: 23, exp: 2785, honey: 27415, pollen: 0, perga: 66, glory: 88 },
+  { level: 24, exp: 3130, honey: 31667, pollen: 0, perga: 69, glory: 92 },
+  { level: 25, exp: 3500, honey: 36367, pollen: 0, perga: 72, glory: 96 },
+  { level: 26, exp: 3900, honey: 41539, pollen: 0, perga: 75, glory: 100 },
+  { level: 27, exp: 4330, honey: 47210, pollen: 0, perga: 78, glory: 104 },
+  { level: 28, exp: 4790, honey: 53405, pollen: 0, perga: 81, glory: 108 },
+  { level: 29, exp: 5280, honey: 60152, pollen: 0, perga: 84, glory: 112 },
+  { level: 30, exp: 5800, honey: 67475, pollen: 0, perga: 87, glory: 116 },
+  { level: 31, exp: 6355, honey: 75403, pollen: 0, perga: 90, glory: 120 },
+  { level: 32, exp: 6945, honey: 83963, pollen: 0, perga: 93, glory: 124 },
+  { level: 33, exp: 7570, honey: 93182, pollen: 0, perga: 96, glory: 128 },
+  { level: 34, exp: 8230, honey: 103088, pollen: 0, perga: 99, glory: 132 },
+  { level: 35, exp: 8925, honey: 113709, pollen: 0, perga: 102, glory: 136 },
+  { level: 36, exp: 9820, honey: 125073, pollen: 0, perga: 105, glory: 140 },
+  { level: 37, exp: 10915, honey: 137209, pollen: 0, perga: 108, glory: 144 },
+  { level: 38, exp: 12210, honey: 150146, pollen: 0, perga: 111, glory: 148 },
+  { level: 39, exp: 13705, honey: 163913, pollen: 0, perga: 114, glory: 152 },
+  { level: 40, exp: 15400, honey: 178538, pollen: 0, perga: 117, glory: 156 },
+  { level: 41, exp: 18595, honey: 194052, pollen: 0, perga: 120, glory: 160 },
+  { level: 42, exp: 23290, honey: 210484, pollen: 0, perga: 123, glory: 164 }
 ];
 
 const RANKS = {
@@ -86,12 +91,12 @@ export function getLevelEntry(level) {
 
   const last = LEVEL_TABLE[LEVEL_TABLE.length - 1];
   const extraSteps = safeLvl - last.level;
-  const stepExp = 4700 * extraSteps;
   return {
     level: safeLvl,
-    exp: last.exp + stepExp,
-    silver: last.silver + 16500 * extraSteps,
-    gold: last.gold + 3 * extraSteps,
+    exp: last.exp + 4700 * extraSteps,
+    honey: last.honey + 16500 * extraSteps,
+    pollen: 0,
+    perga: last.perga + 3 * extraSteps,
     glory: last.glory + 4 * extraSteps
   };
 }
@@ -113,8 +118,7 @@ export function calculateLevelState(expInput = 0, lang = 'ru') {
   }
 
   if (!nextEntry) {
-    const nextLvl = currentEntry.level + 1;
-    nextEntry = getLevelEntry(nextLvl);
+    nextEntry = getLevelEntry(currentEntry.level + 1);
   }
 
   const levelSpan = Math.max(1, nextEntry.exp - currentEntry.exp);
@@ -131,40 +135,69 @@ export function calculateLevelState(expInput = 0, lang = 'ru') {
     expToNext,
     progressPct,
     reward: {
-      silver: currentEntry.silver,
-      gold: currentEntry.gold,
+      honey: currentEntry.honey,
+      pollen: currentEntry.pollen,
+      perga: currentEntry.perga,
       glory: currentEntry.glory
     }
   };
 }
 
-export async function awardPlayerExp(player, gainedExp) {
+export async function awardPlayerExp(player, gainedExp, options = {}) {
+  const { grantLevelRewards = true } = options;
   const addExp = Math.max(0, Number(gainedExp) || 0);
   const beforeState = calculateLevelState(player?.exp ?? 0);
   const nextExp = (Number(player?.exp) || 0) + addExp;
   const afterState = calculateLevelState(nextExp);
+  const levelsGained = Math.max(0, afterState.level - beforeState.level);
 
-  let updatedPlayer = player;
+  let bonusHoney = 0;
+  let bonusPollen = 0;
+  let bonusPerga = 0;
+  let bonusGlory = 0;
+
+  if (grantLevelRewards && levelsGained > 0) {
+    for (let lvl = beforeState.level + 1; lvl <= afterState.level; lvl++) {
+      const entry = getLevelEntry(lvl);
+      bonusHoney += entry.honey;
+      bonusPollen += entry.pollen;
+      bonusPerga += entry.perga;
+      bonusGlory += entry.glory;
+    }
+  }
+
+  const updates = {
+    exp: nextExp,
+    honey: (Number(player?.honey) || 0) + bonusHoney,
+    pollen: (Number(player?.pollen) || 0) + bonusPollen,
+    perga: (Number(player?.perga) || 0) + bonusPerga,
+    glory: (Number(player?.glory) || 0) + bonusGlory
+  };
+
+  let updatedPlayer = { ...player, ...updates };
+
   if (player?.id) {
     const { data, error } = await supabase
       .from('players')
-      .update({ exp: nextExp })
+      .update(updates)
       .eq('id', player.id)
       .select('*')
       .single();
 
     if (!error && data) {
       updatedPlayer = data;
-    } else {
-      updatedPlayer = { ...player, exp: nextExp };
     }
   }
-
-  const levelsGained = Math.max(0, afterState.level - beforeState.level);
 
   return {
     player: updatedPlayer,
     state: afterState,
-    levelsGained
+    levelsGained,
+    levelBonuses: {
+      honey: bonusHoney,
+      pollen: bonusPollen,
+      perga: bonusPerga,
+      glory: bonusGlory
+    }
   };
 }
