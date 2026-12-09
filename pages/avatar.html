@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Аватар</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: #131c26;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 16px;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
+      border-bottom: 1px solid #2c4159;
+    }
+    .top-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffd55a;
+    }
+    .back-link {
+      color: #8cc2ff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .block {
+      margin: 12px 12px 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #182330;
+      border: 1px solid #2b3e54;
+    }
+    .block-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+    .preview-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .preview-frame {
+      width: 150px;
+      height: 170px;
+      border-radius: 8px;
+      border: 2px solid #354c66;
+      background: #121a24;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .preview-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .meta-note {
+      font-size: 11px;
+      color: #b7c7da;
+      text-align: center;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .preset-btn {
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid #2e435c;
+      background: #131c26;
+      color: #e4ecf5;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .preset-btn.active {
+      border-color: #f6c445;
+      color: #ffd55a;
+      background: rgba(246, 196, 69, 0.12);
+    }
+    .preset-btn img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+    .controls-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    select, input[type="file"] {
+      width: 100%;
+      padding: 7px 8px;
+      border-radius: 6px;
+      border: 1px solid #354c66;
+      background: #121a24;
+      color: #eef1f6;
+      font-size: 12px;
+    }
+    .rule-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      font-size: 11px;
+      color: #d6e2f0;
+      background: #121a24;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #283a4f;
+    }
+    .rule-box input {
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #f6c445 0%, #d99b16 100%);
+      color: #14171d;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .status-msg {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      min-height: 16px;
+    }
+    .ok { color: #5ee677; }
+    .err { color: #ff6b6b; }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="top-bar">
+      <span class="top-title" id="t-page-title">Аватар</span>
+      <a class="back-link" href="../account.html" id="t-back">&lt;&lt; В аккаунт</a>
+    </div>
+
+    <section class="block">
+      <div class="block-title" id="t-current-title">Текущий аватар</div>
+      <div class="preview-wrap">
+        <div class="preview-frame">
+          <img id="avatar-preview" src="../Avatars/bee.png" alt="Avatar" />
+        </div>
+        <div class="meta-note" id="avatar-meta">Максимум: 350×400 px • Сжатие для экономии трафика</div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="block-title" id="t-presets-title">Готовые образы из папки Avatars</div>
+      <div class="preset-grid" id="preset-grid"></div>
+    </section>
+
+    <section class="block">
+      <div class="block-title" id="t-upload-title">Загрузить своё фото (не больше 350×400)</div>
+      <div class="controls-row">
+        <select id="size-preset">
+          <option value="300x300">300 × 300 (квадрат)</option>
+          <option value="350x300">350 × 300 (горизонтальный)</option>
+          <option value="350x400" selected>350 × 400 (вертикальный, максимум)</option>
+        </select>
+
+        <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" />
+
+        <label class="rule-box">
+          <input type="checkbox" id="rules-check" />
+          <span id="t-rules-text">
+            Подтверждаю, что фото не нарушает права других людей, законы и правила игры, а также не перегружает систему.
+          </span>
+        </label>
+
+        <button type="button" class="btn-primary" id="btn-save-custom" disabled>Сохранить своё фото</button>
+      </div>
+      <div class="status-msg" id="status-msg"></div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { supabase } from '../assets/supabase.js';
+    import { initGamePage, getLang } from '../assets/ui.js';
+
+    const MAX_W = 350;
+    const MAX_H = 400;
+    const MAX_RAW_BYTES = 8 * 1024 * 1024; // 8 МБ до сжатия
+
+    const PRESETS = [
+      { id: 'bee', url: '../Avatars/bee.png', ru: 'Пчела', ua: 'Бджола' },
+      { id: 'bumblebee', url: '../Avatars/bumblebee.png', ru: 'Шмель', ua: 'Джміль' },
+      { id: 'drone', url: '../Avatars/drone.png', ru: 'Трутень', ua: 'Трутень' },
+      { id: 'queen', url: '../Avatars/queen.png', ru: 'Матка', ua: 'Матка' },
+      { id: 'hornet', url: '../Avatars/hornet.png', ru: 'Шершень', ua: 'Шершень' }
+    ];
+
+    const I18N = {
+      ru: {
+        pageTitle: 'Аватар',
+        back: '<< В аккаунт',
+        currentTitle: 'Текущий аватар',
+        presetsTitle: 'Готовые образы из папки Avatars',
+        uploadTitle: 'Загрузить своё фото (не больше 350×400)',
+        rulesText: 'Подтверждаю, что фото не нарушает права других людей и правила игры, размер не превышает 350×400.',
+        saveCustom: 'Сохранить своё фото',
+        needFileAndRules: 'Выберите файл и отметьте согласие с правилами.',
+        tooBigRaw: 'Исходный файл слишком большой (максимум 8 МБ).',
+        savedPreset: 'Аватар сохранён!',
+        savedCustom: 'Своё фото сжато и сохранено!',
+        saveErr: 'Ошибка сохранения. Проверьте таблицы/бакет в Supabase.'
+      },
+      ua: {
+        pageTitle: 'Аватар',
+        back: '<< До акаунту',
+        currentTitle: 'Поточний аватар',
+        presetsTitle: 'Готові образи з папки Avatars',
+        uploadTitle: 'Завантажити своє фото (не більше 350×400)',
+        rulesText: 'Підтверджую, що фото не порушує права інших людей та правила гри, розмір не перевищує 350×400.',
+        saveCustom: 'Зберегти своє фото',
+        needFileAndRules: 'Оберіть файл і підтвердьте правила.',
+        tooBigRaw: 'Вихідний файл занадто великий (максимум 8 МБ).',
+        savedPreset: 'Аватар збережено!',
+        savedCustom: 'Фото стиснуто та збережено!',
+        saveErr: 'Помилка збереження. Перевірте таблиці/бакет у Supabase.'
+      }
+    };
+
+    const player = await initGamePage({ requireAuth: true });
+    if (!player) throw new Error('Unauthorized');
+
+    const lang = getLang();
+    const d = I18N[lang] || I18N.ru;
+
+    document.getElementById('t-page-title').textContent = d.pageTitle;
+    document.getElementById('t-back').textContent = d.back;
+    document.getElementById('t-current-title').textContent = d.currentTitle;
+    document.getElementById('t-presets-title').textContent = d.presetsTitle;
+    document.getElementById('t-upload-title').textContent = d.uploadTitle;
+    document.getElementById('t-rules-text').textContent = d.rulesText;
+    document.getElementById('btn-save-custom').textContent = d.saveCustom;
+
+    const previewEl = document.getElementById('avatar-preview');
+    const metaEl = document.getElementById('avatar-meta');
+    const presetGridEl = document.getElementById('preset-grid');
+    const sizePresetEl = document.getElementById('size-preset');
+    const fileInputEl = document.getElementById('file-input');
+    const rulesCheckEl = document.getElementById('rules-check');
+    const saveCustomBtn = document.getElementById('btn-save-custom');
+    const statusMsgEl = document.getElementById('status-msg');
+
+    const localCacheKey = `bw_avatar_url_${player.id || 'guest'}`;
+    let currentUrl = localStorage.getItem(localCacheKey) || player.avatar_url || '../Avatars/bee.png';
+    previewEl.src = currentUrl;
+
+    function setStatus(msg, isError = false) {
+      statusMsgEl.textContent = msg;
+      statusMsgEl.className = `status-msg ${isError ? 'err' : 'ok'}`;
+    }
+
+    async function persistAvatarRecord({ type, url, width = 300, height = 300, fileSizeKb = 0, status = 'approved' }) {
+      localStorage.setItem(localCacheKey, url);
+      previewEl.src = url;
+
+      if (!player?.id) return true;
+
+      const { error: pErr } = await supabase
+        .from('players')
+        .update({
+          avatar_type: type,
+          avatar_url: url,
+          avatar_status: status
+        })
+        .eq('id', player.id);
+
+      const { error: aErr } = await supabase
+        .from('player_avatars')
+        .insert({
+          player_id: player.id,
+          avatar_type: type,
+          avatar_url: url,
+          width: Math.min(MAX_W, width),
+          height: Math.min(MAX_H, height),
+          file_size_kb: fileSizeKb,
+          status,
+          rules_accepted: true
+        });
+
+      return !(pErr || aErr);
+    }
+
+    function renderPresets() {
+      presetGridEl.innerHTML = PRESETS.map((p) => {
+        const active = currentUrl === p.url ? 'active' : '';
+        const label = lang === 'ua' ? p.ua : p.ru;
+        return `
+          <button type="button" class="preset-btn ${active}" data-url="${p.url}">
+            <img src="${p.url}" alt="${label}" onerror="this.style.display='none'" />
+            <span>${label}</span>
+          </button>
+        `;
+      }).join('');
+
+      presetGridEl.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const chosenUrl = btn.dataset.url;
+          currentUrl = chosenUrl;
+          renderPresets();
+          const ok = await persistAvatarRecord({
+            type: 'preset',
+            url: chosenUrl,
+            width: 300,
+            height: 300,
+            fileSizeKb: 0,
+            status: 'approved'
+          });
+          setStatus(ok ? d.savedPreset : d.saveErr, !ok);
+        });
+      });
+    }
+
+    function refreshCustomButtonState() {
+      const hasFile = Boolean(fileInputEl.files && fileInputEl.files[0]);
+      saveCustomBtn.disabled = !(hasFile && rulesCheckEl.checked);
+    }
+
+    fileInputEl.addEventListener('change', refreshCustomButtonState);
+    rulesCheckEl.addEventListener('change', refreshCustomButtonState);
+
+    function compressImageToBlob(file, targetW, targetH) {
+      return new Promise((resolve, reject) => {
+        const safeW = Math.min(MAX_W, Math.max(50, Number(targetW) || 300));
+        const safeH = Math.min(MAX_H, Math.max(50, Number(targetH) || 400));
+
+        const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
+
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+
+          const scale = Math.min(safeW / img.width, safeH / img.height, 1);
+          const outW = Math.max(1, Math.round(img.width * scale));
+          const outH = Math.max(1, Math.round(img.height * scale));
+
+          const canvas = document.createElement('canvas');
+          canvas.width = outW;
+          canvas.height = outH;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, outW, outH);
+
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) return reject(new Error('Compression failed'));
+              resolve({ blob, width: outW, height: outH });
+            },
+            'image/jpeg',
+            0.82
+          );
+        };
+
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error('Image load error'));
+        };
+
+        img.src = objectUrl;
+      });
+    }
+
+    saveCustomBtn.addEventListener('click', async () => {
+      const file = fileInputEl.files?.[0];
+      if (!file || !rulesCheckEl.checked) {
+        setStatus(d.needFileAndRules, true);
+        return;
+      }
+      if (file.size > MAX_RAW_BYTES) {
+        setStatus(d.tooBigRaw, true);
+        return;
+      }
+
+      saveCustomBtn.disabled = true;
+      try {
+        const [wStr, hStr] = sizePresetEl.value.split('x');
+        const { blob, width, height } = await compressImageToBlob(file, wStr, hStr);
+        const sizeKb = Math.max(1, Math.round(blob.size / 1024));
+
+        const path = `${player.id || 'guest'}/${Date.now()}.jpg`;
+        const { error: upErr } = await supabase.storage
+          .from('avatars')
+          .upload(path, blob, {
+            contentType: 'image/jpeg',
+            upsert: true
+          });
+
+        if (upErr) throw upErr;
+
+        const { data: pubData } = supabase.storage.from('avatars').getPublicUrl(path);
+        const publicUrl = pubData?.publicUrl;
+        if (!publicUrl) throw new Error('No public URL');
+
+        currentUrl = publicUrl;
+        metaEl.textContent = `Размер: ${width}×${height} px • Вес: ~${sizeKb} КБ`;
+
+        const ok = await persistAvatarRecord({
+          type: 'custom',
+          url: publicUrl,
+          width,
+          height,
+          fileSizeKb: sizeKb,
+          status: 'approved'
+        });
+
+        setStatus(ok ? d.savedCustom : d.saveErr, !ok);
+        renderPresets();
+      } catch (e) {
+        setStatus(d.saveErr, true);
+      } finally {
+        refreshCustomButtonState();
+      }
+    });
+
+    renderPresets();
+  </script>
+</body>
+</html>
