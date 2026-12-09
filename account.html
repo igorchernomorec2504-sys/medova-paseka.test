@@ -49,11 +49,26 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      padding: 6px;
+      overflow: hidden;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    .avatar-img {
+      width: 100%;
+      height: 104px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: none;
+    }
+    .avatar-img.visible {
+      display: block;
     }
     .avatar-emoji {
       font-size: 56px;
       line-height: 1;
+    }
+    .avatar-emoji.hidden {
+      display: none;
     }
     .avatar-rank {
       font-size: 11px;
@@ -63,6 +78,7 @@
       border-radius: 999px;
       background: rgba(246, 196, 69, 0.14);
       border: 1px solid rgba(246, 196, 69, 0.35);
+      flex-shrink: 0;
     }
     .status-list {
       padding: 8px 14px 12px;
@@ -128,7 +144,8 @@
     <section class="hero-top">
       <div class="hero-name" id="acc-nick">Игрок</div>
       <div class="avatar-box">
-        <div class="avatar-emoji">🐝</div>
+        <img id="acc-avatar-img" class="avatar-img" alt="Avatar" />
+        <div id="acc-avatar-emoji" class="avatar-emoji">🐝</div>
         <div class="avatar-rank" id="acc-rank">Личинка</div>
       </div>
     </section>
@@ -147,6 +164,10 @@
     </section>
 
     <nav class="menu-stack">
+      <a class="menu-item" href="./pages/avatar.html">
+        <span class="menu-left"><span>🖼️</span> <span id="m-avatar">Аватар</span></span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
       <a class="menu-item" href="./pages/stats.html">
         <span class="menu-left"><span>📊</span> <span id="m-stats">Характеристики</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
@@ -181,6 +202,7 @@
         apiaryBonus: '(+5% к мёду)',
         title: (t) => `Звание: ${t}`,
         glory: (g) => `Слава: ${g}`,
+        mAvatar: 'Аватар',
         mStats: 'Характеристики',
         mTraining: 'Тренировка',
         mMail: 'Сообщения',
@@ -196,6 +218,7 @@
         apiaryBonus: '(+5% до меду)',
         title: (t) => `Звання: ${t}`,
         glory: (g) => `Слава: ${g}`,
+        mAvatar: 'Аватар',
         mStats: 'Характеристики',
         mTraining: 'Тренування',
         mMail: 'Повідомлення',
@@ -209,6 +232,24 @@
     const lang = getLang();
     const d = I18N[lang] || I18N.ru;
     const state = calculateLevelState(player.exp ?? 0, lang);
+
+    const localAvatarKey = `bw_avatar_url_${player.id || 'guest'}`;
+    const savedAvatarUrl = localStorage.getItem(localAvatarKey) || player.avatar_url || '';
+
+    const avatarImgEl = document.getElementById('acc-avatar-img');
+    const avatarEmojiEl = document.getElementById('acc-avatar-emoji');
+
+    if (savedAvatarUrl) {
+      avatarImgEl.src = savedAvatarUrl;
+      avatarImgEl.onload = () => {
+        avatarImgEl.classList.add('visible');
+        avatarEmojiEl.classList.add('hidden');
+      };
+      avatarImgEl.onerror = () => {
+        avatarImgEl.classList.remove('visible');
+        avatarEmojiEl.classList.remove('hidden');
+      };
+    }
 
     const swarmName = player.clan_name || player.swarm_name || d.defaultSwarm;
     const apiaryName = player.brotherhood_name || player.apiary_name || d.defaultApiary;
@@ -225,6 +266,7 @@
     document.getElementById('st-title').textContent = d.title(state.title);
     document.getElementById('st-glory').innerHTML = `${d.glory(`<span class="glory-val">${gloryVal}</span>`)}`;
 
+    document.getElementById('m-avatar').textContent = d.mAvatar;
     document.getElementById('m-stats').textContent = d.mStats;
     document.getElementById('m-training').textContent = d.mTraining;
     document.getElementById('m-mail').textContent = d.mMail;
