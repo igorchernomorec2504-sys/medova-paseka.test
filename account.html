@@ -81,6 +81,10 @@
       color: #5ee677;
       font-size: 11px;
     }
+    .apiary-bonus {
+      color: #ffd55a;
+      font-weight: 700;
+    }
     .menu-stack {
       display: flex;
       flex-direction: column;
@@ -128,7 +132,12 @@
     <section class="status-list">
       <div class="status-row"><span class="dot-online">●</span> <span id="st-online">Сейчас играет</span></div>
       <div class="status-row"><span>⭐</span> <span id="st-level">Уровень: 1</span></div>
-      <div class="status-row"><span>🍯</span> <span id="st-hive">Рой: Пасека №1</span></div>
+      <div class="status-row"><span>🐝</span> <span id="st-swarm">Рой: Вольный рой</span></div>
+      <div class="status-row">
+        <span>🏡</span>
+        <span id="st-apiary">Пасека: №1</span>
+        <span class="apiary-bonus" id="st-apiary-bonus">(+5% к мёду)</span>
+      </div>
       <div class="status-row"><span>🏅</span> <span id="st-title">Звание: Личинка</span></div>
     </section>
 
@@ -160,7 +169,11 @@
       ru: {
         online: 'Сейчас играет',
         level: (n) => `Уровень: ${n}`,
-        hive: 'Рой: Пасека №1',
+        swarm: (name) => `Рой: ${name}`,
+        defaultSwarm: 'Вольный рой',
+        apiary: (name) => `Пасека: ${name}`,
+        defaultApiary: '№1',
+        apiaryBonus: '(+5% к мёду)',
         title: (t) => `Звание: ${t}`,
         mStats: 'Характеристики',
         mTraining: 'Тренировка',
@@ -170,7 +183,11 @@
       ua: {
         online: 'Зараз грає',
         level: (n) => `Рівень: ${n}`,
-        hive: 'Рій: Пасіка №1',
+        swarm: (name) => `Рій: ${name}`,
+        defaultSwarm: 'Вільний рій',
+        apiary: (name) => `Пасіка: ${name}`,
+        defaultApiary: '№1',
+        apiaryBonus: '(+5% до меду)',
         title: (t) => `Звання: ${t}`,
         mStats: 'Характеристики',
         mTraining: 'Тренування',
@@ -186,12 +203,17 @@
     const d = I18N[lang] || I18N.ru;
     const state = calculateLevelState(player.exp ?? 0, lang);
 
+    const swarmName = player.clan_name || player.swarm_name || d.defaultSwarm;
+    const apiaryName = player.brotherhood_name || player.apiary_name || d.defaultApiary;
+
     document.getElementById('acc-nick').textContent = player.nickname || 'Игрок';
     document.getElementById('acc-rank').textContent = state.title;
 
     document.getElementById('st-online').textContent = d.online;
     document.getElementById('st-level').textContent = d.level(state.level);
-    document.getElementById('st-hive').textContent = d.hive;
+    document.getElementById('st-swarm').textContent = d.swarm(swarmName);
+    document.getElementById('st-apiary').textContent = d.apiary(apiaryName);
+    document.getElementById('st-apiary-bonus').textContent = d.apiaryBonus;
     document.getElementById('st-title').textContent = d.title(state.title);
 
     document.getElementById('m-stats').textContent = d.mStats;
