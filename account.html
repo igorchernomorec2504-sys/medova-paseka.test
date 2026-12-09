@@ -85,6 +85,10 @@
       color: #ffd55a;
       font-weight: 700;
     }
+    .glory-val {
+      color: #ffd55a;
+      font-weight: 700;
+    }
     .menu-stack {
       display: flex;
       flex-direction: column;
@@ -139,6 +143,7 @@
         <span class="apiary-bonus" id="st-apiary-bonus">(+5% к мёду)</span>
       </div>
       <div class="status-row"><span>🏅</span> <span id="st-title">Звание: Личинка</span></div>
+      <div class="status-row"><span>🏆</span> <span id="st-glory">Слава: 0</span></div>
     </section>
 
     <nav class="menu-stack">
@@ -175,6 +180,7 @@
         defaultApiary: '№1',
         apiaryBonus: '(+5% к мёду)',
         title: (t) => `Звание: ${t}`,
+        glory: (g) => `Слава: ${g}`,
         mStats: 'Характеристики',
         mTraining: 'Тренировка',
         mMail: 'Сообщения',
@@ -189,6 +195,7 @@
         defaultApiary: '№1',
         apiaryBonus: '(+5% до меду)',
         title: (t) => `Звання: ${t}`,
+        glory: (g) => `Слава: ${g}`,
         mStats: 'Характеристики',
         mTraining: 'Тренування',
         mMail: 'Повідомлення',
@@ -205,6 +212,7 @@
 
     const swarmName = player.clan_name || player.swarm_name || d.defaultSwarm;
     const apiaryName = player.brotherhood_name || player.apiary_name || d.defaultApiary;
+    const gloryVal = Number(player.glory ?? 0);
 
     document.getElementById('acc-nick').textContent = player.nickname || 'Игрок';
     document.getElementById('acc-rank').textContent = state.title;
@@ -215,6 +223,7 @@
     document.getElementById('st-apiary').textContent = d.apiary(apiaryName);
     document.getElementById('st-apiary-bonus').textContent = d.apiaryBonus;
     document.getElementById('st-title').textContent = d.title(state.title);
+    document.getElementById('st-glory').innerHTML = `${d.glory(`<span class="glory-val">${gloryVal}</span>`)}`;
 
     document.getElementById('m-stats').textContent = d.mStats;
     document.getElementById('m-training').textContent = d.mTraining;
