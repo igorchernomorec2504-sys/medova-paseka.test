@@ -180,16 +180,17 @@
   </div>
 
   <script type="module">
+    import { supabase } from '../assets/supabase.js';
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
-    import { getLevelState } from '../assets/levels.js';
+    import * as levelsMod from '../assets/levels.js';
 
     const I18N = {
       ru: {
         secTitle: '👑 Герой / Пасечник',
         secStats: '⚔️ Боевые характеристики',
         secBag: '🍯 Припасы пасечника',
-        levelLine: (lvl, title) => `★ Уровень ${lvl} • ${title}`,
-        xpLine: (cur, next) => (next ? `Опыт: ${cur} / ${next} XP` : `Опыт: ${cur} XP (макс.)`),
+        levelLine: (lvl, title) => (title ? `★ Уровень ${lvl} • ${title}` : `★ Уровень ${lvl}`),
+        xpLine: (cur, next) => (next ? `Опыт: ${cur} / ${next} XP` : `Опыт: ${cur} XP`),
         hp: 'Живучесть (здоровье)',
         str: 'Сила (атака)',
         def: 'Защита',
@@ -206,8 +207,8 @@
         secTitle: '👑 Герой / Пасічник',
         secStats: '⚔️ Бойові характеристики',
         secBag: '🍯 Припаси пасічника',
-        levelLine: (lvl, title) => `★ Рівень ${lvl} • ${title}`,
-        xpLine: (cur, next) => (next ? `Досвід: ${cur} / ${next} XP` : `Досвід: ${cur} XP (макс.)`),
+        levelLine: (lvl, title) => (title ? `★ Рівень ${lvl} • ${title}` : `★ Рівень ${lvl}`),
+        xpLine: (cur, next) => (next ? `Досвід: ${cur} / ${next} XP` : `Досвід: ${cur} XP`),
         hp: 'Живучість (здоров’я)',
         str: 'Сила (атака)',
         def: 'Захист',
@@ -222,15 +223,127 @@
       }
     };
 
-    const player = await initGamePage({ requireAuth: true });
+    let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
-    function resolveAvatarUrl(p) {
-      const localKey = `bw_avatar_url_${p.id || p.player_num || 'guest'}`;
-      const raw = p.avatar_url || localStorage.getItem(localKey) || '../Avatars/bee.png';
-      if (raw.startsWith('./Avatars/')) return raw.replace('./Avatars/', '../Avatars/');
-      if (raw.startsWith('Avatars/')) return `../${raw}`;
-      return raw;
+    try {
+      if (player.id) {
+        const { data: freshPlayer } = await supabase
+          .from('players')
+          .select('*')
+          .eq('id', player.id)
+          .maybeSingle();
+        if (freshPlayer) player = { ...player, ...freshPlayer };
+
+        let avQuery = supabase
+          .from('player_avatars')
+          .select('avatar_url, avatar_type, player_num');
+
+        if (player.id) {
+          avQuery = avQuery.eq('player_id', player.id);
+        } else if (player.player_num !== undefined && player.player_num !== null) {
+          avQuery = avQuery.eq('player_num', player.player_num);
+        }
+
+        const { data: avRow } = await avQuery.maybeSingle();
+        if (avRow?.avatar_url) {
+          player.avatar_url = avRow.avatar_url;
+          if (avRow.player_num !== undefined && avRow.player_num !== null) {
+            player.player_num = avRow.player_num;
+          }
+        }
+      }
+    } catch (_) {}
+
+    function normalizeUrl(raw) {
+      if (!raw || typeof raw !== 'string') return '';
+      const trimmed = raw.trim();
+      if (!trimmed) return '';
+      if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
+        return trimmed;
+      }
+      if (trimmed.startsWith('./Avatars/')) return trimmed.replace('./Avatars/', '../Avatars/');
+      if (trimmed.startsWith('Avatars/')) return `../${trimmed}`;
+      if (trimmed.startsWith('./avatars/')) return trimmed.replace('./avatars/', '../avatars/');
+      if (trimmed.startsWith('avatars/')) return `../${trimmed}`;
+      if (trimmed.startsWith('player_') && supabase?.storage) {
+        const { data } = supabase.storage.from('avatars').getPublicUrl(trimmed);
+        if (data?.publicUrl) return data.publicUrl;
+      }
+      return trimmed;
+    }
+
+    function addCacheBust(url) {
+      if (!url || url.startsWith('data:') || url.startsWith('blob:')) return url;
+      const sep = url.includes('?') ? '&' : '?';
+      return `${url}${sep}v=${Date.now()}`;
+    }
+
+    function resolvePlayerAvatarUrl(p) {
+      const keys = [
+        `bw_avatar_url_${p.id || ''}`,
+        `bw_avatar_url_${p.player_num ?? ''}`,
+        'bw_avatar_url_guest'
+      ].filter((k) => !k.endsWith('_'));
+
+      let cached = '';
+      for (const k of keys) {
+        const val = localStorage.getItem(k);
+        if (val) {
+          cached = val;
+          break;
+        }
+      }
+
+      const chosen = normalizeUrl(p.avatar_url) || normalizeUrl(cached);
+      if (chosen) {
+        return addCacheBust(chosen);
+      }
+
+      if (p.player_num !== undefined && p.player_num !== null && p.player_num !== '' && supabase?.storage) {
+        const { data } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(`player_${p.player_num}/avatar.jpg`);
+        if (data?.publicUrl) {
+          return addCacheBust(data.publicUrl);
+        }
+      }
+
+      return '../Avatars/bee.png';
+    }
+
+    function readLevelInfo(p, lang) {
+      const totalXp = Number(p.xp ?? p.exp ?? 0);
+      try {
+        if (typeof levelsMod.getLevelState === 'function') {
+          const st = levelsMod.getLevelState(totalXp, lang) || levelsMod.getLevelState(p, lang);
+          if (st && typeof st === 'object') {
+            return {
+              level: Number(st.level ?? p.level ?? 1),
+              title: st.title || st.rank || '',
+              curXp: Number(st.currentXp ?? st.xpInLevel ?? totalXp),
+              nextXp: st.nextLevelXp ?? st.requiredXp ?? null
+            };
+          }
+        }
+      } catch (_) {}
+
+      return {
+        level: Number(p.level ?? 1),
+        title: p.rank || '',
+        curXp: totalXp,
+        nextXp: null
+      };
+    }
+
+    function numVal(p, keys, fallback) {
+      for (const k of keys) {
+        if (p[k] !== undefined && p[k] !== null && p[k] !== '') {
+          const n = Number(p[k]);
+          if (Number.isFinite(n)) return n;
+        }
+      }
+      return fallback;
     }
 
     async function renderHero() {
@@ -245,30 +358,36 @@
       document.getElementById('m-acc').textContent = d.mAcc;
       document.getElementById('m-home').textContent = d.mHome;
 
-      await mountHud(player, { requireAuth: true });
+      try {
+        await mountHud(player, { requireAuth: true });
+      } catch (_) {}
 
       const avatarImg = document.getElementById('hero-avatar-img');
-      avatarImg.src = resolveAvatarUrl(player);
+      const targetAvatar = resolvePlayerAvatarUrl(player);
       avatarImg.onerror = () => {
-        avatarImg.src = '../Avatars/bee.png';
+        if (!avatarImg.src.endsWith('/Avatars/bee.png') && !avatarImg.src.endsWith('../Avatars/bee.png')) {
+          avatarImg.src = '../Avatars/bee.png';
+        }
       };
+      avatarImg.src = targetAvatar;
 
-      const lvlState = getLevelState(Number(player.xp ?? player.exp ?? 0), lang);
-      const displayName = player.nickname || player.username || player.name || 'Пасечник';
+      const lvlInfo = readLevelInfo(player, lang);
+      const displayName =
+        player.nickname ||
+        player.username ||
+        player.name ||
+        (player.player_num ? `Пасечник #${player.player_num}` : 'Пасечник');
 
       document.getElementById('hero-name').textContent = displayName;
-      document.getElementById('hero-rank').textContent = d.levelLine(lvlState.level, lvlState.title);
-      document.getElementById('hero-xp').textContent = d.xpLine(
-        lvlState.currentXp ?? Number(player.xp ?? player.exp ?? 0),
-        lvlState.nextLevelXp ?? null
-      );
+      document.getElementById('hero-rank').textContent = d.levelLine(lvlInfo.level, lvlInfo.title);
+      document.getElementById('hero-xp').textContent = d.xpLine(lvlInfo.curXp, lvlInfo.nextXp);
 
-      const hpCur = Number(player.hp ?? 50);
-      const hpMax = Number(player.max_hp ?? player.hp_max ?? 50);
-      const str = Number(player.attack ?? player.strength ?? player.power ?? 10);
-      const def = Number(player.defense ?? player.defence ?? player.armor ?? 5);
-      const agi = Number(player.agility ?? player.dexterity ?? player.speed ?? 5);
-      const luck = Number(player.luck ?? 0);
+      const hpCur = numVal(player, ['hp', 'health', 'current_hp'], 50);
+      const hpMax = numVal(player, ['max_hp', 'hp_max', 'max_health'], Math.max(50, hpCur));
+      const str = numVal(player, ['attack', 'strength', 'power', 'atk', 'str'], 10);
+      const def = numVal(player, ['defense', 'defence', 'armor', 'def'], 5);
+      const agi = numVal(player, ['agility', 'dexterity', 'speed', 'agi'], 5);
+      const luck = numVal(player, ['luck', 'crit', 'fortune'], 0);
 
       document.getElementById('combat-stats').innerHTML = `
         <div class="stat-row">
@@ -293,18 +412,22 @@
         </div>
       `;
 
+      const honey = numVal(player, ['honey', 'med'], 0);
+      const pollen = numVal(player, ['pollen', 'pylca'], 0);
+      const perga = numVal(player, ['perga', 'bee_bread'], 0);
+
       document.getElementById('bag-stats').innerHTML = `
         <div class="stat-row">
           <span class="stat-name">🍯 ${d.honey}</span>
-          <span class="stat-val">${Number(player.honey ?? 0)}</span>
+          <span class="stat-val">${honey}</span>
         </div>
         <div class="stat-row">
           <span class="stat-name">🌼 ${d.pollen}</span>
-          <span class="stat-val">${Number(player.pollen ?? 0)}</span>
+          <span class="stat-val">${pollen}</span>
         </div>
         <div class="stat-row">
           <span class="stat-name">🥖 ${d.perga}</span>
-          <span class="stat-val">${Number(player.perga ?? 0)}</span>
+          <span class="stat-val">${perga}</span>
         </div>
       `;
     }
