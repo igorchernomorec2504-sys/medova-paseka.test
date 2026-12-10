@@ -69,7 +69,7 @@ export function formatClock(date = new Date()) {
 }
 
 function isExcludedFromBottomNav(excludeList = []) {
-  const path = window.location.pathname.toLowerCase();
+  const path = (window.location.pathname || '').toLowerCase();
   const defaults = ['chat.html', 'forum.html'];
   const extra = excludeList.map((item) =>
     item.endsWith('.html') ? item.toLowerCase() : `${item.toLowerCase()}.html`
@@ -165,13 +165,17 @@ function ensureHudStyles() {
       margin-left: 2px;
     }
     .bp-bottom-nav {
+      display: block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
       max-width: 480px;
+      width: 100%;
       margin: 0 auto;
       background: #141c27;
       border-left: 1px solid #263545;
       border-right: 1px solid #263545;
       border-bottom: 1px solid #263545;
-      border-top: 2px solid #3c5472;
+      border-top: 2px solid #f6c445;
       font-family: Arial, Helvetica, sans-serif;
       box-sizing: border-box;
     }
@@ -183,20 +187,20 @@ function ensureHudStyles() {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      padding: 9px 8px;
+      gap: 6px;
+      padding: 10px 8px;
       color: #ffd55a;
       text-decoration: none;
       font-size: 12px;
       font-weight: 700;
-      background: linear-gradient(180deg, #1e2d40 0%, #141e2b 100%);
+      background: linear-gradient(180deg, #1f3044 0%, #141e2b 100%);
       border-right: 1px solid #26364a;
     }
     .bp-bottom-nav-link:last-child {
       border-right: none;
     }
     .bp-bottom-nav-link:hover {
-      background: linear-gradient(180deg, #283c54 0%, #1a283a 100%);
+      background: linear-gradient(180deg, #2a405a 0%, #1a283a 100%);
       color: #ffffff;
     }
   `;
@@ -242,12 +246,6 @@ export function mountBottomNav(options = {}) {
     navEl = document.createElement('nav');
     navEl.id = 'bp-bottom-nav';
     navEl.className = 'bp-bottom-nav';
-    const shell = document.querySelector('.page-shell');
-    if (shell) {
-      shell.after(navEl);
-    } else {
-      document.body.append(navEl);
-    }
   }
 
   navEl.innerHTML = `
@@ -260,6 +258,13 @@ export function mountBottomNav(options = {}) {
         .join('')}
     </div>
   `;
+
+  const shell = document.querySelector('.page-shell');
+  if (shell) {
+    shell.insertAdjacentElement('afterend', navEl);
+  } else if (!navEl.parentElement) {
+    document.body.appendChild(navEl);
+  }
 }
 
 export async function mountHud(player, options = {}) {
