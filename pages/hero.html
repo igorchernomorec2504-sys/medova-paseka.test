@@ -1,1 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Герой / Пасечник</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: calc(100vh - 86px);
+      background: #131c26;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      display: flex;
+      flex-direction: column;
+    }
+    .sec-head {
+      padding: 7px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6c445;
+      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
+      border-top: 1px solid #2d4157;
+      border-bottom: 1px solid #2d4157;
+    }
+    .hero-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: #182330;
+    }
+    .hero-avatar {
+      width: 68px;
+      height: 78px;
+      border-radius: 8px;
+      border: 2px solid #38506b;
+      background: #101720;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .hero-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .hero-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hero-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hero-rank {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffd55a;
+    }
+    .hero-sub {
+      font-size: 11px;
+      color: #9fb0c7;
+    }
+    .stat-list {
+      display: flex;
+      flex-direction: column;
+      background: #16202c;
+    }
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid #223042;
+      font-size: 13px;
+    }
+    .stat-row:last-child {
+      border-bottom: none;
+    }
+    .stat-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #d6e2f0;
+    }
+    .stat-val {
+      font-weight: 700;
+      color: #ffd55a;
+    }
+    .stat-val.hp {
+      color: #ff7b89;
+    }
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      margin-top: auto;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      color: #eef3fa;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
+      border-top: 1px solid #2c4159;
+      border-bottom: 1px solid #0e151d;
+    }
+    .menu-item:hover {
+      background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
+      color: #ffd55a;
+    }
+    .menu-arrow {
+      color: #55a6ff;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="sec-head" id="sec-title">👑 Герой / Пасечник</div>
 
+    <section class="hero-card">
+      <div class="hero-avatar">
+        <img id="hero-avatar-img" src="../Avatars/bee.png" alt="Avatar" />
+      </div>
+      <div class="hero-meta">
+        <div class="hero-name" id="hero-name">Пасечник</div>
+        <div class="hero-rank" id="hero-rank">★ Уровень 1</div>
+        <div class="hero-sub" id="hero-xp">Опыт: 0 XP</div>
+      </div>
+    </section>
+
+    <div class="sec-head" id="sec-stats">⚔️ Боевые характеристики</div>
+    <section class="stat-list" id="combat-stats"></section>
+
+    <div class="sec-head" id="sec-bag">🍯 Припасы пасечника</div>
+    <section class="stat-list" id="bag-stats"></section>
+
+    <nav class="menu-stack">
+      <a class="menu-item" href="./battles.html">
+        <span id="m-battles">⚔️ Схватки и бои</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="../account.html">
+        <span id="m-acc">👤 Аккаунт и уровни</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="../game.html">
+        <span id="m-home">↩️ На главную</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+    </nav>
+  </div>
+
+  <script type="module">
+    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
+    import { getLevelState } from '../assets/levels.js';
+
+    const I18N = {
+      ru: {
+        secTitle: '👑 Герой / Пасечник',
+        secStats: '⚔️ Боевые характеристики',
+        secBag: '🍯 Припасы пасечника',
+        levelLine: (lvl, title) => `★ Уровень ${lvl} • ${title}`,
+        xpLine: (cur, next) => (next ? `Опыт: ${cur} / ${next} XP` : `Опыт: ${cur} XP (макс.)`),
+        hp: 'Живучесть (здоровье)',
+        str: 'Сила (атака)',
+        def: 'Защита',
+        agi: 'Ловкость',
+        luck: 'Везение',
+        honey: 'Мёд',
+        pollen: 'Цветочная пыльца',
+        perga: 'Перга',
+        mBattles: '⚔️ Схватки и бои',
+        mAcc: '👤 Аккаунт и уровни',
+        mHome: '↩️ На главную'
+      },
+      ua: {
+        secTitle: '👑 Герой / Пасічник',
+        secStats: '⚔️ Бойові характеристики',
+        secBag: '🍯 Припаси пасічника',
+        levelLine: (lvl, title) => `★ Рівень ${lvl} • ${title}`,
+        xpLine: (cur, next) => (next ? `Досвід: ${cur} / ${next} XP` : `Досвід: ${cur} XP (макс.)`),
+        hp: 'Живучість (здоров’я)',
+        str: 'Сила (атака)',
+        def: 'Захист',
+        agi: 'Спритність',
+        luck: 'Вдача',
+        honey: 'Мед',
+        pollen: 'Квітковий пилок',
+        perga: 'Перга',
+        mBattles: '⚔️ Сутички та бої',
+        mAcc: '👤 Акаунт і рівні',
+        mHome: '↩️ На головну'
+      }
+    };
+
+    const player = await initGamePage({ requireAuth: true });
+    if (!player) throw new Error('Unauthorized');
+
+    function resolveAvatarUrl(p) {
+      const localKey = `bw_avatar_url_${p.id || p.player_num || 'guest'}`;
+      const raw = p.avatar_url || localStorage.getItem(localKey) || '../Avatars/bee.png';
+      if (raw.startsWith('./Avatars/')) return raw.replace('./Avatars/', '../Avatars/');
+      if (raw.startsWith('Avatars/')) return `../${raw}`;
+      return raw;
+    }
+
+    async function renderHero() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      document.documentElement.lang = lang;
+      document.getElementById('sec-title').textContent = d.secTitle;
+      document.getElementById('sec-stats').textContent = d.secStats;
+      document.getElementById('sec-bag').textContent = d.secBag;
+      document.getElementById('m-battles').textContent = d.mBattles;
+      document.getElementById('m-acc').textContent = d.mAcc;
+      document.getElementById('m-home').textContent = d.mHome;
+
+      await mountHud(player, { requireAuth: true });
+
+      const avatarImg = document.getElementById('hero-avatar-img');
+      avatarImg.src = resolveAvatarUrl(player);
+      avatarImg.onerror = () => {
+        avatarImg.src = '../Avatars/bee.png';
+      };
+
+      const lvlState = getLevelState(Number(player.xp ?? player.exp ?? 0), lang);
+      const displayName = player.nickname || player.username || player.name || 'Пасечник';
+
+      document.getElementById('hero-name').textContent = displayName;
+      document.getElementById('hero-rank').textContent = d.levelLine(lvlState.level, lvlState.title);
+      document.getElementById('hero-xp').textContent = d.xpLine(
+        lvlState.currentXp ?? Number(player.xp ?? player.exp ?? 0),
+        lvlState.nextLevelXp ?? null
+      );
+
+      const hpCur = Number(player.hp ?? 50);
+      const hpMax = Number(player.max_hp ?? player.hp_max ?? 50);
+      const str = Number(player.attack ?? player.strength ?? player.power ?? 10);
+      const def = Number(player.defense ?? player.defence ?? player.armor ?? 5);
+      const agi = Number(player.agility ?? player.dexterity ?? player.speed ?? 5);
+      const luck = Number(player.luck ?? 0);
+
+      document.getElementById('combat-stats').innerHTML = `
+        <div class="stat-row">
+          <span class="stat-name">❤️ ${d.hp}</span>
+          <span class="stat-val hp">${hpCur} / ${hpMax}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">⚔️ ${d.str}</span>
+          <span class="stat-val">${str}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">🛡️ ${d.def}</span>
+          <span class="stat-val">${def}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">💨 ${d.agi}</span>
+          <span class="stat-val">${agi}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">🍀 ${d.luck}</span>
+          <span class="stat-val">${luck}</span>
+        </div>
+      `;
+
+      document.getElementById('bag-stats').innerHTML = `
+        <div class="stat-row">
+          <span class="stat-name">🍯 ${d.honey}</span>
+          <span class="stat-val">${Number(player.honey ?? 0)}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">🌼 ${d.pollen}</span>
+          <span class="stat-val">${Number(player.pollen ?? 0)}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">🥖 ${d.perga}</span>
+          <span class="stat-val">${Number(player.perga ?? 0)}</span>
+        </div>
+      `;
+    }
+
+    await renderHero();
+  </script>
+</body>
+</html>
