@@ -249,7 +249,8 @@
         needFileAndRules: 'Выберите файл и отметьте согласие с правилами.',
         tooBigRaw: 'Исходный файл слишком большой (максимум 8 МБ).',
         savedPreset: 'Аватар сохранён!',
-        savedCustom: 'Своё фото сжато и сохранено!'
+        savedCustom: (id) => `Фото для ID ${id} сжато и сохранено!`,
+        metaInfo: (id, w, h, kb) => `ID: ${id} • Размер: ${w}×${h} px • Вес: ~${kb} КБ`
       },
       ua: {
         pageTitle: 'Аватар',
@@ -262,7 +263,8 @@
         needFileAndRules: 'Оберіть файл і підтвердьте правила.',
         tooBigRaw: 'Вихідний файл занадто великий (максимум 8 МБ).',
         savedPreset: 'Аватар збережено!',
-        savedCustom: 'Фото стиснуто та збережено!'
+        savedCustom: (id) => `Фото для ID ${id} стиснуто та збережено!`,
+        metaInfo: (id, w, h, kb) => `ID: ${id} • Розмір: ${w}×${h} px • Вага: ~${kb} КБ`
       }
     };
 
@@ -289,6 +291,7 @@
     const saveCustomBtn = document.getElementById('btn-save-custom');
     const statusMsgEl = document.getElementById('status-msg');
 
+    const safePlayerId = String(player.id || 'guest').replace(/[^a-zA-Z0-9_-]/g, '_');
     const localCacheKey = `bw_avatar_url_${player.id || 'guest'}`;
     let currentUrl = localStorage.getItem(localCacheKey) || player.avatar_url || '../Avatars/bee.png';
     previewEl.src = currentUrl;
@@ -298,9 +301,22 @@
       statusMsgEl.className = `status-msg ${isError ? 'err' : 'ok'}`;
     }
 
-    async function persistAvatarRecord({ type, url, width = 300, height = 300, fileSizeKb = 0, status = 'approved' }) {
-      localStorage.setItem(localCacheKey, url);
-      previewEl.src = url;
+    function withCacheBust(url) {
+      const sep = url.includes('?') ? '&' : '?';
+      return `${url}${sep}v=${Date.now()}`;
+    }
+
+    async function persistAvatarRecord({
+      type,
+      url,
+      displayUrl = url,
+      width = 300,
+      height = 300,
+      fileSizeKb = 0,
+      status = 'approved'
+    }) {
+      localStorage.setItem(localCacheKey, displayUrl);
+      previewEl.src = displayUrl;
 
       if (!player?.id) {
         setStatus('Ошибка: не найден ID игрока', true);
@@ -362,6 +378,7 @@
           const ok = await persistAvatarRecord({
             type: 'preset',
             url: chosenUrl,
+            displayUrl: chosenUrl,
             width: 300,
             height: 300,
             fileSizeKb: 0,
@@ -437,7 +454,7 @@
         const { blob, width, height } = await compressImageToBlob(file, wStr, hStr);
         const sizeKb = Math.max(1, Math.round(blob.size / 1024));
 
-        const path = `${player.id || 'guest'}/${Date.now()}.jpg`;
+        const path = `player_${safePlayerId}/avatar.jpg`;
         const { error: upErr } = await supabase.storage
           .from('avatars')
           .upload(path, blob, {
@@ -451,12 +468,14 @@
         const publicUrl = pubData?.publicUrl;
         if (!publicUrl) throw new Error('Storage: не получен публичный URL');
 
-        currentUrl = publicUrl;
-        metaEl.textContent = `Размер: ${width}×${height} px • Вес: ~${sizeKb} КБ`;
+        const displayUrl = withCacheBust(publicUrl);
+        currentUrl = displayUrl;
+        metaEl.textContent = d.metaInfo(player.id || safePlayerId, width, height, sizeKb);
 
         const ok = await persistAvatarRecord({
           type: 'custom',
           url: publicUrl,
+          displayUrl,
           width,
           height,
           fileSizeKb: sizeKb,
@@ -464,7 +483,7 @@
         });
 
         if (ok) {
-          setStatus(d.savedCustom, false);
+          setStatus(d.savedCustom(player.id || safePlayerId), false);
           renderPresets();
         }
       } catch (e) {
