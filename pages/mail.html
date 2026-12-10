@@ -1,1 +1,1358 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Почта</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: calc(100vh - 124px);
+      background: #131c26;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      display: flex;
+      flex-direction: column;
+    }
+    .sec-head {
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #4dd0e1;
+      background: linear-gradient(90deg, rgba(22,42,58,0.3) 0%, rgba(38,76,102,0.7) 50%, rgba(22,42,58,0.3) 100%);
+      border-top: 1px solid #2d465c;
+      border-bottom: 1px solid #2d465c;
+    }
+    .sub-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: #182330;
+      border-bottom: 1px solid #26374b;
+      gap: 8px;
+    }
+    .sub-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6c445;
+    }
+    .btn-back-menu {
+      background: #223347;
+      border: 1px solid #38516e;
+      color: #eef3fa;
+      border-radius: 5px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-back-menu:hover {
+      background: #2c425c;
+      color: #ffd55a;
+    }
+    .msg-box {
+      margin: 8px 10px 0;
+      padding: 7px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: none;
+    }
+    .msg-box.ok {
+      display: block;
+      background: #1b3322;
+      border: 1px solid #356341;
+      color: #8cf09a;
+    }
+    .msg-box.err {
+      display: block;
+      background: #361d20;
+      border: 1px solid #6b343b;
+      color: #ff9ca6;
+    }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      background: #19212e;
+    }
+    .nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 10px 12px;
+      color: #eef3fa;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #243347 0%, #1c2737 100%);
+      border: none;
+      border-bottom: 1px solid #121720;
+      border-top: 1px solid #2d3e56;
+      cursor: pointer;
+    }
+    .nav-row:hover {
+      background: linear-gradient(180deg, #2c3e57 0%, #223044 100%);
+      color: #ffd55a;
+    }
+    .nav-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .badge-cnt {
+      background: #e5484d;
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-cnt.muted {
+      background: #2c4159;
+      color: #c7d5e6;
+    }
+    .nav-arrow {
+      color: #55a6ff;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+    .section-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tabs-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .tab-btn {
+      padding: 7px 8px;
+      border-radius: 6px;
+      border: 1px solid #2d4157;
+      background: #182330;
+      color: #b7c6d8;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      border-color: #f6c445;
+      background: #263649;
+      color: #ffd55a;
+    }
+    .card {
+      background: #182330;
+      border: 1px solid #2a3c52;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .card.unread {
+      border-color: #f6c445;
+      background: #1e2836;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .card-meta {
+      font-size: 11px;
+      color: #9fb0c7;
+      margin-bottom: 6px;
+    }
+    .card-body {
+      font-size: 12px;
+      color: #dce6f2;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .gift-box {
+      margin-top: 8px;
+      padding: 7px 8px;
+      border-radius: 6px;
+      background: #14221b;
+      border: 1px solid #2f5c41;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .gift-items {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffd55a;
+    }
+    .actions-row {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .btn-sm {
+      padding: 5px 8px;
+      border-radius: 5px;
+      border: 1px solid #3a526e;
+      background: #213144;
+      color: #eef3fa;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-sm:hover:not(:disabled) {
+      background: #2c4159;
+      color: #ffd55a;
+    }
+    .btn-sm.gold {
+      border-color: #f6c445;
+      background: linear-gradient(180deg, #b56516 0%, #733908 100%);
+      color: #fff3c4;
+    }
+    .btn-sm.green {
+      border-color: #3f7a50;
+      background: #1f442a;
+      color: #9bf5aa;
+    }
+    .btn-sm.red {
+      border-color: #7a3b42;
+      background: #3d1d21;
+      color: #ff9ca6;
+    }
+    .btn-sm:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .form-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #b7c6d8;
+    }
+    .form-input,
+    .form-textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid #344a63;
+      background: #111923;
+      color: #eef1f6;
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .form-textarea {
+      min-height: 74px;
+      resize: vertical;
+    }
+    .btn-submit {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #f6c445;
+      background: linear-gradient(180deg, #b56516 0%, #733908 100%);
+      color: #fff3c4;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-submit:hover {
+      filter: brightness(1.12);
+    }
+    .empty-note {
+      text-align: center;
+      padding: 18px 10px;
+      color: #8fa3bd;
+      font-size: 12px;
+      background: #182330;
+      border: 1px dashed #2c4159;
+      border-radius: 8px;
+    }
+    .rel-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #182330;
+      border: 1px solid #2a3c52;
+      border-radius: 7px;
+    }
+    .rel-name {
+      font-weight: 700;
+      color: #ffffff;
+      font-size: 13px;
+    }
+    .rel-sub {
+      font-size: 11px;
+      color: #9fb0c7;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="sec-head" id="sec-head">ПОЧТА</div>
+    <div class="sub-bar" id="sub-bar" style="display: none;">
+      <span class="sub-title" id="sub-title"></span>
+      <button type="button" class="btn-back-menu" id="btn-back-menu">← К разделам</button>
+    </div>
+    <div class="msg-box" id="msg-box"></div>
+    <main id="mail-root"></main>
+  </div>
+
+  <script type="module">
+    import { supabase } from '../assets/supabase.js';
+    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
+
+    const I18N = {
+      ru: {
+        head: 'ПОЧТА',
+        back: '← К разделам',
+        sections: {
+          news: 'Новости',
+          personal: 'Личные сообщения',
+          friends: 'Друзья',
+          starred: 'Отмеченные',
+          ignored: 'Игнорируемые',
+          requests: 'Заявки',
+          support: 'Поддержка'
+        },
+        inbox: 'Входящие',
+        outbox: 'Отправленные',
+        writeTitle: 'Написать сообщение',
+        toPlaceholder: 'Ник игрока или UUID',
+        subjPlaceholder: 'Тема сообщения',
+        bodyPlaceholder: 'Текст сообщения...',
+        sendBtn: 'Отправить письмо',
+        fromAdmin: 'Администрация',
+        fromMe: 'Вы',
+        toLabel: 'Кому:',
+        fromLabel: 'От:',
+        newBadge: 'НОВОЕ',
+        markRead: 'Прочитано',
+        reply: 'Ответить',
+        addFriend: '+ В друзья',
+        addStar: '⭐ Отметить',
+        addIgnore: '🚫 В игнор',
+        deleteMsg: 'Удалить',
+        claimGift: 'Забрать подарок',
+        giftClaimed: 'Подарок получен',
+        emptyNews: 'Новостей и акций пока нет.',
+        emptyMsgs: 'Сообщений в этом разделе пока нет.',
+        emptyList: 'Список пока пуст.',
+        playerNickLabel: 'Ник игрока или ID',
+        addBtn: 'Добавить',
+        writeTo: 'Написать',
+        removeBtn: 'Удалить',
+        acceptBtn: 'Принять',
+        declineBtn: 'Отклонить',
+        cancelReqBtn: 'Отменить заявку',
+        incomingReq: 'Входящие заявки в друзья',
+        outgoingReq: 'Исходящие заявки',
+        supportTitle: 'Обращение в поддержку',
+        supportSubj: 'Тема обращения',
+        supportBody: 'Опишите ваш вопрос или проблему...',
+        supportSend: 'Отправить в поддержку',
+        supportHistory: 'Ваши обращения и ответы',
+        errNoTarget: 'Укажите ник или ID получателя.',
+        errNotFound: 'Игрок с таким ником или ID не найден.',
+        errSelf: 'Нельзя выполнить это действие для самого себя.',
+        errIgnored: 'Этот игрок добавил вас в игнорируемые.',
+        errEmptyBody: 'Введите текст сообщения.',
+        okSent: 'Сообщение отправлено!',
+        okGift: 'Подарок зачислен на ваш склад!',
+        okRelAdded: 'Список обновлён.',
+        okReqSent: 'Заявка в друзья отправлена!',
+        okFriendAdded: 'Игрок добавлен в друзья!'
+      },
+      ua: {
+        head: 'ПОШТА',
+        back: '← До розділів',
+        sections: {
+          news: 'Новини',
+          personal: 'Особисті повідомлення',
+          friends: 'Друзі',
+          starred: 'Відмічені',
+          ignored: 'Ігноровані',
+          requests: 'Заявки',
+          support: 'Підтримка'
+        },
+        inbox: 'Вхідні',
+        outbox: 'Надіслані',
+        writeTitle: 'Написати повідомлення',
+        toPlaceholder: 'Нік гравця або UUID',
+        subjPlaceholder: 'Тема повідомлення',
+        bodyPlaceholder: 'Текст повідомлення...',
+        sendBtn: 'Надіслати листа',
+        fromAdmin: 'Адміністрація',
+        fromMe: 'Ви',
+        toLabel: 'Кому:',
+        fromLabel: 'Від:',
+        newBadge: 'НОВЕ',
+        markRead: 'Прочитано',
+        reply: 'Відповісти',
+        addFriend: '+ У друзі',
+        addStar: '⭐ Відмітити',
+        addIgnore: '🚫 В ігнор',
+        deleteMsg: 'Видалити',
+        claimGift: 'Забрати подарунок',
+        giftClaimed: 'Подарунок отримано',
+        emptyNews: 'Новин та акцій поки немає.',
+        emptyMsgs: 'Повідомлень у цьому розділі поки немає.',
+        emptyList: 'Список поки порожній.',
+        playerNickLabel: 'Нік гравця або ID',
+        addBtn: 'Додати',
+        writeTo: 'Написати',
+        removeBtn: 'Видалити',
+        acceptBtn: 'Прийняти',
+        declineBtn: 'Відхилити',
+        cancelReqBtn: 'Скасувати заявку',
+        incomingReq: 'Вхідні заявки в друзі',
+        outgoingReq: 'Вихідні заявки',
+        supportTitle: 'Звернення до підтримки',
+        supportSubj: 'Тема звернення',
+        supportBody: 'Опишіть ваше питання або проблему...',
+        supportSend: 'Надіслати в підтримку',
+        supportHistory: 'Ваші звернення та відповіді',
+        errNoTarget: 'Вкажіть нік або ID отримувача.',
+        errNotFound: 'Гравця з таким ніком або ID не знайдено.',
+        errSelf: 'Не можна виконати цю дію для самого себе.',
+        errIgnored: 'Цей гравець додав вас до ігнорованих.',
+        errEmptyBody: 'Введіть текст повідомлення.',
+        okSent: 'Повідомлення надіслано!',
+        okGift: 'Подарунок зараховано на ваш склад!',
+        okRelAdded: 'Список оновлено.',
+        okReqSent: 'Заявку в друзі надіслано!',
+        okFriendAdded: 'Гравця додано в друзі!'
+      }
+    };
+
+    let player = await initGamePage({ requireAuth: true });
+    if (!player) throw new Error('Unauthorized');
+
+    const rootEl = document.getElementById('mail-root');
+    const subBarEl = document.getElementById('sub-bar');
+    const subTitleEl = document.getElementById('sub-title');
+    const msgEl = document.getElementById('msg-box');
+
+    let currentView = 'menu'; // menu | news | personal | friends | starred | ignored | requests | support
+    let personalTab = 'inbox'; // inbox | outbox
+    let draftRecipient = '';
+    let draftSubject = '';
+
+    const NEWS_READ_KEY = `bw_news_read_${player.id}`;
+
+    function getLocalReadNews() {
+      try {
+        const raw = localStorage.getItem(NEWS_READ_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (_) {
+        return new Set();
+      }
+    }
+
+    function markLocalNewsRead(id) {
+      const set = getLocalReadNews();
+      set.add(Number(id));
+      localStorage.setItem(NEWS_READ_KEY, JSON.stringify(Array.from(set)));
+    }
+
+    function showMsg(text, isError = false) {
+      msgEl.textContent = text;
+      msgEl.className = `msg-box ${isError ? 'err' : 'ok'}`;
+    }
+
+    function clearMsg() {
+      msgEl.className = 'msg-box';
+      msgEl.textContent = '';
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return '';
+      const dt = new Date(iso);
+      return dt.toLocaleString([], {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function formatGiftText(m, lang) {
+      const parts = [];
+      if (Number(m.gift_honey) > 0) parts.push(`+${m.gift_honey} 🍯 ${lang === 'ua' ? 'меду' : 'мёда'}`);
+      if (Number(m.gift_pollen) > 0) parts.push(`+${m.gift_pollen} 🌼 ${lang === 'ua' ? 'пилку' : 'пыльцы'}`);
+      if (Number(m.gift_perga) > 0) parts.push(`+${m.gift_perga} 🥖 ${lang === 'ua' ? 'перги' : 'перги'}`);
+      return parts.join(' · ');
+    }
+
+    async function findPlayerByNickOrId(query) {
+      const clean = String(query || '').trim();
+      if (!clean) return null;
+
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean);
+      if (isUuid) {
+        const { data } = await supabase
+          .from('players')
+          .select('id, nickname, level, exp')
+          .eq('id', clean)
+          .maybeSingle();
+        if (data) return data;
+      }
+
+      const { data } = await supabase
+        .from('players')
+        .select('id, nickname, level, exp')
+        .ilike('nickname', clean)
+        .limit(1)
+        .maybeSingle();
+
+      return data || null;
+    }
+
+    async function fetchPlayersMap(ids) {
+      const unique = Array.from(new Set(ids.filter(Boolean)));
+      if (!unique.length) return {};
+      const { data } = await supabase
+        .from('players')
+        .select('id, nickname, level, exp')
+        .in('id', unique);
+      const map = {};
+      (data || []).forEach((p) => {
+        map[p.id] = p;
+      });
+      return map;
+    }
+
+    async function fetchMenuCounts() {
+      const localRead = getLocalReadNews();
+
+      const [{ data: newsRows }, { count: unreadPersonal }, { count: incomingReqCount }, { count: friendsCount }] =
+        await Promise.all([
+          supabase
+            .from('messages')
+            .select('id, to_player_id, is_read')
+            .eq('category', 'news')
+            .or(`to_player_id.is.null,to_player_id.eq.${player.id}`),
+          supabase
+            .from('messages')
+            .select('*', { count: 'exact', head: true })
+            .eq('category', 'personal')
+            .eq('to_player_id', player.id)
+            .eq('is_read', false),
+          supabase
+            .from('player_relations')
+            .select('*', { count: 'exact', head: true })
+            .eq('target_player_id', player.id)
+            .eq('relation_type', 'friend_request'),
+          supabase
+            .from('player_relations')
+            .select('*', { count: 'exact', head: true })
+            .eq('player_id', player.id)
+            .eq('relation_type', 'friend')
+        ]);
+
+      const unreadNews = (newsRows || []).filter((n) => {
+        if (n.to_player_id) return !n.is_read;
+        return !localRead.has(Number(n.id));
+      }).length;
+
+      return {
+        news: unreadNews,
+        personal: unreadPersonal || 0,
+        requests: incomingReqCount || 0,
+        friends: friendsCount || 0
+      };
+    }
+
+    async function renderMenu() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const counts = await fetchMenuCounts();
+
+      subBarEl.style.display = 'none';
+
+      const items = [
+        { key: 'news', icon: '📰', badge: counts.news, muted: false },
+        { key: 'personal', icon: '✉️', badge: counts.personal, muted: false },
+        { key: 'friends', icon: '🤝', badge: counts.friends, muted: true },
+        { key: 'starred', icon: '⭐', badge: 0, muted: true },
+        { key: 'ignored', icon: '🚫', badge: 0, muted: true },
+        { key: 'requests', icon: '📨', badge: counts.requests, muted: false },
+        { key: 'support', icon: '🛠️', badge: 0, muted: true }
+      ];
+
+      rootEl.innerHTML = `
+        <nav class="nav-list">
+          ${items
+            .map(
+              (item) => `
+                <button type="button" class="nav-row" data-open="${item.key}">
+                  <span class="nav-left">
+                    <span>${item.icon}</span>
+                    <span>${d.sections[item.key]}</span>
+                  </span>
+                  <span class="nav-right">
+                    ${
+                      item.badge > 0
+                        ? `<span class="badge-cnt ${item.muted ? 'muted' : ''}">${item.badge}</span>`
+                        : ''
+                    }
+                    <span class="nav-arrow">&gt;&gt;</span>
+                  </span>
+                </button>
+              `
+            )
+            .join('')}
+        </nav>
+      `;
+
+      rootEl.querySelectorAll('[data-open]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          clearMsg();
+          currentView = btn.dataset.open;
+          render();
+        });
+      });
+    }
+
+    async function claimGiftFromMessage(msgId) {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      const { data: msg, error: fetchErr } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('id', msgId)
+        .single();
+
+      if (fetchErr || !msg || msg.is_claimed) return;
+
+      const addHoney = Number(msg.gift_honey ?? 0);
+      const addPollen = Number(msg.gift_pollen ?? 0);
+      const addPerga = Number(msg.gift_perga ?? 0);
+
+      const { data: updatedPlayer, error: pErr } = await supabase
+        .from('players')
+        .update({
+          honey: Number(player.honey ?? 0) + addHoney,
+          pollen: Number(player.pollen ?? 0) + addPollen,
+          perga: Number(player.perga ?? 0) + addPerga
+        })
+        .eq('id', player.id)
+        .select('*')
+        .single();
+
+      if (pErr) {
+        showMsg(pErr.message, true);
+        return;
+      }
+
+      await supabase
+        .from('messages')
+        .update({ is_claimed: true, is_read: true })
+        .eq('id', msgId);
+
+      player = updatedPlayer;
+      await mountHud(player, { requireAuth: true });
+      showMsg(d.okGift, false);
+      await render();
+    }
+
+    async function renderNews() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const localRead = getLocalReadNews();
+
+      const { data: rows, error } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('category', 'news')
+        .or(`to_player_id.is.null,to_player_id.eq.${player.id}`)
+        .order('created_at', { ascending: false })
+        .limit(40);
+
+      if (error) {
+        showMsg(error.message, true);
+        rootEl.innerHTML = '';
+        return;
+      }
+
+      if (!rows || !rows.length) {
+        rootEl.innerHTML = `<div class="section-body"><div class="empty-note">${d.emptyNews}</div></div>`;
+        return;
+      }
+
+      rootEl.innerHTML = `
+        <div class="section-body">
+          ${rows
+            .map((m) => {
+              const isPersonalNews = Boolean(m.to_player_id);
+              const isRead = isPersonalNews ? Boolean(m.is_read) : localRead.has(Number(m.id));
+              const giftText = formatGiftText(m, lang);
+              const hasGift = Boolean(giftText) && isPersonalNews;
+
+              return `
+                <article class="card ${isRead ? '' : 'unread'}">
+                  <div class="card-head">
+                    <div class="card-title">${esc(m.title || d.sections.news)}</div>
+                    ${!isRead ? `<span class="badge-cnt">${d.newBadge}</span>` : ''}
+                  </div>
+                  <div class="card-meta">${esc(m.from_nickname || d.fromAdmin)} · ${fmtDate(m.created_at)}</div>
+                  <div class="card-body">${esc(m.body)}</div>
+                  ${
+                    hasGift
+                      ? `
+                        <div class="gift-box">
+                          <span class="gift-items">🎁 ${giftText}</span>
+                          <button type="button" class="btn-sm gold" data-claim="${m.id}" ${m.is_claimed ? 'disabled' : ''}>
+                            ${m.is_claimed ? `✔ ${d.giftClaimed}` : d.claimGift}
+                          </button>
+                        </div>
+                      `
+                      : ''
+                  }
+                  ${
+                    !isRead
+                      ? `
+                        <div class="actions-row">
+                          <button type="button" class="btn-sm" data-read-news="${m.id}" data-personal="${isPersonalNews ? '1' : '0'}">${d.markRead}</button>
+                        </div>
+                      `
+                      : ''
+                  }
+                </article>
+              `;
+            })
+            .join('')}
+        </div>
+      `;
+
+      rootEl.querySelectorAll('[data-claim]').forEach((btn) => {
+        btn.addEventListener('click', () => claimGiftFromMessage(Number(btn.dataset.claim)));
+      });
+
+      rootEl.querySelectorAll('[data-read-news]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.dataset.readNews);
+          if (btn.dataset.personal === '1') {
+            await supabase.from('messages').update({ is_read: true }).eq('id', id);
+          } else {
+            markLocalNewsRead(id);
+          }
+          await mountHud(player, { requireAuth: true });
+          await renderNews();
+        });
+      });
+    }
+
+    async function addRelation(targetId, type) {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      if (!targetId || targetId === player.id) {
+        showMsg(d.errSelf, true);
+        return;
+      }
+
+      if (type === 'friend_request') {
+        const { data: existingFriend } = await supabase
+          .from('player_relations')
+          .select('id')
+          .eq('player_id', player.id)
+          .eq('target_player_id', targetId)
+          .eq('relation_type', 'friend')
+          .maybeSingle();
+
+        if (existingFriend) {
+          showMsg(d.okFriendAdded, false);
+          return;
+        }
+      }
+
+      const { error } = await supabase.from('player_relations').upsert(
+        {
+          player_id: player.id,
+          target_player_id: targetId,
+          relation_type: type
+        },
+        { onConflict: 'player_id,target_player_id,relation_type' }
+      );
+
+      if (error) {
+        showMsg(error.message, true);
+        return;
+      }
+      showMsg(type === 'friend_request' ? d.okReqSent : d.okRelAdded, false);
+    }
+
+    async function renderPersonal() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      const query =
+        personalTab === 'inbox'
+          ? supabase
+              .from('messages')
+              .select('*')
+              .eq('category', 'personal')
+              .eq('to_player_id', player.id)
+              .order('created_at', { ascending: false })
+              .limit(40)
+          : supabase
+              .from('messages')
+              .select('*')
+              .eq('category', 'personal')
+              .eq('from_player_id', player.id)
+              .order('created_at', { ascending: false })
+              .limit(40);
+
+      const { data: rows, error } = await query;
+      if (error) {
+        showMsg(error.message, true);
+        return;
+      }
+
+      const userIds = (rows || []).flatMap((m) => [m.from_player_id, m.to_player_id]);
+      const playersMap = await fetchPlayersMap(userIds);
+
+      const unreadIds = (rows || []).filter((m) => personalTab === 'inbox' && !m.is_read).map((m) => m.id);
+      if (unreadIds.length) {
+        await supabase.from('messages').update({ is_read: true }).in('id', unreadIds);
+        await mountHud(player, { requireAuth: true });
+      }
+
+      rootEl.innerHTML = `
+        <div class="section-body">
+          <div class="tabs-row">
+            <button type="button" class="tab-btn ${personalTab === 'inbox' ? 'active' : ''}" data-ptab="inbox">${d.inbox}</button>
+            <button type="button" class="tab-btn ${personalTab === 'outbox' ? 'active' : ''}" data-ptab="outbox">${d.outbox}</button>
+          </div>
+
+          <form class="card" id="send-personal-form">
+            <div class="card-title" style="margin-bottom:8px;">✍️ ${d.writeTitle}</div>
+            <div class="form-group">
+              <input type="text" class="form-input" id="msg-to" placeholder="${d.toPlaceholder}" value="${esc(draftRecipient)}" />
+            </div>
+            <div class="form-group">
+              <input type="text" class="form-input" id="msg-subj" placeholder="${d.subjPlaceholder}" value="${esc(draftSubject)}" />
+            </div>
+            <div class="form-group">
+              <textarea class="form-textarea" id="msg-body" placeholder="${d.bodyPlaceholder}"></textarea>
+            </div>
+            <button type="submit" class="btn-submit">${d.sendBtn}</button>
+          </form>
+
+          ${
+            !rows || !rows.length
+              ? `<div class="empty-note">${d.emptyMsgs}</div>`
+              : rows
+                  .map((m) => {
+                    const senderObj = m.from_player_id ? playersMap[m.from_player_id] : null;
+                    const receiverObj = m.to_player_id ? playersMap[m.to_player_id] : null;
+                    const senderName =
+                      m.from_nickname || (senderObj ? senderObj.nickname : d.fromAdmin);
+                    const receiverName = receiverObj ? receiverObj.nickname : m.to_player_id || '—';
+                    const giftText = formatGiftText(m, lang);
+
+                    return `
+                      <article class="card">
+                        <div class="card-head">
+                          <div class="card-title">${esc(m.title || 'Без темы')}</div>
+                        </div>
+                        <div class="card-meta">
+                          ${
+                            personalTab === 'inbox'
+                              ? `${d.fromLabel} <strong>${esc(senderName)}</strong>`
+                              : `${d.toLabel} <strong>${esc(receiverName)}</strong>`
+                          } · ${fmtDate(m.created_at)}
+                        </div>
+                        <div class="card-body">${esc(m.body)}</div>
+                        ${
+                          giftText && personalTab === 'inbox'
+                            ? `
+                              <div class="gift-box">
+                                <span class="gift-items">🎁 ${giftText}</span>
+                                <button type="button" class="btn-sm gold" data-claim="${m.id}" ${m.is_claimed ? 'disabled' : ''}>
+                                  ${m.is_claimed ? `✔ ${d.giftClaimed}` : d.claimGift}
+                                </button>
+                              </div>
+                            `
+                            : ''
+                        }
+                        <div class="actions-row">
+                          ${
+                            personalTab === 'inbox' && m.from_player_id
+                              ? `
+                                <button type="button" class="btn-sm" data-reply-nick="${esc(senderName)}" data-reply-subj="${esc(m.title || '')}">${d.reply}</button>
+                                <button type="button" class="btn-sm green" data-rel-id="${m.from_player_id}" data-rel-type="friend_request">${d.addFriend}</button>
+                                <button type="button" class="btn-sm" data-rel-id="${m.from_player_id}" data-rel-type="starred">${d.addStar}</button>
+                                <button type="button" class="btn-sm red" data-rel-id="${m.from_player_id}" data-rel-type="ignored">${d.addIgnore}</button>
+                              `
+                              : ''
+                          }
+                          ${
+                            personalTab === 'inbox'
+                              ? `<button type="button" class="btn-sm red" data-del-msg="${m.id}">${d.deleteMsg}</button>`
+                              : ''
+                          }
+                        </div>
+                      </article>
+                    `;
+                  })
+                  .join('')
+          }
+        </div>
+      `;
+
+      draftRecipient = '';
+      draftSubject = '';
+
+      rootEl.querySelectorAll('[data-ptab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          clearMsg();
+          personalTab = btn.dataset.ptab;
+          renderPersonal();
+        });
+      });
+
+      document.getElementById('send-personal-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMsg();
+        const toRaw = document.getElementById('msg-to').value.trim();
+        const title = document.getElementById('msg-subj').value.trim();
+        const body = document.getElementById('msg-body').value.trim();
+
+        if (!toRaw) {
+          showMsg(d.errNoTarget, true);
+          return;
+        }
+        if (!body) {
+          showMsg(d.errEmptyBody, true);
+          return;
+        }
+
+        const target = await findPlayerByNickOrId(toRaw);
+        if (!target) {
+          showMsg(d.errNotFound, true);
+          return;
+        }
+        if (target.id === player.id) {
+          showMsg(d.errSelf, true);
+          return;
+        }
+
+        const { data: blocked } = await supabase
+          .from('player_relations')
+          .select('id')
+          .eq('player_id', target.id)
+          .eq('target_player_id', player.id)
+          .eq('relation_type', 'ignored')
+          .maybeSingle();
+
+        if (blocked) {
+          showMsg(d.errIgnored, true);
+          return;
+        }
+
+        const { error: insErr } = await supabase.from('messages').insert({
+          from_player_id: player.id,
+          from_nickname: player.nickname,
+          to_player_id: target.id,
+          category: 'personal',
+          title: title || (lang === 'ua' ? 'Особисте повідомлення' : 'Личное сообщение'),
+          body
+        });
+
+        if (insErr) {
+          showMsg(insErr.message, true);
+          return;
+        }
+
+        showMsg(d.okSent, false);
+        await renderPersonal();
+      });
+
+      rootEl.querySelectorAll('[data-claim]').forEach((btn) => {
+        btn.addEventListener('click', () => claimGiftFromMessage(Number(btn.dataset.claim)));
+      });
+
+      rootEl.querySelectorAll('[data-reply-nick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('msg-to').value = btn.dataset.replyNick;
+          const prevSubj = btn.dataset.replySubj;
+          document.getElementById('msg-subj').value = prevSubj ? `Re: ${prevSubj}` : '';
+          document.getElementById('msg-body').focus();
+        });
+      });
+
+      rootEl.querySelectorAll('[data-rel-id]').forEach((btn) => {
+        btn.addEventListener('click', () => addRelation(btn.dataset.relId, btn.dataset.relType));
+      });
+
+      rootEl.querySelectorAll('[data-del-msg]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await supabase.from('messages').delete().eq('id', Number(btn.dataset.delMsg));
+          await renderPersonal();
+        });
+      });
+    }
+
+    async function renderRelationList(relationType) {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const insertType = relationType === 'friend' ? 'friend_request' : relationType;
+
+      const { data: rows, error } = await supabase
+        .from('player_relations')
+        .select('*')
+        .eq('player_id', player.id)
+        .eq('relation_type', relationType)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        showMsg(error.message, true);
+        return;
+      }
+
+      const targetIds = (rows || []).map((r) => r.target_player_id);
+      const playersMap = await fetchPlayersMap(targetIds);
+
+      rootEl.innerHTML = `
+        <div class="section-body">
+          <form class="card" id="add-rel-form">
+            <div class="form-group">
+              <label class="form-label">${d.playerNickLabel}</label>
+              <input type="text" class="form-input" id="rel-nick" placeholder="${d.toPlaceholder}" />
+            </div>
+            <button type="submit" class="btn-submit">${d.addBtn}</button>
+          </form>
+
+          ${
+            !rows || !rows.length
+              ? `<div class="empty-note">${d.emptyList}</div>`
+              : rows
+                  .map((r) => {
+                    const p = playersMap[r.target_player_id];
+                    const nick = p ? p.nickname : r.target_player_id;
+                    return `
+                      <div class="rel-row">
+                        <div>
+                          <div class="rel-name">${esc(nick)}</div>
+                          <div class="rel-sub">${fmtDate(r.created_at)}</div>
+                        </div>
+                        <div class="actions-row" style="margin-top:0;">
+                          ${
+                            relationType !== 'ignored'
+                              ? `<button type="button" class="btn-sm" data-write-nick="${esc(nick)}">${d.writeTo}</button>`
+                              : ''
+                          }
+                          <button type="button" class="btn-sm red" data-del-rel="${r.id}" data-target-id="${r.target_player_id}">${d.removeBtn}</button>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')
+          }
+        </div>
+      `;
+
+      document.getElementById('add-rel-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMsg();
+        const raw = document.getElementById('rel-nick').value.trim();
+        if (!raw) {
+          showMsg(d.errNoTarget, true);
+          return;
+        }
+        const target = await findPlayerByNickOrId(raw);
+        if (!target) {
+          showMsg(d.errNotFound, true);
+          return;
+        }
+        await addRelation(target.id, insertType);
+        await renderRelationList(relationType);
+      });
+
+      rootEl.querySelectorAll('[data-write-nick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          draftRecipient = btn.dataset.writeNick;
+          currentView = 'personal';
+          personalTab = 'inbox';
+          render();
+        });
+      });
+
+      rootEl.querySelectorAll('[data-del-rel]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.dataset.delRel);
+          const targetId = btn.dataset.targetId;
+          await supabase.from('player_relations').delete().eq('id', id);
+          if (relationType === 'friend' && targetId) {
+            await supabase
+              .from('player_relations')
+              .delete()
+              .eq('player_id', targetId)
+              .eq('target_player_id', player.id)
+              .eq('relation_type', 'friend');
+          }
+          await renderRelationList(relationType);
+        });
+      });
+    }
+
+    async function renderRequests() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      const [{ data: incoming }, { data: outgoing }] = await Promise.all([
+        supabase
+          .from('player_relations')
+          .select('*')
+          .eq('target_player_id', player.id)
+          .eq('relation_type', 'friend_request')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('player_relations')
+          .select('*')
+          .eq('player_id', player.id)
+          .eq('relation_type', 'friend_request')
+          .order('created_at', { ascending: false })
+      ]);
+
+      const ids = [
+        ...(incoming || []).map((r) => r.player_id),
+        ...(outgoing || []).map((r) => r.target_player_id)
+      ];
+      const playersMap = await fetchPlayersMap(ids);
+
+      rootEl.innerHTML = `
+        <div class="section-body">
+          <div class="card-title">${d.incomingReq}</div>
+          ${
+            !incoming || !incoming.length
+              ? `<div class="empty-note">${d.emptyList}</div>`
+              : incoming
+                  .map((r) => {
+                    const p = playersMap[r.player_id];
+                    const nick = p ? p.nickname : r.player_id;
+                    return `
+                      <div class="rel-row">
+                        <div>
+                          <div class="rel-name">${esc(nick)}</div>
+                          <div class="rel-sub">${fmtDate(r.created_at)}</div>
+                        </div>
+                        <div class="actions-row" style="margin-top:0;">
+                          <button type="button" class="btn-sm green" data-accept-id="${r.id}" data-from-id="${r.player_id}">${d.acceptBtn}</button>
+                          <button type="button" class="btn-sm red" data-decline-id="${r.id}">${d.declineBtn}</button>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')
+          }
+
+          <div class="card-title" style="margin-top:6px;">${d.outgoingReq}</div>
+          ${
+            !outgoing || !outgoing.length
+              ? `<div class="empty-note">${d.emptyList}</div>`
+              : outgoing
+                  .map((r) => {
+                    const p = playersMap[r.target_player_id];
+                    const nick = p ? p.nickname : r.target_player_id;
+                    return `
+                      <div class="rel-row">
+                        <div>
+                          <div class="rel-name">${esc(nick)}</div>
+                          <div class="rel-sub">${fmtDate(r.created_at)}</div>
+                        </div>
+                        <button type="button" class="btn-sm red" data-decline-id="${r.id}">${d.cancelReqBtn}</button>
+                      </div>
+                    `;
+                  })
+                  .join('')
+          }
+        </div>
+      `;
+
+      rootEl.querySelectorAll('[data-accept-id]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const reqId = Number(btn.dataset.acceptId);
+          const fromId = btn.dataset.fromId;
+
+          await supabase.from('player_relations').delete().eq('id', reqId);
+          await supabase.from('player_relations').upsert(
+            [
+              { player_id: player.id, target_player_id: fromId, relation_type: 'friend' },
+              { player_id: fromId, target_player_id: player.id, relation_type: 'friend' }
+            ],
+            { onConflict: 'player_id,target_player_id,relation_type' }
+          );
+
+          showMsg(d.okFriendAdded, false);
+          await renderRequests();
+        });
+      });
+
+      rootEl.querySelectorAll('[data-decline-id]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await supabase.from('player_relations').delete().eq('id', Number(btn.dataset.declineId));
+          await renderRequests();
+        });
+      });
+    }
+
+    async function renderSupport() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      const { data: rows } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('category', 'support')
+        .or(`from_player_id.eq.${player.id},to_player_id.eq.${player.id}`)
+        .order('created_at', { ascending: false })
+        .limit(30);
+
+      rootEl.innerHTML = `
+        <div class="section-body">
+          <form class="card" id="support-form">
+            <div class="card-title" style="margin-bottom:8px;">🛠️ ${d.supportTitle}</div>
+            <div class="form-group">
+              <input type="text" class="form-input" id="sup-subj" placeholder="${d.supportSubj}" />
+            </div>
+            <div class="form-group">
+              <textarea class="form-textarea" id="sup-body" placeholder="${d.supportBody}"></textarea>
+            </div>
+            <button type="submit" class="btn-submit">${d.supportSend}</button>
+          </form>
+
+          <div class="card-title">${d.supportHistory}</div>
+          ${
+            !rows || !rows.length
+              ? `<div class="empty-note">${d.emptyMsgs}</div>`
+              : rows
+                  .map((m) => {
+                    const isFromMe = m.from_player_id === player.id;
+                    return `
+                      <article class="card">
+                        <div class="card-title">${esc(m.title || d.sections.support)}</div>
+                        <div class="card-meta">${isFromMe ? d.fromMe : d.fromAdmin} · ${fmtDate(m.created_at)}</div>
+                        <div class="card-body">${esc(m.body)}</div>
+                      </article>
+                    `;
+                  })
+                  .join('')
+          }
+        </div>
+      `;
+
+      document.getElementById('support-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMsg();
+        const title = document.getElementById('sup-subj').value.trim();
+        const body = document.getElementById('sup-body').value.trim();
+        if (!body) {
+          showMsg(d.errEmptyBody, true);
+          return;
+        }
+
+        const { error } = await supabase.from('messages').insert({
+          from_player_id: player.id,
+          from_nickname: player.nickname,
+          to_player_id: null,
+          category: 'support',
+          title: title || d.sections.support,
+          body
+        });
+
+        if (error) {
+          showMsg(error.message, true);
+          return;
+        }
+
+        showMsg(d.okSent, false);
+        await renderSupport();
+      });
+    }
+
+    async function render() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      document.documentElement.lang = lang;
+      document.getElementById('sec-head').textContent = d.head;
+      document.getElementById('btn-back-menu').textContent = d.back;
+
+      await mountHud(player, { requireAuth: true });
+
+      if (currentView === 'menu') {
+        await renderMenu();
+        return;
+      }
+
+      subBarEl.style.display = 'flex';
+      subTitleEl.textContent = d.sections[currentView] || '';
+
+      if (currentView === 'news') await renderNews();
+      else if (currentView === 'personal') await renderPersonal();
+      else if (currentView === 'friends') await renderRelationList('friend');
+      else if (currentView === 'starred') await renderRelationList('starred');
+      else if (currentView === 'ignored') await renderRelationList('ignored');
+      else if (currentView === 'requests') await renderRequests();
+      else if (currentView === 'support') await renderSupport();
+    }
+
+    document.getElementById('btn-back-menu').addEventListener('click', () => {
+      clearMsg();
+      currentView = 'menu';
+      render();
+    });
+
+    await render();
+  </script>
+</body>
+</html>
 
