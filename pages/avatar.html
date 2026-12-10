@@ -169,6 +169,7 @@
       font-weight: 700;
       text-align: center;
       min-height: 16px;
+      word-break: break-word;
     }
     .ok { color: #5ee677; }
     .err { color: #ff6b6b; }
@@ -248,8 +249,7 @@
         needFileAndRules: 'Выберите файл и отметьте согласие с правилами.',
         tooBigRaw: 'Исходный файл слишком большой (максимум 8 МБ).',
         savedPreset: 'Аватар сохранён!',
-        savedCustom: 'Своё фото сжато и сохранено!',
-        saveErr: 'Ошибка сохранения. Проверьте таблицы/бакет в Supabase.'
+        savedCustom: 'Своё фото сжато и сохранено!'
       },
       ua: {
         pageTitle: 'Аватар',
@@ -262,8 +262,7 @@
         needFileAndRules: 'Оберіть файл і підтвердьте правила.',
         tooBigRaw: 'Вихідний файл занадто великий (максимум 8 МБ).',
         savedPreset: 'Аватар збережено!',
-        savedCustom: 'Фото стиснуто та збережено!',
-        saveErr: 'Помилка збереження. Перевірте таблиці/бакет у Supabase.'
+        savedCustom: 'Фото стиснуто та збережено!'
       }
     };
 
@@ -303,7 +302,10 @@
       localStorage.setItem(localCacheKey, url);
       previewEl.src = url;
 
-      if (!player?.id) return true;
+      if (!player?.id) {
+        setStatus('Ошибка: не найден ID игрока', true);
+        return false;
+      }
 
       const { error: pErr } = await supabase
         .from('players')
@@ -313,6 +315,11 @@
           avatar_status: status
         })
         .eq('id', player.id);
+
+      if (pErr) {
+        setStatus(`Ошибка players: ${pErr.message}`, true);
+        return false;
+      }
 
       const { error: aErr } = await supabase
         .from('player_avatars')
@@ -327,7 +334,12 @@
           rules_accepted: true
         });
 
-      return !(pErr || aErr);
+      if (aErr) {
+        setStatus(`Ошибка player_avatars: ${aErr.message}`, true);
+        return false;
+      }
+
+      return true;
     }
 
     function renderPresets() {
@@ -355,7 +367,7 @@
             fileSizeKb: 0,
             status: 'approved'
           });
-          setStatus(ok ? d.savedPreset : d.saveErr, !ok);
+          if (ok) setStatus(d.savedPreset, false);
         });
       });
     }
@@ -433,11 +445,11 @@
             upsert: true
           });
 
-        if (upErr) throw upErr;
+        if (upErr) throw new Error(`Storage: ${upErr.message}`);
 
         const { data: pubData } = supabase.storage.from('avatars').getPublicUrl(path);
         const publicUrl = pubData?.publicUrl;
-        if (!publicUrl) throw new Error('No public URL');
+        if (!publicUrl) throw new Error('Storage: не получен публичный URL');
 
         currentUrl = publicUrl;
         metaEl.textContent = `Размер: ${width}×${height} px • Вес: ~${sizeKb} КБ`;
@@ -451,10 +463,12 @@
           status: 'approved'
         });
 
-        setStatus(ok ? d.savedCustom : d.saveErr, !ok);
-        renderPresets();
+        if (ok) {
+          setStatus(d.savedCustom, false);
+          renderPresets();
+        }
       } catch (e) {
-        setStatus(d.saveErr, true);
+        setStatus(e?.message || String(e), true);
       } finally {
         refreshCustomButtonState();
       }
