@@ -152,6 +152,11 @@
       color: #d6e4f5;
       font-size: 12px;
     }
+    .notice-box.hp-zero {
+      border-color: #b84a54;
+      background: #281920;
+      color: #ffd2d6;
+    }
     .report-card {
       background: #15212e;
       border: 1px solid #f6c445;
@@ -242,6 +247,7 @@
 
     <div class="status-strip">
       <span><span id="lbl-lvl">Уровень:</span> <strong id="val-lvl">1</strong></span>
+      <span><span id="lbl-hp">HP:</span> <strong id="val-hp">0/0</strong></span>
       <span><span id="lbl-fame">Слава:</span> <strong id="val-fame">0</strong></span>
       <span><span id="lbl-left">Боёв:</span> <strong id="val-left">3/3</strong></span>
       <span><span id="lbl-stats">С/З/Л:</span> <strong id="val-stats">0/0/0</strong></span>
@@ -278,11 +284,13 @@
     const BASE_DAILY_BATTLES = 3;
     const PACK_DAILY_BATTLES = 6;
     const STRIKES_PER_SIDE = 3;
+    const HP_REGEN_INTERVAL_MS = 10 * 60 * 1000; // 10 минут
 
     const I18N = {
       ru: {
         secHead: '⚔️ Схватки и бои',
         lblLvl: 'Уровень:',
+        lblHp: '❤️ HP:',
         lblFame: 'Слава:',
         lblLeft: 'Боёв:',
         lblStats: 'С/З/Л:',
@@ -294,6 +302,7 @@
         pvpLocked: 'Бои с обычными игроками открываются с 5-го уровня. До 5-го уровня сражаемся с пчёлами, осами и шершнями.',
         noOpponents: 'Других игроков в базе пока нет.',
         noBattlesLeft: 'На сегодня все бои израсходованы.',
+        hpZeroBlocked: 'У вас 0 HP — участие в сражении невозможно. Восстановление (+10% от макс. HP) каждые 10 мин',
         fightBtn: 'В бой (3 удара)',
         pergaLocked: 'Перга с шершней доступна с 10-го уровня (1 шт. за сутки)',
         pergaDailyUsed: 'Суточная добыча перги с шершней уже получена',
@@ -323,6 +332,7 @@
       ua: {
         secHead: '⚔️ Сутички та бої',
         lblLvl: 'Рівень:',
+        lblHp: '❤️ HP:',
         lblFame: 'Слава:',
         lblLeft: 'Боїв:',
         lblStats: 'С/З/С:',
@@ -334,8 +344,9 @@
         pvpLocked: 'Бої зі звичайними гравцями відкриваються з 5-го рівня. До 5-го рівня б’ємося з бджолами, осами та шершнями.',
         noOpponents: 'Інших гравців у базі поки немає.',
         noBattlesLeft: 'На сьогодні всі бої вичерпано.',
+        hpZeroBlocked: 'У вас 0 HP — участь у бою неможлива. Відновлення (+10% від макс. HP) кожні 10 хв',
         fightBtn: 'У бій (3 удари)',
-        pergaLocked: 'Перга з шершнів доступна з 10-го рівня (1 шт. на добу)',
+        pergaLocked: 'Перга з шершнів доступна з 10-го рівня (1 шт. за добу)',
         pergaDailyUsed: 'Добову пергу з шершнів уже отримано',
         win: 'Перемога',
         loss: 'Поразка',
@@ -376,6 +387,26 @@
     const tabBotsBtn = document.getElementById('tab-bots');
     const tabPlayersBtn = document.getElementById('tab-players');
 
+    function regenStorageKey() {
+      return `bw_hp_regen_at_${player.id}`;
+    }
+
+    function readLastRegenAt() {
+      try {
+        const raw = localStorage.getItem(regenStorageKey());
+        const ts = Number(raw);
+        return Number.isFinite(ts) && ts > 0 ? ts : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeLastRegenAt(ts) {
+      try {
+        localStorage.setItem(regenStorageKey(), String(ts));
+      } catch (_) {}
+    }
+
     function todayStr() {
       const now = new Date();
       const y = now.getFullYear();
@@ -410,6 +441,71 @@
       const hpMax = Math.max(50, numVal(p, ['hp_max', 'max_hp'], 50 + lvl * 25));
       const hpCur = Math.max(0, Math.min(hpMax, numVal(p, ['hp_current', 'current_hp', 'hp'], hpMax)));
       return { lvl, str, def, agi, hpCur, hpMax };
+    }
+
+    function getHpRegenStep(hpMax) {
+      return Math.max(1, Math.round(hpMax * 0.1));
+    }
+
+    // Восстанавливает +10% от всего HP каждые 10 минут до полного восстановления
+    async function syncHpRegeneration(now = Date.now(), persistToDb = false) {
+      const stats = getCombatStats(player);
+      let hp = stats.hpCur;
+      let lastAt = readLastRegenAt();
+
+      if (!lastAt) {
+        lastAt = now;
+        writeLastRegenAt(lastAt);
+      }
+
+      if (hp >= stats.hpMax) {
+        hp = stats.hpMax;
+        writeLastRegenAt(now);
+        return { changed: false, hp, hpMax: stats.hpMax, secToNext: 0 };
+      }
+
+      const elapsed = Math.max(0, now - lastAt);
+      const ticks = Math.floor(elapsed / HP_REGEN_INTERVAL_MS);
+      let changed = false;
+
+      if (ticks > 0) {
+        const healPerTick = getHpRegenStep(stats.hpMax);
+        const nextHp = Math.min(stats.hpMax, hp + ticks * healPerTick);
+        changed = nextHp !== hp;
+        hp = nextHp;
+
+        if (hp >= stats.hpMax) {
+          hp = stats.hpMax;
+          writeLastRegenAt(now);
+        } else {
+          writeLastRegenAt(lastAt + ticks * HP_REGEN_INTERVAL_MS);
+        }
+
+        player = {
+          ...player,
+          hp_current: hp
+        };
+
+        if (changed && persistToDb) {
+          await supabase
+            .from('players')
+            .update({ hp_current: hp })
+            .eq('id', player.id);
+        }
+      }
+
+      const updatedLastAt = readLastRegenAt() || now;
+      const secToNext =
+        hp >= stats.hpMax
+          ? 0
+          : Math.max(1, Math.ceil((HP_REGEN_INTERVAL_MS - ((now - updatedLastAt) % HP_REGEN_INTERVAL_MS)) / 1000));
+
+      return { changed, hp, hpMax: stats.hpMax, secToNext };
+    }
+
+    function canEnterBattle() {
+      const stats = getCombatStats(player);
+      return battlesLeft > 0 && stats.hpCur > 0;
     }
 
     async function loadBattleMeta() {
@@ -527,16 +623,14 @@
       });
     }
 
-    // По 3 удара у каждой стороны с выраженным рандомом: слабый может победить сильного
     function simulateThreeStrikeDuel(me, opp, lang) {
       const logs = [];
       let myTotalDmg = 0;
       let oppTotalDmg = 0;
-      let myHp = Math.max(10, me.hpCur || 100);
+      let myHp = Math.max(0, me.hpCur || 0);
       let oppHp = Math.max(10, opp.hpMax || 100);
 
       for (let i = 1; i <= STRIKES_PER_SIDE; i++) {
-        // Удар игрока №i (рандом уворота до 25%, разброс силы 0.65..1.45, шанс удачного удара)
         const dodgeOpp = Math.min(0.25, opp.agi / (opp.agi + me.agi + 35));
         if (Math.random() < dodgeOpp) {
           logs.push(
@@ -558,7 +652,6 @@
           );
         }
 
-        // Удар соперника №i
         const dodgeMe = Math.min(0.25, me.agi / (me.agi + opp.agi + 35));
         if (Math.random() < dodgeMe) {
           logs.push(
@@ -581,14 +674,18 @@
         }
       }
 
-      // При равенстве суммарного урона — рандомный исход
       const won = myTotalDmg > oppTotalDmg ? true : myTotalDmg < oppTotalDmg ? false : Math.random() < 0.5;
-      const nextMyHp = Math.max(1, Math.min(me.hpMax, myHp));
+      const nextMyHp = Math.max(0, Math.min(me.hpMax, myHp));
       return { won, myTotalDmg, oppTotalDmg, nextMyHp, oppHp, logs };
     }
 
     async function fightBot(botType) {
-      if (battlesLeft <= 0) return;
+      await syncHpRegeneration(Date.now(), true);
+      if (!canEnterBattle()) {
+        await renderPage();
+        return;
+      }
+
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const me = getCombatStats(player);
@@ -623,7 +720,6 @@
       let pergaGain = 0;
       let xpGain = 0;
 
-      // При поражении опыт, перга и слава не теряются
       if (duel.won) {
         xpGain = 1;
         if (botType === 'bee') {
@@ -643,6 +739,10 @@
         }
       }
 
+      if (me.hpCur >= me.hpMax && duel.nextMyHp < me.hpMax) {
+        writeLastRegenAt(Date.now());
+      }
+
       const { data: updatedPlayer, error } = await supabase
         .from('players')
         .update({
@@ -658,6 +758,15 @@
 
       if (!error && updatedPlayer) {
         player = updatedPlayer;
+      } else {
+        player = {
+          ...player,
+          hp_current: duel.nextMyHp,
+          honey: Number(player.honey ?? 0) + honeyGain,
+          pollen: Number(player.pollen ?? 0) + pollenGain,
+          perga: Number(player.perga ?? 0) + pergaGain,
+          exp: Number(player.exp ?? player.xp ?? 0) + xpGain
+        };
       }
 
       if (pergaGain > 0) {
@@ -727,7 +836,12 @@
     }
 
     async function fightPlayer(targetId) {
-      if (battlesLeft <= 0) return;
+      await syncHpRegeneration(Date.now(), true);
+      if (!canEnterBattle()) {
+        await renderPage();
+        return;
+      }
+
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const me = getCombatStats(player);
@@ -763,26 +877,26 @@
       let fameGain = 0;
       let xpGain = 0;
 
-      // При поражении опыт, перга и слава не теряются
       if (duel.won) {
         const oppHoney = Number(target.honey ?? 0);
         if (oppStats.lvl > me.lvl) {
-          // Нападение на старший уровень (например 5 на 6): 2 опыта, мёд и рандом пыльца
           xpGain = 2;
           honeyGain = Math.max(1, Math.round(oppHoney * 0.15));
           pollenGain = Math.random() < 0.65 ? (Math.random() < 0.5 ? 1 : 2) : 0;
         } else if (oppStats.lvl === me.lvl) {
-          // Нападение на свой уровень: 1 опыт, +1 слава, мёд и рандом пыльца
           xpGain = 1;
           fameGain = 1;
           honeyGain = Math.max(1, Math.round(oppHoney * 0.12));
           pollenGain = Math.random() < 0.5 ? 1 : 0;
         } else {
-          // Нападение на младший уровень: 1 опыт, мёд и рандом пыльца
           xpGain = 1;
           honeyGain = Math.max(1, Math.round(oppHoney * 0.1));
           pollenGain = Math.random() < 0.35 ? 1 : 0;
         }
+      }
+
+      if (me.hpCur >= me.hpMax && duel.nextMyHp < me.hpMax) {
+        writeLastRegenAt(Date.now());
       }
 
       const { data: updatedPlayer, error } = await supabase
@@ -799,6 +913,14 @@
 
       if (!error && updatedPlayer) {
         player = updatedPlayer;
+      } else {
+        player = {
+          ...player,
+          hp_current: duel.nextMyHp,
+          honey: Number(player.honey ?? 0) + honeyGain,
+          pollen: Number(player.pollen ?? 0) + pollenGain,
+          exp: Number(player.exp ?? player.xp ?? 0) + xpGain
+        };
       }
 
       if (fameGain > 0) {
@@ -865,14 +987,19 @@
     }
 
     async function renderPage() {
+      const regen = await syncHpRegeneration(Date.now(), true);
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const me = getCombatStats(player);
+      const isDead = me.hpCur <= 0;
+      const isFightBlocked = isDead || battlesLeft <= 0;
 
       document.documentElement.lang = lang;
       document.getElementById('sec-head').textContent = d.secHead;
       document.getElementById('lbl-lvl').textContent = d.lblLvl;
       document.getElementById('val-lvl').textContent = String(me.lvl);
+      document.getElementById('lbl-hp').textContent = d.lblHp;
+      document.getElementById('val-hp').textContent = `${me.hpCur}/${me.hpMax}`;
       document.getElementById('lbl-fame').textContent = d.lblFame;
       document.getElementById('val-fame').textContent = String(famePoints);
       document.getElementById('lbl-left').textContent = d.lblLeft;
@@ -912,6 +1039,11 @@
         `
         : '';
 
+      const mins = Math.floor(regen.secToNext / 60);
+      const secs = String(regen.secToNext % 60).padStart(2, '0');
+      const hpZeroNotice = isDead
+        ? `<div class="notice-box hp-zero">${esc(d.hpZeroBlocked)}${regen.secToNext > 0 ? ` (${mins}:${secs})` : ''}</div>`
+        : '';
       const noLeftNotice =
         battlesLeft <= 0 ? `<div class="notice-box">${esc(d.noBattlesLeft)} (0/${maxDailyBattles})</div>` : '';
 
@@ -925,6 +1057,7 @@
 
         rootEl.innerHTML =
           reportHtml +
+          hpZeroNotice +
           noLeftNotice +
           `
             <div class="card">
@@ -936,7 +1069,7 @@
                   <div class="card-loot">${esc(d.botBee.loot)}</div>
                 </div>
               </div>
-              <button type="button" class="btn-fight" data-bot="bee" ${battlesLeft <= 0 ? 'disabled' : ''}>${esc(d.fightBtn)}</button>
+              <button type="button" class="btn-fight" data-bot="bee" ${isFightBlocked ? 'disabled' : ''}>${esc(d.fightBtn)}</button>
             </div>
 
             <div class="card">
@@ -948,7 +1081,7 @@
                   <div class="card-loot">${esc(d.botWasp.loot)}</div>
                 </div>
               </div>
-              <button type="button" class="btn-fight" data-bot="wasp" ${battlesLeft <= 0 ? 'disabled' : ''}>${esc(d.fightBtn)}</button>
+              <button type="button" class="btn-fight" data-bot="wasp" ${isFightBlocked ? 'disabled' : ''}>${esc(d.fightBtn)}</button>
             </div>
 
             <div class="card">
@@ -960,7 +1093,7 @@
                   <div class="card-loot">${esc(pergaNote)}</div>
                 </div>
               </div>
-              <button type="button" class="btn-fight" data-bot="hornet" ${battlesLeft <= 0 ? 'disabled' : ''}>${esc(d.fightBtn)}</button>
+              <button type="button" class="btn-fight" data-bot="hornet" ${isFightBlocked ? 'disabled' : ''}>${esc(d.fightBtn)}</button>
             </div>
           `;
 
@@ -969,7 +1102,7 @@
         });
       } else {
         if (me.lvl < 5) {
-          rootEl.innerHTML = reportHtml + noLeftNotice + `<div class="notice-box">${esc(d.pvpLocked)}</div>`;
+          rootEl.innerHTML = reportHtml + hpZeroNotice + noLeftNotice + `<div class="notice-box">${esc(d.pvpLocked)}</div>`;
           return;
         }
 
@@ -980,12 +1113,13 @@
           .limit(20);
 
         if (!opponents || !opponents.length) {
-          rootEl.innerHTML = reportHtml + noLeftNotice + `<div class="notice-box">${esc(d.noOpponents)}</div>`;
+          rootEl.innerHTML = reportHtml + hpZeroNotice + noLeftNotice + `<div class="notice-box">${esc(d.noOpponents)}</div>`;
           return;
         }
 
         rootEl.innerHTML =
           reportHtml +
+          hpZeroNotice +
           noLeftNotice +
           opponents
             .map((op) => {
@@ -1011,7 +1145,7 @@
                       <div class="card-loot">🍯 ${Number(op.honey ?? 0)} · 🌼 ${Number(op.pollen ?? 0)}</div>
                     </div>
                   </div>
-                  <button type="button" class="btn-fight" data-target="${esc(op.id)}" ${battlesLeft <= 0 ? 'disabled' : ''}>${esc(d.fightBtn)}</button>
+                  <button type="button" class="btn-fight" data-target="${esc(op.id)}" ${isFightBlocked ? 'disabled' : ''}>${esc(d.fightBtn)}</button>
                 </div>
               `;
             })
@@ -1035,6 +1169,13 @@
 
     await loadBattleMeta();
     await renderPage();
+
+    setInterval(async () => {
+      const currentStats = getCombatStats(player);
+      if (currentStats.hpCur < currentStats.hpMax) {
+        await renderPage();
+      }
+    }, 1000);
   </script>
 </body>
 </html>
