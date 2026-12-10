@@ -209,8 +209,8 @@
   </div>
 
   <script type="module">
-    import { initGamePage, getLang } from '../assets/ui.js';
-    import { loadHistory, formatHistoryTime } from '../assets/history.js';
+    import { supabase } from '../assets/supabase.js';
+    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
 
     const I18N = {
       ru: {
@@ -266,16 +266,62 @@
 
     let activeTab = 'resources';
     let activeResFilter = 'all';
+    let historyRows = [];
 
     const tabResBtn = document.getElementById('tab-res');
     const tabBattlesBtn = document.getElementById('tab-battles');
     const filtersEl = document.getElementById('res-filters');
     const logListEl = document.getElementById('log-list');
 
-    function renderLog() {
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatTime(iso, lang) {
+      if (!iso) return '';
+      const dt = new Date(iso);
+      if (Number.isNaN(dt.getTime())) return '';
+      return dt.toLocaleString(lang === 'ua' ? 'uk-UA' : 'ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function parseBattleDetails(rawDetails) {
+      if (!rawDetails) return {};
+      if (typeof rawDetails === 'object') return rawDetails;
+      try {
+        const parsed = JSON.parse(rawDetails);
+        return parsed && typeof parsed === 'object' ? parsed : { note: String(rawDetails) };
+      } catch (_) {
+        return { note: String(rawDetails) };
+      }
+    }
+
+    async function loadHistoryFromDb() {
+      const { data, error } = await supabase
+        .from('player_history')
+        .select('*')
+        .eq('player_id', player.id)
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (error) {
+        logListEl.innerHTML = `<div class="empty-box">${esc(error.message)}</div>`;
+        return;
+      }
+      historyRows = Array.isArray(data) ? data : [];
+    }
+
+    async function renderLog() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const history = loadHistory(player.id);
 
       document.getElementById('sec-head').textContent = d.secHead;
       tabResBtn.textContent = d.tabRes;
@@ -287,6 +333,10 @@
       document.getElementById('m-acc').textContent = d.mAcc;
       document.getElementById('m-home').textContent = d.mHome;
 
+      try {
+        await mountHud(player, { requireAuth: true });
+      } catch (_) {}
+
       tabResBtn.classList.toggle('active', activeTab === 'resources');
       tabBattlesBtn.classList.toggle('active', activeTab === 'battles');
       filtersEl.style.display = activeTab === 'resources' ? 'flex' : 'none';
@@ -296,8 +346,10 @@
       });
 
       if (activeTab === 'resources') {
-        const items = history.resources.filter(
-          (row) => activeResFilter === 'all' || row.resource === activeResFilter
+        const items = historyRows.filter(
+          (row) =>
+            row.kind === 'resource' &&
+            (activeResFilter === 'all' || row.res_type === activeResFilter)
         );
 
         if (!items.length) {
@@ -307,19 +359,21 @@
 
         logListEl.innerHTML = items
           .map((row) => {
-            const isPlus = Number(row.delta) >= 0;
+            const delta = Number(row.amount ?? 0);
+            const isPlus = delta >= 0;
             const sign = isPlus ? '+' : '−';
-            const absVal = Math.abs(Number(row.delta) || 0);
-            const resLabel = d.resNames[row.resource] || row.resource;
-            const reason = lang === 'ua' ? row.reasonUa : row.reasonRu;
-            const timeStr = formatHistoryTime(row.createdAt, lang);
-            const icon = RES_ICONS[row.resource] || '';
+            const absVal = Math.abs(delta);
+            const resType = row.res_type || 'honey';
+            const resLabel = d.resNames[resType] || resType;
+            const reason = esc(row.title || resLabel);
+            const timeStr = formatTime(row.created_at, lang);
+            const icon = RES_ICONS[resType] || '';
 
             return `
               <article class="log-card">
                 <div class="log-main">
                   <div class="log-title">${reason}</div>
-                  <div class="log-sub">${resLabel} · ${timeStr}</div>
+                  <div class="log-sub">${resLabel}${timeStr ? ` · ${esc(timeStr)}` : ''}</div>
                 </div>
                 <div class="log-delta ${isPlus ? 'plus' : 'minus'}">${sign}${absVal} ${icon}</div>
               </article>
@@ -327,7 +381,7 @@
           })
           .join('');
       } else {
-        const battles = history.battles || [];
+        const battles = historyRows.filter((row) => row.kind === 'battle');
         if (!battles.length) {
           logListEl.innerHTML = `<div class="empty-box">${d.emptyBattles}</div>`;
           return;
@@ -335,19 +389,21 @@
 
         logListEl.innerHTML = battles
           .map((b) => {
-            const opp = lang === 'ua' ? b.opponentUa : b.opponentRu;
-            const reward = lang === 'ua' ? b.rewardUa : b.rewardRu;
-            const timeStr = formatHistoryTime(b.createdAt, lang);
-            const xpPart = b.xpGain ? `+${b.xpGain} XP` : '';
+            const det = parseBattleDetails(b.details);
+            const won = typeof det.won === 'boolean' ? det.won : Number(b.amount ?? 0) >= 0;
+            const opp = esc(b.title || (lang === 'ua' ? 'Бій' : 'Бой'));
+            const reward = lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
+            const timeStr = formatTime(b.created_at, lang);
+            const xpPart = det.xpGain ? `+${Number(det.xpGain)} XP` : '';
             const extra = [xpPart, reward, timeStr].filter(Boolean).join(' · ');
 
             return `
               <article class="log-card">
                 <div class="log-main">
                   <div class="log-title">${opp}</div>
-                  <div class="log-sub">${extra}</div>
+                  ${extra ? `<div class="log-sub">${esc(extra)}</div>` : ''}
                 </div>
-                <span class="${b.won ? 'badge-win' : 'badge-loss'}">${b.won ? d.win : d.loss}</span>
+                <span class="${won ? 'badge-win' : 'badge-loss'}">${won ? d.win : d.loss}</span>
               </article>
             `;
           })
@@ -372,7 +428,8 @@
       });
     });
 
-    renderLog();
+    await loadHistoryFromDb();
+    await renderLog();
   </script>
 </body>
 </html>
