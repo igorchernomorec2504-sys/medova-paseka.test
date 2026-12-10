@@ -81,6 +81,10 @@
       border-radius: 8px;
       padding: 10px;
     }
+    .event-card.level-card {
+      border-color: #6b5424;
+      background: #1f2228;
+    }
     .event-card.done {
       border-color: #2f543a;
       background: #152420;
@@ -114,6 +118,12 @@
       font-size: 11px;
       color: #b7c6d8;
       margin-top: 2px;
+    }
+    .event-xp-left {
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #6ee787;
     }
     .event-reward {
       margin-top: 6px;
@@ -196,58 +206,55 @@
   <script type="module">
     import { supabase } from '../assets/supabase.js';
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
-    import { awardPlayerExp } from '../assets/levels.js';
+    import { calculateLevelState, getLevelEntry } from '../assets/levels.js';
 
     const DAILY_EVENTS = [
       {
         id: 'morning_patrol',
         icon: '🛖',
-        xp: 20,
         rewardField: 'honey',
         rewardAmount: 2,
         ru: {
           title: 'Утренний обход улья',
           desc: 'Проверь летки и состояние расплода на пасеке',
-          rewardText: '+20 XP · +2 🍯 мёда'
+          rewardText: '+2 🍯 мёда'
         },
         ua: {
           title: 'Ранковий обхід вулика',
           desc: 'Перевір льотки та стан розплоду на пасіці',
-          rewardText: '+20 XP · +2 🍯 меду'
+          rewardText: '+2 🍯 меду'
         }
       },
       {
         id: 'pollen_gather',
         icon: '🌼',
-        xp: 25,
         rewardField: 'pollen',
         rewardAmount: 3,
         ru: {
           title: 'Сбор цветочной пыльцы',
           desc: 'Отправь разведчиков к ближайшему лугу и цветущим полям',
-          rewardText: '+25 XP · +3 🌼 пыльцы'
+          rewardText: '+3 🌼 пыльцы'
         },
         ua: {
           title: 'Збір квіткового пилку',
           desc: 'Відправ розвідників до найближчого лугу та квітучих полів',
-          rewardText: '+25 XP · +3 🌼 пилку'
+          rewardText: '+3 🌼 пилку'
         }
       },
       {
         id: 'perga_store',
         icon: '🥖',
-        xp: 30,
         rewardField: 'perga',
         rewardAmount: 2,
         ru: {
           title: 'Закладка перги в соты',
           desc: 'Укрепи запасы роя для выносливости и долгих походов',
-          rewardText: '+30 XP · +2 🥖 перги'
+          rewardText: '+2 🥖 перги'
         },
         ua: {
           title: 'Закладка перги у стільники',
           desc: 'Зміцни запаси рою для витривалості та довгих походів',
-          rewardText: '+30 XP · +2 🥖 перги'
+          rewardText: '+2 🥖 перги'
         }
       }
     ];
@@ -258,20 +265,30 @@
         progress: 'Выполнено сегодня:',
         claim: 'Забрать награду',
         claimed: 'Награда получена',
+        needMoreXp: 'Не хватает опыта',
+        lvlTitle: (nextLvl) => `Переход на ${nextLvl}-й уровень`,
+        lvlDesc: (curExp, nextExp) => `Опыт: ${curExp} / ${nextExp} XP`,
+        lvlXpLeft: (left) => (left > 0 ? `До следующего уровня осталось: ${left} XP` : 'Опыт набран — можно забрать награду!'),
+        lvlReward: (honey, pollen, perga) => `+${honey} 🍯 мёда · +${pollen} 🌼 пыльцы · +${perga} 🥖 перги`,
         mAcc: '👤 Аккаунт',
         mHome: '↩️ На главную',
-        okMsg: (title, xp, amt, icon) => `Событие «${title}» завершено: +${xp} XP и +${amt} ${icon}!`,
-        lvlUp: (lvl, title) => ` Новый уровень ${lvl}! Звание: «${title}»!`
+        okMsg: (title, rewardText) => `Событие «${title}» завершено: ${rewardText}!`,
+        lvlOkMsg: (lvl, rank, rewardText) => `Открыт ${lvl}-й уровень (${rank})! Получено: ${rewardText}`
       },
       ua: {
         secHead: '📅 Щоденні події',
         progress: 'Виконано сьогодні:',
         claim: 'Забрати нагороду',
         claimed: 'Нагороду отримано',
+        needMoreXp: 'Бракує досвіду',
+        lvlTitle: (nextLvl) => `Перехід на ${nextLvl}-й рівень`,
+        lvlDesc: (curExp, nextExp) => `Досвід: ${curExp} / ${nextExp} XP`,
+        lvlXpLeft: (left) => (left > 0 ? `До наступного рівня залишилось: ${left} XP` : 'Досвід набрано — можна забрати нагороду!'),
+        lvlReward: (honey, pollen, perga) => `+${honey} 🍯 меду · +${pollen} 🌼 пилку · +${perga} 🥖 перги`,
         mAcc: '👤 Акаунт',
         mHome: '↩️ На головну',
-        okMsg: (title, xp, amt, icon) => `Подію «${title}» завершено: +${xp} XP та +${amt} ${icon}!`,
-        lvlUp: (lvl, title) => ` Новий рівень ${lvl}! Звання: «${title}»!`
+        okMsg: (title, rewardText) => `Подію «${title}» завершено: ${rewardText}!`,
+        lvlOkMsg: (lvl, rank, rewardText) => `Відкрито ${lvl}-й рівень (${rank})! Отримано: ${rewardText}`
       }
     };
 
@@ -305,25 +322,93 @@
       localStorage.setItem(todayKey(), JSON.stringify(Array.from(set)));
     }
 
+    function claimedLevelsKey() {
+      return `bw_claimed_level_rewards_${player.id}`;
+    }
+
+    function getClaimedLevels() {
+      try {
+        const raw = localStorage.getItem(claimedLevelsKey());
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function markLevelClaimed(lvl) {
+      const set = new Set(getClaimedLevels());
+      set.add(Number(lvl));
+      localStorage.setItem(claimedLevelsKey(), JSON.stringify(Array.from(set)));
+    }
+
     function showMsg(text, isError = false) {
       msgEl.textContent = text;
       msgEl.className = `msg-box ${isError ? 'err' : 'ok'}`;
+    }
+
+    function getLevelQuestInfo(lang, d) {
+      const totalExp = Number(player.exp ?? player.xp ?? 0);
+      const st = calculateLevelState(totalExp, lang);
+      const targetLevel = st.level + 1;
+      const nextEntry = getLevelEntry(targetLevel);
+      const claimedLevels = new Set(getClaimedLevels());
+      const alreadyClaimed = claimedLevels.has(targetLevel);
+      const canClaim = !alreadyClaimed && st.expToNext <= 0;
+
+      return {
+        state: st,
+        targetLevel,
+        nextEntry,
+        alreadyClaimed,
+        canClaim,
+        title: d.lvlTitle(targetLevel),
+        desc: d.lvlDesc(st.exp, st.nextLevelExp),
+        xpLeftText: d.lvlXpLeft(st.expToNext),
+        rewardText: d.lvlReward(nextEntry.honey, nextEntry.pollen, nextEntry.perga)
+      };
     }
 
     async function renderEvents() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const doneIds = new Set(getCompletedIds());
+      const dailyDoneCount = DAILY_EVENTS.filter((ev) => doneIds.has(ev.id)).length;
 
       document.getElementById('sec-head').textContent = d.secHead;
       document.getElementById('lbl-progress').textContent = d.progress;
-      document.getElementById('val-progress').textContent = `${doneIds.size} / ${DAILY_EVENTS.length}`;
+      document.getElementById('val-progress').textContent = `${dailyDoneCount} / ${DAILY_EVENTS.length}`;
       document.getElementById('m-acc').textContent = d.mAcc;
       document.getElementById('m-home').textContent = d.mHome;
 
       await mountHud(player, { requireAuth: true });
 
-      listEl.innerHTML = DAILY_EVENTS.map((ev) => {
+      const lvlInfo = getLevelQuestInfo(lang, d);
+      let lvlBtnLabel = d.claim;
+      if (lvlInfo.alreadyClaimed) lvlBtnLabel = `✔ ${d.claimed}`;
+      else if (!lvlInfo.canClaim) lvlBtnLabel = d.needMoreXp;
+
+      const levelCardHtml = `
+        <article class="event-card level-card ${lvlInfo.alreadyClaimed ? 'done' : ''}">
+          <div class="event-top">
+            <div class="event-icon">⭐</div>
+            <div class="event-info">
+              <div class="event-title">${lvlInfo.title}</div>
+              <div class="event-desc">${lvlInfo.desc}</div>
+              <div class="event-xp-left">${lvlInfo.xpLeftText}</div>
+              <div class="event-reward">${lvlInfo.rewardText}</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn-claim"
+            data-act="level-up"
+            ${lvlInfo.canClaim ? '' : 'disabled'}
+          >${lvlBtnLabel}</button>
+        </article>
+      `;
+
+      const dailyCardsHtml = DAILY_EVENTS.map((ev) => {
         const text = ev[lang] || ev.ru;
         const isDone = doneIds.has(ev.id);
 
@@ -347,9 +432,47 @@
         `;
       }).join('');
 
+      listEl.innerHTML = levelCardHtml + dailyCardsHtml;
+
       listEl.querySelectorAll('.btn-claim').forEach((btn) => {
-        btn.addEventListener('click', () => claimEvent(btn.dataset.id));
+        if (btn.dataset.act === 'level-up') {
+          btn.addEventListener('click', claimLevelUp);
+        } else if (btn.dataset.id) {
+          btn.addEventListener('click', () => claimEvent(btn.dataset.id));
+        }
       });
+    }
+
+    async function claimLevelUp() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const lvlInfo = getLevelQuestInfo(lang, d);
+      if (!lvlInfo.canClaim) return;
+
+      const updates = {
+        honey: Number(player.honey ?? 0) + Number(lvlInfo.nextEntry.honey ?? 0),
+        pollen: Number(player.pollen ?? 0) + Number(lvlInfo.nextEntry.pollen ?? 0),
+        perga: Number(player.perga ?? 0) + Number(lvlInfo.nextEntry.perga ?? 0)
+      };
+
+      const { data: updatedPlayer, error } = await supabase
+        .from('players')
+        .update(updates)
+        .eq('id', player.id)
+        .select('*')
+        .single();
+
+      if (error) {
+        showMsg(error.message, true);
+        return;
+      }
+
+      player = updatedPlayer;
+      markLevelClaimed(lvlInfo.targetLevel);
+      await renderEvents();
+
+      const rankName = calculateLevelState(Number(player.exp ?? player.xp ?? 0), lang).title;
+      showMsg(d.lvlOkMsg(lvlInfo.targetLevel, rankName, lvlInfo.rewardText), false);
     }
 
     async function claimEvent(eventId) {
@@ -377,18 +500,11 @@
       }
 
       player = updatedPlayer;
-      const expResult = await awardPlayerExp(player, ev.xp);
-      player = expResult.player;
-
       markCompleted(eventId);
       await renderEvents();
 
       const text = ev[lang] || ev.ru;
-      let message = d.okMsg(text.title, ev.xp, ev.rewardAmount, ev.icon);
-      if (expResult.levelsGained > 0) {
-        message += d.lvlUp(expResult.state.level, expResult.state.title);
-      }
-      showMsg(message, false);
+      showMsg(d.okMsg(text.title, text.rewardText), false);
     }
 
     await renderEvents();
