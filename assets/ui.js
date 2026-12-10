@@ -165,9 +165,7 @@ function ensureHudStyles() {
       margin-left: 2px;
     }
     .bp-bottom-nav {
-      display: block !important;
-      visibility: visible !important;
-      opacity: 1 !important;
+      display: block;
       max-width: 480px;
       width: 100%;
       margin: 0 auto;
@@ -179,29 +177,38 @@ function ensureHudStyles() {
       font-family: Arial, Helvetica, sans-serif;
       box-sizing: border-box;
     }
-    .bp-bottom-nav-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    .bp-bottom-nav-list {
+      display: flex;
+      flex-direction: column;
     }
-    .bp-bottom-nav-link {
+    .bp-bottom-nav-row {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 10px 8px;
-      color: #ffd55a;
+      justify-content: space-between;
+      padding: 9px 12px;
+      color: #eef3fa;
       text-decoration: none;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
       background: linear-gradient(180deg, #1f3044 0%, #141e2b 100%);
-      border-right: 1px solid #26364a;
+      border-bottom: 1px solid #233246;
     }
-    .bp-bottom-nav-link:last-child {
-      border-right: none;
+    .bp-bottom-nav-row:last-child {
+      border-bottom: none;
     }
-    .bp-bottom-nav-link:hover {
+    .bp-bottom-nav-row:hover {
       background: linear-gradient(180deg, #2a405a 0%, #1a283a 100%);
-      color: #ffffff;
+      color: #ffd55a;
+    }
+    .bp-bottom-nav-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .bp-bottom-nav-arrow {
+      color: #7ea1c9;
+      font-weight: 700;
+      letter-spacing: -1px;
     }
   `;
   document.head.appendChild(style);
@@ -220,7 +227,7 @@ export async function getUnreadMailCount(playerId) {
 }
 
 export function mountBottomNav(options = {}) {
-  const { hide = false, exclude = [], includeChat = false, includeForum = false } = options;
+  const { hide = false, exclude = [] } = options;
   ensureHudStyles();
 
   let navEl = document.getElementById('bp-bottom-nav');
@@ -232,15 +239,10 @@ export function mountBottomNav(options = {}) {
   const prefix = basePrefix();
   const links = [
     { icon: '↩️', label: t('home'), href: `${prefix}game.html` },
-    { icon: '✉️', label: t('mail'), href: `${prefix}pages/mail.html` }
+    { icon: '✉️', label: t('mail'), href: `${prefix}pages/mail.html` },
+    { icon: '💬', label: t('chat'), href: `${prefix}pages/chat.html` },
+    { icon: '📌', label: t('forum'), href: `${prefix}pages/forum.html` }
   ];
-
-  if (includeChat) {
-    links.push({ icon: '💬', label: t('chat'), href: `${prefix}pages/chat.html` });
-  }
-  if (includeForum) {
-    links.push({ icon: '📌', label: t('forum'), href: `${prefix}pages/forum.html` });
-  }
 
   if (!navEl) {
     navEl = document.createElement('nav');
@@ -249,11 +251,15 @@ export function mountBottomNav(options = {}) {
   }
 
   navEl.innerHTML = `
-    <div class="bp-bottom-nav-grid">
+    <div class="bp-bottom-nav-list">
       ${links
         .map(
-          (item) =>
-            `<a class="bp-bottom-nav-link" href="${item.href}"><span>${item.icon}</span><span>${item.label}</span></a>`
+          (item) => `
+            <a class="bp-bottom-nav-row" href="${item.href}">
+              <span class="bp-bottom-nav-left"><span>${item.icon}</span><span>${item.label}</span></span>
+              <span class="bp-bottom-nav-arrow">&gt;&gt;</span>
+            </a>
+          `
         )
         .join('')}
     </div>
