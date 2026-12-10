@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Пасека</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: calc(100vh - 86px);
+      background: #131c26;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      display: flex;
+      flex-direction: column;
+    }
+    .sec-head {
+      padding: 7px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6c445;
+      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
+      border-top: 1px solid #2d4157;
+      border-bottom: 1px solid #2d4157;
+    }
+    .apiary-sub {
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 12px;
+      color: #b7c6d8;
+      background: #182330;
+      border-bottom: 1px solid #26374b;
+    }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      background: #19212e;
+    }
+    .nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      color: #eef3fa;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #243347 0%, #1c2737 100%);
+      border-bottom: 1px solid #121720;
+      border-top: 1px solid #2d3e56;
+    }
+    .nav-row:hover {
+      background: linear-gradient(180deg, #2c3e57 0%, #223044 100%);
+      color: #ffd55a;
+    }
+    .nav-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-arrow {
+      color: #7ea1c9;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      margin-top: auto;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      color: #eef3fa;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
+      border-top: 1px solid #2c4159;
+      border-bottom: 1px solid #0e151d;
+    }
+    .menu-item:hover {
+      background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
+      color: #ffd55a;
+    }
+    .menu-arrow {
+      color: #55a6ff;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="sec-head" id="sec-head">🏡 Пасека</div>
+    <div class="apiary-sub" id="apiary-sub">Хозяйство, добыча ресурсов и торговля</div>
+
+    <nav class="nav-list" id="paseka-menu"></nav>
+
+    <nav class="menu-stack">
+      <a class="menu-item" href="../game.html">
+        <span id="m-home">↩️ На главную</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+    </nav>
+  </div>
+
+  <script type="module">
+    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
+
+    const I18N = {
+      ru: {
+        secHead: '🏡 Пасека',
+        sub: 'Хозяйство, добыча ресурсов и торговля',
+        mHome: '↩️ На главную',
+        items: [
+          { icon: '🍯', label: 'Улей и добыча', href: './hive.html' },
+          { icon: '🛒', label: 'Лавка ресурсов', href: './shop.html' }
+        ]
+      },
+      ua: {
+        secHead: '🏡 Пасіка',
+        sub: 'Господарство, видобуток ресурсів та торгівля',
+        mHome: '↩️ На головну',
+        items: [
+          { icon: '🍯', label: 'Вулик та видобуток', href: './hive.html' },
+          { icon: '🛒', label: 'Крамниця ресурсів', href: './shop.html' }
+        ]
+      }
+    };
+
+    const player = await initGamePage({ requireAuth: true });
+    if (!player) throw new Error('Unauthorized');
+
+    async function renderPaseka() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      document.documentElement.lang = lang;
+      document.getElementById('sec-head').textContent = d.secHead;
+      document.getElementById('apiary-sub').textContent = d.sub;
+      document.getElementById('m-home').textContent = d.mHome;
+
+      await mountHud(player, { requireAuth: true });
+
+      document.getElementById('paseka-menu').innerHTML = d.items
+        .map(
+          (item) => `
+            <a class="nav-row" href="${item.href}">
+              <span class="nav-left"><span>${item.icon}</span><span>${item.label}</span></span>
+              <span class="nav-arrow">&gt;&gt;</span>
+            </a>
+          `
+        )
+        .join('');
+    }
+
+    await renderPaseka();
+  </script>
+</body>
+</html>
