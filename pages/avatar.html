@@ -248,9 +248,10 @@
         saveCustom: 'Сохранить своё фото',
         needFileAndRules: 'Выберите файл и отметьте согласие с правилами.',
         tooBigRaw: 'Исходный файл слишком большой (максимум 8 МБ).',
-        savedPreset: 'Аватар сохранён!',
-        savedCustom: (id) => `Фото для ID ${id} сжато и сохранено!`,
-        metaInfo: (id, w, h, kb) => `ID: ${id} • Размер: ${w}×${h} px • Вес: ~${kb} КБ`
+        savedPreset: (num) => `Аватар для ID ${num} сохранён!`,
+        savedCustom: (num) => `Фото для ID ${num} сжато и сохранено!`,
+        metaInfo: (num, w, h, kb) => `ID: ${num} • Размер: ${w}×${h} px • Вес: ~${kb} КБ`,
+        metaDefault: (num) => `ID: ${num} • Максимум: 350×400 px • Сжатие для экономии трафика`
       },
       ua: {
         pageTitle: 'Аватар',
@@ -262,14 +263,30 @@
         saveCustom: 'Зберегти своє фото',
         needFileAndRules: 'Оберіть файл і підтвердьте правила.',
         tooBigRaw: 'Вихідний файл занадто великий (максимум 8 МБ).',
-        savedPreset: 'Аватар збережено!',
-        savedCustom: (id) => `Фото для ID ${id} стиснуто та збережено!`,
-        metaInfo: (id, w, h, kb) => `ID: ${id} • Розмір: ${w}×${h} px • Вага: ~${kb} КБ`
+        savedPreset: (num) => `Аватар для ID ${num} збережено!`,
+        savedCustom: (num) => `Фото для ID ${num} стиснуто та збережено!`,
+        metaInfo: (num, w, h, kb) => `ID: ${num} • Розмір: ${w}×${h} px • Вага: ~${kb} КБ`,
+        metaDefault: (num) => `ID: ${num} • Максимум: 350×400 px • Сжатие для экономии трафика`
       }
     };
 
     const player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
+
+    let playerNum = player.player_num;
+    if ((playerNum === undefined || playerNum === null) && player.id) {
+      const { data: row } = await supabase
+        .from('players')
+        .select('player_num')
+        .eq('id', player.id)
+        .maybeSingle();
+      if (row?.player_num !== undefined && row?.player_num !== null) {
+        playerNum = row.player_num;
+      }
+    }
+
+    const displayId = playerNum ?? 'guest';
+    const safePlayerNum = String(displayId).replace(/[^a-zA-Z0-9_-]/g, '_');
 
     const lang = getLang();
     const d = I18N[lang] || I18N.ru;
@@ -291,8 +308,9 @@
     const saveCustomBtn = document.getElementById('btn-save-custom');
     const statusMsgEl = document.getElementById('status-msg');
 
-    const safePlayerId = String(player.id || 'guest').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const localCacheKey = `bw_avatar_url_${player.id || 'guest'}`;
+    metaEl.textContent = d.metaDefault(displayId);
+
+    const localCacheKey = `bw_avatar_url_${player.id || safePlayerNum}`;
     let currentUrl = localStorage.getItem(localCacheKey) || player.avatar_url || '../Avatars/bee.png';
     previewEl.src = currentUrl;
 
@@ -384,7 +402,7 @@
             fileSizeKb: 0,
             status: 'approved'
           });
-          if (ok) setStatus(d.savedPreset, false);
+          if (ok) setStatus(d.savedPreset(displayId), false);
         });
       });
     }
@@ -454,7 +472,7 @@
         const { blob, width, height } = await compressImageToBlob(file, wStr, hStr);
         const sizeKb = Math.max(1, Math.round(blob.size / 1024));
 
-        const path = `player_${safePlayerId}/avatar.jpg`;
+        const path = `player_${safePlayerNum}/avatar.jpg`;
         const { error: upErr } = await supabase.storage
           .from('avatars')
           .upload(path, blob, {
@@ -470,7 +488,7 @@
 
         const displayUrl = withCacheBust(publicUrl);
         currentUrl = displayUrl;
-        metaEl.textContent = d.metaInfo(player.id || safePlayerId, width, height, sizeKb);
+        metaEl.textContent = d.metaInfo(displayId, width, height, sizeKb);
 
         const ok = await persistAvatarRecord({
           type: 'custom',
@@ -483,7 +501,7 @@
         });
 
         if (ok) {
-          setStatus(d.savedCustom(player.id || safePlayerId), false);
+          setStatus(d.savedCustom(displayId), false);
           renderPresets();
         }
       } catch (e) {
