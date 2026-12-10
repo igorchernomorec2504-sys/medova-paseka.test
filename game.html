@@ -47,6 +47,81 @@
     .welcome-online strong {
       color: #6ee787;
     }
+    .daily-gift-banner {
+      margin: 8px 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #2d2616 0%, #1d1a14 100%);
+      border: 1px solid #f6c445;
+      box-shadow: 0 2px 10px rgba(246, 196, 69, 0.16);
+    }
+    .gift-banner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .gift-banner-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffd55a;
+    }
+    .gift-banner-timer {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ff9f43;
+      background: #14171d;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #4a3b1c;
+      white-space: nowrap;
+    }
+    .gift-banner-desc {
+      font-size: 11px;
+      color: #d6dfeb;
+      margin-bottom: 6px;
+    }
+    .gift-banner-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .gift-banner-res {
+      font-size: 12px;
+      font-weight: 700;
+      color: #8cf09a;
+    }
+    .btn-claim-gift {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #f6c445;
+      background: linear-gradient(180deg, #c26d19 0%, #7a3c08 100%);
+      color: #fff6d6;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-claim-gift:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+    .btn-claim-gift:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    .gift-toast {
+      margin: 8px 10px 0;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: #1b3322;
+      border: 1px solid #356341;
+      color: #8cf09a;
+      font-size: 12px;
+      text-align: center;
+      display: none;
+    }
     .nav-list {
       display: flex;
       flex-direction: column;
@@ -121,6 +196,9 @@
       </div>
     </section>
 
+    <div class="gift-toast" id="gift-toast"></div>
+    <div id="global-gift-slot"></div>
+
     <nav class="nav-list" id="main-menu"></nav>
 
     <footer class="footer-bar">
@@ -135,12 +213,14 @@
 
   <script type="module">
     import { supabase, setOnlineStatus, setSessionPlayerId } from './assets/supabase.js';
-    import { initGamePage, getLang, setLang, mountHud } from './assets/ui.js';
+    import { initGamePage, getLang, setLang, mountHud, formatDuration } from './assets/ui.js';
 
     const I18N = {
       ru: {
         welcome: 'Добро пожаловать!',
         onlinePrefix: 'Рядом с тобой пчёл (онлайн):',
+        claimGift: 'Забрать подарок',
+        giftClaimedMsg: 'Подарок зачислен на ваш склад!',
         logout: 'Выход',
         copy: 'Пчелиные Войны • Браузерная RPG',
         menu: [
@@ -156,6 +236,8 @@
       ua: {
         welcome: 'Ласкаво просимо!',
         onlinePrefix: 'Поряд з тобою бджіл (онлайн):',
+        claimGift: 'Забрати подарунок',
+        giftClaimedMsg: 'Подарунок зараховано на ваш склад!',
         logout: 'Вихід',
         copy: 'Бджолині Війни • Браузерна RPG',
         menu: [
@@ -170,13 +252,25 @@
       }
     };
 
-    const player = await initGamePage({ requireAuth: true });
+    let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
     const langRuBtn = document.getElementById('lang-ru');
     const langUaBtn = document.getElementById('lang-ua');
     const btnLogout = document.getElementById('btn-logout');
     const menuEl = document.getElementById('main-menu');
+    const giftSlotEl = document.getElementById('global-gift-slot');
+    const giftToastEl = document.getElementById('gift-toast');
+
+    let giftTimer = null;
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
     async function getOnlinePlayersCount() {
       const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
@@ -188,6 +282,124 @@
 
       if (error || !count) return 1;
       return count;
+    }
+
+    async function renderGlobalGiftBanner() {
+      if (giftTimer) {
+        clearInterval(giftTimer);
+        giftTimer = null;
+      }
+
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const nowIso = new Date().toISOString();
+
+      // Берём только самый свежий активный подарок (не старше 48 часов)
+      const { data: activeGift } = await supabase
+        .from('global_gifts')
+        .select('*')
+        .eq('is_active', true)
+        .gt('expires_at', nowIso)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!activeGift) {
+        giftSlotEl.innerHTML = '';
+        return;
+      }
+
+      // Проверяем, не забрал ли игрок уже этот подарок
+      const { data: existingClaim } = await supabase
+        .from('global_gift_claims')
+        .select('id')
+        .eq('gift_id', activeGift.id)
+        .eq('player_id', player.id)
+        .maybeSingle();
+
+      if (existingClaim) {
+        giftSlotEl.innerHTML = '';
+        return;
+      }
+
+      const resParts = [];
+      if (Number(activeGift.gift_honey) > 0) resParts.push(`+${activeGift.gift_honey} 🍯`);
+      if (Number(activeGift.gift_pollen) > 0) resParts.push(`+${activeGift.gift_pollen} 🌼`);
+      if (Number(activeGift.gift_perga) > 0) resParts.push(`+${activeGift.gift_perga} 🥖`);
+
+      giftSlotEl.innerHTML = `
+        <section class="daily-gift-banner">
+          <div class="gift-banner-top">
+            <div class="gift-banner-title">🎁 ${esc(activeGift.title)}</div>
+            <div class="gift-banner-timer" id="gg-countdown">--:--:--</div>
+          </div>
+          ${activeGift.description ? `<div class="gift-banner-desc">${esc(activeGift.description)}</div>` : ''}
+          <div class="gift-banner-bottom">
+            <div class="gift-banner-res">${resParts.join(' · ')}</div>
+            <button type="button" class="btn-claim-gift" id="btn-claim-gg">${d.claimGift}</button>
+          </div>
+        </section>
+      `;
+
+      const countdownEl = document.getElementById('gg-countdown');
+      const endMs = new Date(activeGift.expires_at).getTime();
+
+      const updateTimer = () => {
+        const left = endMs - Date.now();
+        if (left <= 0) {
+          clearInterval(giftTimer);
+          giftSlotEl.innerHTML = '';
+          return;
+        }
+        if (countdownEl) {
+          countdownEl.textContent = `⏳ ${formatDuration(left)}`;
+        }
+      };
+
+      updateTimer();
+      giftTimer = setInterval(updateTimer, 1000);
+
+      document.getElementById('btn-claim-gg').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+
+        // Повторная проверка срока действия
+        if (Date.now() >= endMs) {
+          giftSlotEl.innerHTML = '';
+          return;
+        }
+
+        // Фиксируем получение (уникальный индекс защищает от повторного клика)
+        const { error: claimErr } = await supabase.from('global_gift_claims').insert({
+          gift_id: activeGift.id,
+          player_id: player.id
+        });
+
+        if (claimErr) {
+          giftSlotEl.innerHTML = '';
+          return;
+        }
+
+        const { data: updatedPlayer } = await supabase
+          .from('players')
+          .update({
+            honey: Number(player.honey ?? 0) + Number(activeGift.gift_honey ?? 0),
+            pollen: Number(player.pollen ?? 0) + Number(activeGift.gift_pollen ?? 0),
+            perga: Number(player.perga ?? 0) + Number(activeGift.gift_perga ?? 0)
+          })
+          .eq('id', player.id)
+          .select('*')
+          .single();
+
+        if (updatedPlayer) {
+          player = updatedPlayer;
+          await mountHud(player, { requireAuth: true });
+        }
+
+        giftSlotEl.innerHTML = '';
+        giftToastEl.textContent = `🎉 ${d.giftClaimedMsg} (${resParts.join(' ')})`;
+        giftToastEl.style.display = 'block';
+      });
     }
 
     async function renderPage() {
@@ -204,6 +416,7 @@
       document.getElementById('footer-copy').textContent = d.copy;
 
       await mountHud(player, { requireAuth: true });
+      await renderGlobalGiftBanner();
 
       menuEl.innerHTML = d.menu
         .map(
