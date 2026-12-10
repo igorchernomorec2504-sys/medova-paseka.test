@@ -82,7 +82,25 @@
     }
     .hero-sub {
       font-size: 11px;
-      color: #9fb0c7;
+      color: #c5d4e8;
+    }
+    .hero-sub strong {
+      color: #6ee787;
+    }
+    .xp-bar-wrap {
+      width: 100%;
+      height: 6px;
+      background: #0e151f;
+      border: 1px solid #2c3e55;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .xp-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #e09f24 0%, #ffd55a 100%);
+      transition: width 0.25s ease;
     }
     .stat-list {
       display: flex;
@@ -153,7 +171,11 @@
       <div class="hero-meta">
         <div class="hero-name" id="hero-name">Пасечник</div>
         <div class="hero-rank" id="hero-rank">★ Уровень 1</div>
-        <div class="hero-sub" id="hero-xp">Опыт: 0 XP</div>
+        <div class="hero-sub" id="hero-xp">Заработано: 0 XP</div>
+        <div class="hero-sub" id="hero-xp-left">До след. уровня: 5 XP</div>
+        <div class="xp-bar-wrap">
+          <div class="xp-bar-fill" id="hero-xp-bar"></div>
+        </div>
       </div>
     </section>
 
@@ -182,7 +204,7 @@
   <script type="module">
     import { supabase } from '../assets/supabase.js';
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
-    import * as levelsMod from '../assets/levels.js';
+    import { calculateLevelState } from '../assets/levels.js';
 
     const I18N = {
       ru: {
@@ -190,7 +212,8 @@
         secStats: '⚔️ Боевые характеристики',
         secBag: '🍯 Припасы пасечника',
         levelLine: (lvl, title) => (title ? `★ Уровень ${lvl} • ${title}` : `★ Уровень ${lvl}`),
-        xpLine: (cur, next) => (next ? `Опыт: ${cur} / ${next} XP` : `Опыт: ${cur} XP`),
+        xpEarned: (cur, next) => `Заработано опыта: <strong>${cur}</strong> / ${next} XP`,
+        xpLeft: (left, nextLvl) => `До ${nextLvl}-го уровня осталось: <strong>${left} XP</strong>`,
         hp: 'Живучесть (здоровье)',
         str: 'Сила (атака)',
         def: 'Защита',
@@ -208,7 +231,8 @@
         secStats: '⚔️ Бойові характеристики',
         secBag: '🍯 Припаси пасічника',
         levelLine: (lvl, title) => (title ? `★ Рівень ${lvl} • ${title}` : `★ Рівень ${lvl}`),
-        xpLine: (cur, next) => (next ? `Досвід: ${cur} / ${next} XP` : `Досвід: ${cur} XP`),
+        xpEarned: (cur, next) => `Зароблено досвіду: <strong>${cur}</strong> / ${next} XP`,
+        xpLeft: (left, nextLvl) => `До ${nextLvl}-го рівня залишилось: <strong>${left} XP</strong>`,
         hp: 'Живучість (здоров’я)',
         str: 'Сила (атака)',
         def: 'Захист',
@@ -312,30 +336,6 @@
       return '../Avatars/bee.png';
     }
 
-    function readLevelInfo(p, lang) {
-      const totalXp = Number(p.xp ?? p.exp ?? 0);
-      try {
-        if (typeof levelsMod.getLevelState === 'function') {
-          const st = levelsMod.getLevelState(totalXp, lang) || levelsMod.getLevelState(p, lang);
-          if (st && typeof st === 'object') {
-            return {
-              level: Number(st.level ?? p.level ?? 1),
-              title: st.title || st.rank || '',
-              curXp: Number(st.currentXp ?? st.xpInLevel ?? totalXp),
-              nextXp: st.nextLevelXp ?? st.requiredXp ?? null
-            };
-          }
-        }
-      } catch (_) {}
-
-      return {
-        level: Number(p.level ?? 1),
-        title: p.rank || '',
-        curXp: totalXp,
-        nextXp: null
-      };
-    }
-
     function numVal(p, keys, fallback) {
       for (const k of keys) {
         if (p[k] !== undefined && p[k] !== null && p[k] !== '') {
@@ -371,7 +371,9 @@
       };
       avatarImg.src = targetAvatar;
 
-      const lvlInfo = readLevelInfo(player, lang);
+      const totalExp = Number(player.exp ?? player.xp ?? 0);
+      const lvlState = calculateLevelState(totalExp, lang);
+
       const displayName =
         player.nickname ||
         player.username ||
@@ -379,11 +381,13 @@
         (player.player_num ? `Пасечник #${player.player_num}` : 'Пасечник');
 
       document.getElementById('hero-name').textContent = displayName;
-      document.getElementById('hero-rank').textContent = d.levelLine(lvlInfo.level, lvlInfo.title);
-      document.getElementById('hero-xp').textContent = d.xpLine(lvlInfo.curXp, lvlInfo.nextXp);
+      document.getElementById('hero-rank').textContent = d.levelLine(lvlState.level, lvlState.title);
+      document.getElementById('hero-xp').innerHTML = d.xpEarned(lvlState.exp, lvlState.nextLevelExp);
+      document.getElementById('hero-xp-left').innerHTML = d.xpLeft(lvlState.expToNext, lvlState.level + 1);
+      document.getElementById('hero-xp-bar').style.width = `${lvlState.progressPct}%`;
 
-      const hpCur = numVal(player, ['hp', 'health', 'current_hp'], 50);
-      const hpMax = numVal(player, ['max_hp', 'hp_max', 'max_health'], Math.max(50, hpCur));
+      const hpCur = numVal(player, ['hp_current', 'current_hp', 'hp'], 50);
+      const hpMax = numVal(player, ['hp_max', 'max_hp'], Math.max(50, hpCur));
       const str = numVal(player, ['attack', 'strength', 'power', 'atk', 'str'], 10);
       const def = numVal(player, ['defense', 'defence', 'armor', 'def'], 5);
       const agi = numVal(player, ['agility', 'dexterity', 'speed', 'agi'], 5);
