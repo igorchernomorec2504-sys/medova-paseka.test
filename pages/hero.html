@@ -388,9 +388,9 @@
 
       const hpCur = numVal(player, ['hp_current', 'current_hp', 'hp'], 50);
       const hpMax = numVal(player, ['hp_max', 'max_hp'], Math.max(50, hpCur));
-      const str = numVal(player, ['attack', 'strength', 'power', 'atk', 'str'], 10);
-      const def = numVal(player, ['defense', 'defence', 'armor', 'def'], 5);
-      const agi = numVal(player, ['agility', 'dexterity', 'speed', 'agi'], 5);
+      const str = numVal(player, ['strength', 'attack', 'atk', 'str'], 10);
+      const def = numVal(player, ['defense', 'defence', 'armor', 'def', 'power'], 5);
+      const agi = numVal(player, ['speed', 'agility', 'dexterity', 'agi'], 5);
       const luck = numVal(player, ['luck', 'crit', 'fortune'], 0);
 
       document.getElementById('combat-stats').innerHTML = `
