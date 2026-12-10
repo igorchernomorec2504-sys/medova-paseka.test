@@ -8,6 +8,9 @@ const DICT = {
     gameTitle: '🐝 Пчелиные Войны 🐝',
     gameSub: 'Защити улей и укрепи рой',
     mail: 'Почта',
+    home: 'Главная',
+    chat: 'Чат',
+    forum: 'Форум',
     lvl: 'Ур.',
     hp: 'Здоровье',
     honey: 'Мёд',
@@ -21,6 +24,9 @@ const DICT = {
     gameTitle: '🐝 Бджолині Війни 🐝',
     gameSub: 'Захисти вулик та зміцни рій',
     mail: 'Пошта',
+    home: 'Головна',
+    chat: 'Чат',
+    forum: 'Форум',
     lvl: 'Рів.',
     hp: 'Здоров’я',
     honey: 'Мед',
@@ -60,6 +66,15 @@ export function formatDuration(ms) {
 
 export function formatClock(date = new Date()) {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function isExcludedFromBottomNav(excludeList = []) {
+  const path = window.location.pathname.toLowerCase();
+  const defaults = ['chat.html', 'forum.html'];
+  const extra = excludeList.map((item) =>
+    item.endsWith('.html') ? item.toLowerCase() : `${item.toLowerCase()}.html`
+  );
+  return [...defaults, ...extra].some((file) => path.endsWith(`/${file}`) || path === `/${file}`);
 }
 
 function ensureHudStyles() {
@@ -149,6 +164,41 @@ function ensureHudStyles() {
       font-weight: 700;
       margin-left: 2px;
     }
+    .bp-bottom-nav {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #141c27;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      border-bottom: 1px solid #263545;
+      border-top: 2px solid #3c5472;
+      font-family: Arial, Helvetica, sans-serif;
+      box-sizing: border-box;
+    }
+    .bp-bottom-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    }
+    .bp-bottom-nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 9px 8px;
+      color: #ffd55a;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #1e2d40 0%, #141e2b 100%);
+      border-right: 1px solid #26364a;
+    }
+    .bp-bottom-nav-link:last-child {
+      border-right: none;
+    }
+    .bp-bottom-nav-link:hover {
+      background: linear-gradient(180deg, #283c54 0%, #1a283a 100%);
+      color: #ffffff;
+    }
   `;
   document.head.appendChild(style);
 }
@@ -165,8 +215,55 @@ export async function getUnreadMailCount(playerId) {
   return count || 0;
 }
 
+export function mountBottomNav(options = {}) {
+  const { hide = false, exclude = [], includeChat = false, includeForum = false } = options;
+  ensureHudStyles();
+
+  let navEl = document.getElementById('bp-bottom-nav');
+  if (hide || isExcludedFromBottomNav(exclude)) {
+    if (navEl) navEl.remove();
+    return;
+  }
+
+  const prefix = basePrefix();
+  const links = [
+    { icon: '↩️', label: t('home'), href: `${prefix}game.html` },
+    { icon: '✉️', label: t('mail'), href: `${prefix}pages/mail.html` }
+  ];
+
+  if (includeChat) {
+    links.push({ icon: '💬', label: t('chat'), href: `${prefix}pages/chat.html` });
+  }
+  if (includeForum) {
+    links.push({ icon: '📌', label: t('forum'), href: `${prefix}pages/forum.html` });
+  }
+
+  if (!navEl) {
+    navEl = document.createElement('nav');
+    navEl.id = 'bp-bottom-nav';
+    navEl.className = 'bp-bottom-nav';
+    const shell = document.querySelector('.page-shell');
+    if (shell) {
+      shell.after(navEl);
+    } else {
+      document.body.append(navEl);
+    }
+  }
+
+  navEl.innerHTML = `
+    <div class="bp-bottom-nav-grid">
+      ${links
+        .map(
+          (item) =>
+            `<a class="bp-bottom-nav-link" href="${item.href}"><span>${item.icon}</span><span>${item.label}</span></a>`
+        )
+        .join('')}
+    </div>
+  `;
+}
+
 export async function mountHud(player, options = {}) {
-  const { requireAuth = true } = options;
+  const { requireAuth = true, hideBottomNav = false, excludeBottomNav = [] } = options;
   const prefix = basePrefix();
 
   if (!player && requireAuth) {
@@ -223,6 +320,8 @@ export async function mountHud(player, options = {}) {
       </div>
     </div>
   `;
+
+  mountBottomNav({ hide: hideBottomNav, exclude: excludeBottomNav });
 
   const clockEl = document.getElementById('bp-hud-clock');
   if (window.__bpHudClockInterval) {
