@@ -79,8 +79,34 @@
       font-weight: 700;
       letter-spacing: -1px;
     }
-    .footer-bar {
+    .bottom-quick-bar {
       margin-top: auto;
+      border-top: 2px solid #3c5472;
+      background: #151d28;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .bottom-quick-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 8px;
+      color: #ffd55a;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      border-right: 1px solid #26364a;
+      background: linear-gradient(180deg, #1d2c3e 0%, #141e2b 100%);
+    }
+    .bottom-quick-link:last-child {
+      border-right: none;
+    }
+    .bottom-quick-link:hover {
+      background: linear-gradient(180deg, #273b52 0%, #1a2738 100%);
+      color: #ffffff;
+    }
+    .footer-bar {
       padding: 10px 8px 12px;
       background: #141922;
       border-top: 1px solid #293344;
@@ -123,6 +149,11 @@
 
     <nav class="nav-list" id="main-menu"></nav>
 
+    <nav class="bottom-quick-bar" id="bottom-quick-bar">
+      <a class="bottom-quick-link" href="./game.html" id="q-home">↩️ Главная</a>
+      <a class="bottom-quick-link" href="./pages/mail.html" id="q-mail">✉️ Почта</a>
+    </nav>
+
     <footer class="footer-bar">
       <div class="footer-links">
         <button type="button" class="footer-btn" id="lang-ru">RU</button>
@@ -141,6 +172,8 @@
       ru: {
         welcome: 'Добро пожаловать!',
         onlinePrefix: 'Рядом с тобой пчёл (онлайн):',
+        qHome: '↩️ Главная',
+        qMail: '✉️ Почта',
         logout: 'Выход',
         copy: 'Пчелиные Войны • Браузерная RPG',
         menu: [
@@ -148,8 +181,7 @@
           { icon: '📋', label: 'Ежедневные задания', href: './pages/events.html' },
           { icon: '👑', label: 'Герой / Пасечник', href: './pages/hero.html' },
           { icon: '⚔️', label: 'Схватки и бои', href: './pages/battles.html' },
-          { icon: '🍯', label: 'Улей и добыча', href: './pages/hive.html' },
-          { icon: '🛒', label: 'Лавка ресурсов', href: './pages/shop.html' },
+          { icon: '🏡', label: 'Пасека', href: './pages/paseka.html' },
           { icon: '📜', label: 'История ресурсов и боёв', href: './pages/history.html' },
           { icon: '✉️', label: 'Почта и подарки', href: './pages/mail.html' }
         ]
@@ -157,6 +189,8 @@
       ua: {
         welcome: 'Ласкаво просимо!',
         onlinePrefix: 'Поряд з тобою бджіл (онлайн):',
+        qHome: '↩️ Головна',
+        qMail: '✉️ Пошта',
         logout: 'Вихід',
         copy: 'Бджолині Війни • Браузерна RPG',
         menu: [
@@ -164,8 +198,7 @@
           { icon: '📋', label: 'Щоденні завдання', href: './pages/events.html' },
           { icon: '👑', label: 'Герой / Пасічник', href: './pages/hero.html' },
           { icon: '⚔️', label: 'Сутички та бої', href: './pages/battles.html' },
-          { icon: '🍯', label: 'Вулик та видобуток', href: './pages/hive.html' },
-          { icon: '🛒', label: 'Крамниця ресурсів', href: './pages/shop.html' },
+          { icon: '🏡', label: 'Пасіка', href: './pages/paseka.html' },
           { icon: '📜', label: 'Історія ресурсів та боїв', href: './pages/history.html' },
           { icon: '✉️', label: 'Пошта та подарунки', href: './pages/mail.html' }
         ]
@@ -202,6 +235,8 @@
 
       document.getElementById('welcome-title').textContent = d.welcome;
       document.getElementById('online-prefix').textContent = d.onlinePrefix;
+      document.getElementById('q-home').textContent = d.qHome;
+      document.getElementById('q-mail').textContent = d.qMail;
       btnLogout.textContent = d.logout;
       document.getElementById('footer-copy').textContent = d.copy;
 
