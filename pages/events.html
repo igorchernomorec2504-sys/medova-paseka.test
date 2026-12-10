@@ -297,49 +297,69 @@
 
     const listEl = document.getElementById('events-list');
     const msgEl = document.getElementById('msg-box');
+    let claimedQuestKeys = new Set();
 
-    function todayKey() {
+    function todayDateStr() {
       const now = new Date();
       const y = now.getFullYear();
       const m = String(now.getMonth() + 1).padStart(2, '0');
       const d = String(now.getDate()).padStart(2, '0');
-      return `bw_events_${player.id}_${y}-${m}-${d}`;
+      return `${y}-${m}-${d}`;
     }
 
-    function getCompletedIds() {
-      try {
-        const raw = localStorage.getItem(todayKey());
-        const arr = raw ? JSON.parse(raw) : [];
-        return Array.isArray(arr) ? arr : [];
-      } catch (_) {
-        return [];
+    function dailyQuestKey(eventId) {
+      return `daily:${todayDateStr()}:${eventId}`;
+    }
+
+    function levelQuestKey(lvl) {
+      return `level:${Number(lvl)}`;
+    }
+
+    async function loadQuestsFromDb() {
+      const { data, error } = await supabase
+        .from('player_quests')
+        .select('quest_key, claimed')
+        .eq('player_id', player.id);
+
+      if (error) {
+        showMsg(error.message, true);
+        return;
       }
+
+      const set = new Set();
+      (data || []).forEach((row) => {
+        if (row.claimed && row.quest_key) {
+          set.add(row.quest_key);
+        }
+      });
+      claimedQuestKeys = set;
     }
 
-    function markCompleted(eventId) {
-      const set = new Set(getCompletedIds());
-      set.add(eventId);
-      localStorage.setItem(todayKey(), JSON.stringify(Array.from(set)));
+    async function saveQuestClaimedToDb(questKey, target = 1) {
+      const { error } = await supabase.from('player_quests').upsert(
+        {
+          player_id: player.id,
+          quest_key: questKey,
+          progress: target,
+          target,
+          claimed: true,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: 'player_id,quest_key' }
+      );
+      if (error) throw error;
+      claimedQuestKeys.add(questKey);
     }
 
-    function claimedLevelsKey() {
-      return `bw_claimed_level_rewards_${player.id}`;
-    }
-
-    function getClaimedLevels() {
-      try {
-        const raw = localStorage.getItem(claimedLevelsKey());
-        const arr = raw ? JSON.parse(raw) : [];
-        return Array.isArray(arr) ? arr : [];
-      } catch (_) {
-        return [];
-      }
-    }
-
-    function markLevelClaimed(lvl) {
-      const set = new Set(getClaimedLevels());
-      set.add(Number(lvl));
-      localStorage.setItem(claimedLevelsKey(), JSON.stringify(Array.from(set)));
+    async function logHistoryEntry({ kind, resType = null, amount = 0, title, details = null }) {
+      await supabase.from('player_history').insert({
+        player_id: player.id,
+        kind,
+        res_type: resType,
+        amount,
+        title,
+        details
+      });
     }
 
     function showMsg(text, isError = false) {
@@ -352,8 +372,7 @@
       const st = calculateLevelState(totalExp, lang);
       const targetLevel = st.level + 1;
       const nextEntry = getLevelEntry(targetLevel);
-      const claimedLevels = new Set(getClaimedLevels());
-      const alreadyClaimed = claimedLevels.has(targetLevel);
+      const alreadyClaimed = claimedQuestKeys.has(levelQuestKey(targetLevel));
       const canClaim = !alreadyClaimed && st.expToNext <= 0;
 
       return {
@@ -372,8 +391,7 @@
     async function renderEvents() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const doneIds = new Set(getCompletedIds());
-      const dailyDoneCount = DAILY_EVENTS.filter((ev) => doneIds.has(ev.id)).length;
+      const dailyDoneCount = DAILY_EVENTS.filter((ev) => claimedQuestKeys.has(dailyQuestKey(ev.id))).length;
 
       document.getElementById('sec-head').textContent = d.secHead;
       document.getElementById('lbl-progress').textContent = d.progress;
@@ -410,7 +428,7 @@
 
       const dailyCardsHtml = DAILY_EVENTS.map((ev) => {
         const text = ev[lang] || ev.ru;
-        const isDone = doneIds.has(ev.id);
+        const isDone = claimedQuestKeys.has(dailyQuestKey(ev.id));
 
         return `
           <article class="event-card ${isDone ? 'done' : ''}">
@@ -449,10 +467,14 @@
       const lvlInfo = getLevelQuestInfo(lang, d);
       if (!lvlInfo.canClaim) return;
 
+      const addHoney = Number(lvlInfo.nextEntry.honey ?? 0);
+      const addPollen = Number(lvlInfo.nextEntry.pollen ?? 0);
+      const addPerga = Number(lvlInfo.nextEntry.perga ?? 0);
+
       const updates = {
-        honey: Number(player.honey ?? 0) + Number(lvlInfo.nextEntry.honey ?? 0),
-        pollen: Number(player.pollen ?? 0) + Number(lvlInfo.nextEntry.pollen ?? 0),
-        perga: Number(player.perga ?? 0) + Number(lvlInfo.nextEntry.perga ?? 0)
+        honey: Number(player.honey ?? 0) + addHoney,
+        pollen: Number(player.pollen ?? 0) + addPollen,
+        perga: Number(player.perga ?? 0) + addPerga
       };
 
       const { data: updatedPlayer, error } = await supabase
@@ -467,8 +489,23 @@
         return;
       }
 
+      try {
+        await saveQuestClaimedToDb(levelQuestKey(lvlInfo.targetLevel), 1);
+        if (addHoney > 0) {
+          await logHistoryEntry({ kind: 'resource', resType: 'honey', amount: addHoney, title: lvlInfo.title });
+        }
+        if (addPollen > 0) {
+          await logHistoryEntry({ kind: 'resource', resType: 'pollen', amount: addPollen, title: lvlInfo.title });
+        }
+        if (addPerga > 0) {
+          await logHistoryEntry({ kind: 'resource', resType: 'perga', amount: addPerga, title: lvlInfo.title });
+        }
+      } catch (err) {
+        showMsg(err.message, true);
+        return;
+      }
+
       player = updatedPlayer;
-      markLevelClaimed(lvlInfo.targetLevel);
       await renderEvents();
 
       const rankName = calculateLevelState(Number(player.exp ?? player.xp ?? 0), lang).title;
@@ -478,8 +515,8 @@
     async function claimEvent(eventId) {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const doneIds = new Set(getCompletedIds());
-      if (doneIds.has(eventId)) return;
+      const qKey = dailyQuestKey(eventId);
+      if (claimedQuestKeys.has(qKey)) return;
 
       const ev = DAILY_EVENTS.find((x) => x.id === eventId);
       if (!ev) return;
@@ -499,14 +536,27 @@
         return;
       }
 
-      player = updatedPlayer;
-      markCompleted(eventId);
-      await renderEvents();
-
       const text = ev[lang] || ev.ru;
+
+      try {
+        await saveQuestClaimedToDb(qKey, 1);
+        await logHistoryEntry({
+          kind: 'resource',
+          resType: ev.rewardField,
+          amount: ev.rewardAmount,
+          title: text.title
+        });
+      } catch (err) {
+        showMsg(err.message, true);
+        return;
+      }
+
+      player = updatedPlayer;
+      await renderEvents();
       showMsg(d.okMsg(text.title, text.rewardText), false);
     }
 
+    await loadQuestsFromDb();
     await renderEvents();
   </script>
 </body>
