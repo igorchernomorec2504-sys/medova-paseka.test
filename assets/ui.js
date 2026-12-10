@@ -166,13 +166,8 @@ function ensureHudStyles() {
     }
     .bp-bottom-nav {
       display: block;
-      max-width: 480px;
       width: 100%;
-      margin: 0 auto;
       background: #141c27;
-      border-left: 1px solid #263545;
-      border-right: 1px solid #263545;
-      border-bottom: 1px solid #263545;
       border-top: 2px solid #f6c445;
       font-family: Arial, Helvetica, sans-serif;
       box-sizing: border-box;
@@ -266,8 +261,11 @@ export function mountBottomNav(options = {}) {
   `;
 
   const shell = document.querySelector('.page-shell');
-  if (shell) {
-    shell.insertAdjacentElement('afterend', navEl);
+  const footer = shell ? shell.querySelector('.footer-bar') : null;
+  if (shell && footer) {
+    shell.insertBefore(navEl, footer);
+  } else if (shell) {
+    shell.appendChild(navEl);
   } else if (!navEl.parentElement) {
     document.body.appendChild(navEl);
   }
