@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Админ-панель</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: calc(100vh - 124px);
+      background: #131c26;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      display: flex;
+      flex-direction: column;
+    }
+    .sec-head {
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ff9f43;
+      background: linear-gradient(90deg, rgba(58,34,18,0.35) 0%, rgba(112,62,28,0.75) 50%, rgba(58,34,18,0.35) 100%);
+      border-top: 1px solid #5c3a22;
+      border-bottom: 1px solid #5c3a22;
+    }
+    .msg-box {
+      margin: 8px 10px 0;
+      padding: 7px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: none;
+    }
+    .msg-box.ok {
+      display: block;
+      background: #1b3322;
+      border: 1px solid #356341;
+      color: #8cf09a;
+    }
+    .msg-box.err {
+      display: block;
+      background: #361d20;
+      border: 1px solid #6b343b;
+      color: #ff9ca6;
+    }
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 8px 10px 0;
+    }
+    .tab-btn {
+      padding: 7px 4px;
+      border-radius: 6px;
+      border: 1px solid #2d4157;
+      background: #182330;
+      color: #b7c6d8;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .tab-btn.active {
+      border-color: #f6c445;
+      background: #28394d;
+      color: #ffd55a;
+    }
+    .section-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card {
+      background: #182330;
+      border: 1px solid #2a3c52;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .card.highlight {
+      border-color: #f6c445;
+      background: #1d2938;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffd55a;
+      margin-bottom: 6px;
+    }
+    .card-meta {
+      font-size: 11px;
+      color: #9fb0c7;
+      margin-bottom: 6px;
+    }
+    .card-body {
+      font-size: 12px;
+      color: #dce6f2;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .form-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #b7c6d8;
+    }
+    .form-input,
+    .form-textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid #344a63;
+      background: #111923;
+      color: #eef1f6;
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .form-textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+    .res-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .btn-submit {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #f6c445;
+      background: linear-gradient(180deg, #b56516 0%, #733908 100%);
+      color: #fff3c4;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-submit:hover {
+      filter: brightness(1.12);
+    }
+    .btn-sm {
+      padding: 5px 8px;
+      border-radius: 5px;
+      border: 1px solid #3a526e;
+      background: #213144;
+      color: #eef3fa;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-sm.red {
+      border-color: #7a3b42;
+      background: #3d1d21;
+      color: #ff9ca6;
+    }
+    .btn-sm.green {
+      border-color: #3f7a50;
+      background: #1f442a;
+      color: #9bf5aa;
+    }
+    .actions-row {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .empty-note {
+      text-align: center;
+      padding: 16px 10px;
+      color: #8fa3bd;
+      font-size: 12px;
+      background: #182330;
+      border: 1px dashed #2c4159;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="sec-head">🛡️ АДМИН-ПАНЕЛЬ</div>
+    <div class="msg-box" id="msg-box"></div>
+    <main id="admin-root"></main>
+  </div>
+
+  <script type="module">
+    import { supabase } from '../assets/supabase.js';
+    import { initGamePage, mountHud, formatDuration } from '../assets/ui.js';
+
+    // Задай свой пин-код для входа в админку
+    const ADMIN_PIN = '1990';
+    const PIN_SESSION_KEY = 'bw_admin_unlocked';
+
+    const player = await initGamePage({ requireAuth: true });
+    if (!player) throw new Error('Unauthorized');
+
+    const rootEl = document.getElementById('admin-root');
+    const msgEl = document.getElementById('msg-box');
+
+    let currentTab = 'gift'; // gift | news | support | players
+    let timerInterval = null;
+
+    function showMsg(text, isError = false) {
+      msgEl.textContent = text;
+      msgEl.className = `msg-box ${isError ? 'err' : 'ok'}`;
+    }
+
+    function clearMsg() {
+      msgEl.className = 'msg-box';
+      msgEl.textContent = '';
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return '';
+      return new Date(iso).toLocaleString([], {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function renderLockScreen() {
+      rootEl.innerHTML = `
+        <div class="section-body">
+          <form class="card" id="pin-form">
+            <div class="card-title">🔐 Вход в панель администратора</div>
+            <div class="form-group">
+              <label class="form-label">Введите пин-код администратора</label>
+              <input type="password" class="form-input" id="admin-pin-input" placeholder="••••" autocomplete="off" />
+            </div>
+            <button type="submit" class="btn-submit">Войти</button>
+          </form>
+        </div>
+      `;
+
+      document.getElementById('pin-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMsg();
+        const val = document.getElementById('admin-pin-input').value.trim();
+        if (val !== ADMIN_PIN) {
+          showMsg('Неверный пин-код!', true);
+          return;
+        }
+        sessionStorage.setItem(PIN_SESSION_KEY, '1');
+        await render();
+      });
+    }
+
+    function renderTabs() {
+      const tabs = [
+        { id: 'gift', label: '🎁 Подарок 48ч' },
+        { id: 'news', label: '📰 Новости' },
+        { id: 'support', label: '🛠️ Поддержка' },
+        { id: 'players', label: '👤 Игроки' }
+      ];
+
+      return `
+        <div class="tabs-bar">
+          ${tabs
+            .map(
+              (t) =>
+                `<button type="button" class="tab-btn ${currentTab === t.id ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`
+            )
+            .join('')}
+        </div>
+      `;
+    }
+
+    function bindTabs() {
+      rootEl.querySelectorAll('[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          clearMsg();
+          currentTab = btn.dataset.tab;
+          await render();
+        });
+      });
+    }
+
+    async function renderGlobalGiftTab() {
+      const nowIso = new Date().toISOString();
+      const { data: activeGift } = await supabase
+        .from('global_gifts')
+        .select('*')
+        .eq('is_active', true)
+        .gt('expires_at', nowIso)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      let claimsCount = 0;
+      if (activeGift) {
+        const { count } = await supabase
+          .from('global_gift_claims')
+          .select('*', { count: 'exact', head: true })
+          .eq('gift_id', activeGift.id);
+        claimsCount = count || 0;
+      }
+
+      rootEl.innerHTML = `
+        ${renderTabs()}
+        <div class="section-body">
+          ${
+            activeGift
+              ? `
+                <div class="card highlight">
+                  <div class="card-title">🔥 Сейчас активен общий подарок</div>
+                  <div class="card-meta">
+                    Осталось: <strong id="active-gift-timer">--:--:--</strong> · Забрали игроков: <strong>${claimsCount}</strong>
+                  </div>
+                  <div class="card-body"><strong>${esc(activeGift.title)}</strong>${
+                    activeGift.description ? `\n${esc(activeGift.description)}` : ''
+                  }</div>
+                  <div class="card-meta" style="margin-top:6px; color:#ffd55a;">
+                    Ресурсы: 🍯 ${activeGift.gift_honey} · 🌼 ${activeGift.gift_pollen} · 🥖 ${activeGift.gift_perga}
+                  </div>
+                  <div class="actions-row">
+                    <button type="button" class="btn-sm red" id="btn-stop-gift" data-id="${activeGift.id}">Остановить раздачу досрочно</button>
+                  </div>
+                </div>
+              `
+              : `<div class="empty-note">Активного подарка на главной сейчас нет.</div>`
+          }
+
+          <form class="card" id="global-gift-form">
+            <div class="card-title">🎁 Запустить новый подарок для всех (на 48 часов)</div>
+            <div class="card-meta">При запуске нового подарка предыдущий автоматически закрывается — подарки не суммируются.</div>
+            <div class="form-group">
+              <label class="form-label">Заголовок подарка</label>
+              <input type="text" class="form-input" id="gg-title" value="Подарок от пасеки!" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Комментарий (необязательно)</label>
+              <input type="text" class="form-input" id="gg-desc" placeholder="Бонус всем активным пчёлам на 48 часов" />
+            </div>
+            <div class="res-grid">
+              <div class="form-group">
+                <label class="form-label">🍯 Мёд</label>
+                <input type="number" min="0" class="form-input" id="gg-honey" value="100" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">🌼 Пыльца</label>
+                <input type="number" min="0" class="form-input" id="gg-pollen" value="10" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">🥖 Перга</label>
+                <input type="number" min="0" class="form-input" id="gg-perga" value="5" />
+              </div>
+            </div>
+            <button type="submit" class="btn-submit">Запустить подарок на 48 часов</button>
+          </form>
+        </div>
+      `;
+
+      bindTabs();
+
+      if (timerInterval) clearInterval(timerInterval);
+      if (activeGift) {
+        const timerEl = document.getElementById('active-gift-timer');
+        const endMs = new Date(activeGift.expires_at).getTime();
+        const tick = () => {
+          if (!timerEl) return;
+          const left = endMs - Date.now();
+          timerEl.textContent = left > 0 ? formatDuration(left) : 'Истёк';
+        };
+        tick();
+        timerInterval = setInterval(tick, 1000);
+
+        document.getElementById('btn-stop-gift').addEventListener('click', async () => {
+          await supabase.from('global_gifts').update({ is_active: false }).eq('id', activeGift.id);
+          showMsg('Раздача подарка остановлена.', false);
+          await renderGlobalGiftTab();
+        });
+      }
+
+      document.getElementById('global-gift-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMsg();
+
+        const title = document.getElementById('gg-title').value.trim() || 'Подарок от Администрации';
+        const description = document.getElementById('gg-desc').value.trim();
+        const honey = Math.max(0, Number(document.getElementById('gg-honey').value || 0));
+        const pollen = Math.max(0, Number(document.getElementById('gg-pollen').value || 0));
+        const perga = Math.max(0, Number(document.getElementById('gg-perga').value || 0));
+
+        if (honey === 0 && pollen === 0 && perga === 0) {
+          showMsg('Укажите хотя бы один ресурс для подарка.', true);
+          return;
+        }
+
+        // Закрываем все предыдущие активные подарки, чтобы они не суммировались
+        await supabase.from('global_gifts').update({ is_active: false }).eq('is_active', true);
+
+        const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+        const { error } = await supabase.from('global_gifts').insert({
+          title,
+          description,
+          gift_honey: honey,
+          gift_pollen: pollen,
+          gift_perga: perga,
+          is_active: true,
+          expires_at: expiresAt
+        });
+
+        if (error) {
+          showMsg(error.message, true);
+          return;
+        }
+
+        showMsg('Новый общий подарок на 48 часов запущен и появился на главной!', false);
+        await renderGlobalGiftTab();
+      });
+    }
+
+    async function renderNewsTab() {
+      const { data: newsList } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('category', 'news')
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      rootEl.innerHTML = `
+        ${renderTabs()}
+        <div class="section-body">
+          <form class="card" id="news-form">
+            <div class="card-title">📰 Опубликовать новость / акцию в Почту</div>
+            <div class="form-group">
+              <label class="form-label">Заголовок новости</label>
+              <input type="text" class="form-input" id="nw-title" placeholder="Например: Акция выходного дня!" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Текст объявления</label>
+              <textarea class="form-textarea" id="nw-body" placeholder="Подробности новости или акции..." required></textarea>
+            </div>
+            <button type="submit" class="btn-submit">Опубликовать для всех</button>
+          </form>
+
+          ${
+            !newsList || !newsList.length
+              ? `<div class="empty-note">Опубликованных новостей пока нет.</div>`
+              : newsList
+                  .map(
+                    (n) => `
+                      <div class="card">
+                        <div class="card-title">${esc(n.title)}</div>
+                        <div class="card-meta">${fmtDate(n.created_at)}</div>
+                        <div class="card-body">${esc(n.body)}</div>
+                        <div class="actions-row">
+                          <button type="button" class="btn-sm red" data-del-news="${n.id}">Удалить новость</button>
+                        </div>
+                      </div>
+                    `
+                  )
+                  .join('')
+          }
+        </div>
+      `;
+
+      bindTabs();
+
+      document.getElementById('news-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMsg();
+        const title = document.getElementById('nw-title').value.trim();
+        const body = document.getElementById('nw-body').value.trim();
+        if (!title || !body) return;
+
+        const { error } = await supabase.from('messages').insert({
+          from_player_id: null,
+          from_nickname: 'Администрация',
+          to_player_id: null,
+          category: 'news',
+          title,
+          body
+        });
+
+        if (error) {
+          showMsg(error.message, true);
+          return;
+        }
+
+        showMsg('Новость опубликована в разделе Почта -> Новости!', false);
+        await renderNewsTab();
+      });
+
+      rootEl.querySelectorAll('[data-del-news]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await supabase.from('messages').delete().eq('id', Number(btn.dataset.delNews));
+          await renderNewsTab();
+        });
+      });
+    }
+
+    async function renderSupportTab() {
+      const { data: tickets } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('category', 'support')
+        .not('from_player_id', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(30);
+
+      rootEl.innerHTML = `
+        ${renderTabs()}
+        <div class="section-body">
+          ${
+            !tickets || !tickets.length
+              ? `<div class="empty-note">Обращений в поддержку пока нет.</div>`
+              : tickets
+                  .map(
+                    (t) => `
+                      <div class="card">
+                        <div class="card-title">${esc(t.title || 'Обращение')}</div>
+                        <div class="card-meta">От: <strong>${esc(t.from_nickname || t.from_player_id)}</strong> · ${fmtDate(t.created_at)}</div>
+                        <div class="card-body">${esc(t.body)}</div>
+                        <div class="actions-row">
+                          <button type="button" class="btn-sm green" data-reply-sup="${t.from_player_id}" data-reply-nick="${esc(t.from_nickname || 'Игрок')}" data-reply-title="${esc(t.title || '')}">Ответить игроку</button>
+                          <button type="button" class="btn-sm red" data-del-sup="${t.id}">Удалить</button>
+                        </div>
+                      </div>
+                    `
+                  )
+                  .join('')
+          }
+          <form class="card" id="sup-reply-form" style="display:none;">
+            <div class="card-title" id="sup-reply-head">Ответ игроку</div>
+            <input type="hidden" id="sup-to-id" />
+            <div class="form-group">
+              <input type="text" class="form-input" id="sup-reply-subj" />
+            </div>
+            <div class="form-group">
+              <textarea class="form-textarea" id="sup-reply-body" placeholder="Текст ответа от администрации..."></textarea>
+            </div>
+            <button type="submit" class="btn-submit">Отправить ответ</button>
+          </form>
+        </div>
+      `;
+
+      bindTabs();
+
+      rootEl.querySelectorAll('[data-reply-sup]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const form = document.getElementById('sup-reply-form');
+          form.style.display = 'block';
+          document.getElementById('sup-reply-head').textContent = `Ответ для: ${btn.dataset.replyNick}`;
+          document.getElementById('sup-to-id').value = btn.dataset.replySup;
+          document.getElementById('sup-reply-subj').value = `Re: ${btn.dataset.replyTitle || 'Поддержка'}`;
+          document.getElementById('sup-reply-body').focus();
+        });
+      });
+
+      document.getElementById('sup-reply-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMsg();
+        const toId = document.getElementById('sup-to-id').value;
+        const title = document.getElementById('sup-reply-subj').value.trim();
+        const body = document.getElementById('sup-reply-body').value.trim();
+        if (!toId || !body) return;
+
+        const { error } = await supabase.from('messages').insert({
+          from_player_id: null,
+          from_nickname: 'Администрация',
+          to_player_id: toId,
+          category: 'support',
+          title: title || 'Ответ поддержки',
+          body
+        });
+
+        if (error) {
+          showMsg(error.message, true);
+          return;
+        }
+        showMsg('Ответ отправлен игроку в раздел Почта -> Поддержка!', false);
+        document.getElementById('sup-reply-form').style.display = 'none';
+      });
+
+      rootEl.querySelectorAll('[data-del-sup]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await supabase.from('messages').delete().eq('id', Number(btn.dataset.delSup));
+          await renderSupportTab();
+        });
+      });
+    }
+
+    async function renderPlayersTab() {
+      rootEl.innerHTML = `
+        ${renderTabs()}
+        <div class="section-body">
+          <form class="card" id="personal-gift-form">
+            <div class="card-title">✉️ Персональное письмо / подарок игроку</div>
+            <div class="form-group">
+              <label class="form-label">Ник игрока или UUID</label>
+              <input type="text" class="form-input" id="pg-to" placeholder="Введите ник игрока" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Тема</label>
+              <input type="text" class="form-input" id="pg-title" value="Подарок от Администрации" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Сообщение</label>
+              <textarea class="form-textarea" id="pg-body" placeholder="Текст сообщения..."></textarea>
+            </div>
+            <div class="res-grid">
+              <div class="form-group">
+                <label class="form-label">🍯 Мёд</label>
+                <input type="number" min="0" class="form-input" id="pg-honey" value="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">🌼 Пыльца</label>
+                <input type="number" min="0" class="form-input" id="pg-pollen" value="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">🥖 Перга</label>
+                <input type="number" min="0" class="form-input" id="pg-perga" value="0" />
+              </div>
+            </div>
+            <button type="submit" class="btn-submit">Отправить игроку</button>
+          </form>
+        </div>
+      `;
+
+      bindTabs();
+
+      document.getElementById('personal-gift-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMsg();
+        const query = document.getElementById('pg-to').value.trim();
+        const title = document.getElementById('pg-title').value.trim() || 'Сообщение от Администрации';
+        const body = document.getElementById('pg-body').value.trim();
+        const honey = Math.max(0, Number(document.getElementById('pg-honey').value || 0));
+        const pollen = Math.max(0, Number(document.getElementById('pg-pollen').value || 0));
+        const perga = Math.max(0, Number(document.getElementById('pg-perga').value || 0));
+
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(query);
+        const { data: target } = isUuid
+          ? await supabase.from('players').select('id, nickname').eq('id', query).maybeSingle()
+          : await supabase.from('players').select('id, nickname').ilike('nickname', query).limit(1).maybeSingle();
+
+        if (!target) {
+          showMsg('Игрок не найден!', true);
+          return;
+        }
+
+        const { error } = await supabase.from('messages').insert({
+          from_player_id: null,
+          from_nickname: 'Администрация',
+          to_player_id: target.id,
+          category: 'personal',
+          title,
+          body: body || 'Вам начислен подарок от администрации!',
+          gift_honey: honey,
+          gift_pollen: pollen,
+          gift_perga: perga
+        });
+
+        if (error) {
+          showMsg(error.message, true);
+          return;
+        }
+
+        showMsg(`Отправлено игроку ${target.nickname}!`, false);
+        document.getElementById('pg-body').value = '';
+      });
+    }
+
+    async function render() {
+      await mountHud(player, { requireAuth: true });
+      if (sessionStorage.getItem(PIN_SESSION_KEY) !== '1') {
+        renderLockScreen();
+        return;
+      }
+
+      if (currentTab === 'gift') await renderGlobalGiftTab();
+      else if (currentTab === 'news') await renderNewsTab();
+      else if (currentTab === 'support') await renderSupportTab();
+      else if (currentTab === 'players') await renderPlayersTab();
+    }
+
+    await render();
+  </script>
+</body>
+</html>
