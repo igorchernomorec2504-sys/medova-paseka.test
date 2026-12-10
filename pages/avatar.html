@@ -285,7 +285,10 @@
       }
     }
 
-    const displayId = playerNum ?? 'guest';
+    const numericPlayerNum = Number.isFinite(Number(playerNum)) && playerNum !== null && playerNum !== ''
+      ? Number(playerNum)
+      : null;
+    const displayId = numericPlayerNum ?? 'guest';
     const safePlayerNum = String(displayId).replace(/[^a-zA-Z0-9_-]/g, '_');
 
     const lang = getLang();
@@ -357,16 +360,20 @@
 
       const { error: aErr } = await supabase
         .from('player_avatars')
-        .insert({
-          player_id: player.id,
-          avatar_type: type,
-          avatar_url: url,
-          width: Math.min(MAX_W, width),
-          height: Math.min(MAX_H, height),
-          file_size_kb: fileSizeKb,
-          status,
-          rules_accepted: true
-        });
+        .upsert(
+          {
+            player_id: player.id,
+            player_num: numericPlayerNum,
+            avatar_type: type,
+            avatar_url: url,
+            width: Math.min(MAX_W, width),
+            height: Math.min(MAX_H, height),
+            file_size_kb: fileSizeKb,
+            status,
+            rules_accepted: true
+          },
+          { onConflict: 'player_id' }
+        );
 
       if (aErr) {
         setStatus(`Ошибка player_avatars: ${aErr.message}`, true);
