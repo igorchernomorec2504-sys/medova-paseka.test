@@ -67,9 +67,27 @@
       border-top: 1px solid #283f59;
       border-bottom: 1px solid #283f59;
     }
+    .regen-bar {
+      margin: 6px 10px 2px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: #142131;
+      border: 1px solid #2c435e;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #dce8f7;
+    }
+    .regen-timer {
+      color: #ffd55a;
+      font-variant-numeric: tabular-nums;
+    }
     .sub-caption {
       text-align: center;
-      padding: 7px 12px 4px;
+      padding: 6px 12px 4px;
       font-size: 13px;
       color: #dce7f5;
     }
@@ -338,6 +356,35 @@
     }
     .round-me { color: #eef3fa; }
     .round-opp { color: #ff7a85; }
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid #223448;
+      margin-top: 8px;
+    }
+    .action-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border: 0;
+      border-bottom: 1px solid #223448;
+      background: linear-gradient(180deg, #1d2f44 0%, #131f2d 100%);
+      color: #f0f5fc;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+    }
+    .action-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #273c54 0%, #19293b 100%);
+      color: #ffd55a;
+    }
+    .action-btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
     .menu-stack {
       display: flex;
       flex-direction: column;
@@ -364,6 +411,9 @@
       color: #55a6ff;
       font-weight: 700;
     }
+    .hidden {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -375,46 +425,70 @@
       </div>
     </div>
 
-    <div class="sec-head" id="sec-head">Арена</div>
-    <div class="sub-caption" id="sub-cap">А на что способен ты?</div>
-
-    <div class="search-pill">
-      <span id="lbl-search">Поиск</span>
-      <span>⚪</span>
-      <span id="val-search-lvl">1</span>
+    <div class="regen-bar">
+      <span id="lbl-regen-status">⚔️ Бои: 6/6</span>
+      <span class="regen-timer" id="val-regen-timer">Полный запас</span>
     </div>
 
-    <div class="lvl-block-title" id="lbl-by-lvl">По уровню</div>
-    <div class="lvl-row" id="lvl-buttons"></div>
+    <div id="arena-view">
+      <div class="sec-head" id="sec-head">Арена</div>
+      <div class="sub-caption" id="sub-cap">А на что способен ты?</div>
 
-    <div id="duel-slot"></div>
-    <div id="result-slot"></div>
+      <div class="search-pill">
+        <span id="lbl-search">Поиск</span>
+        <span>⚪</span>
+        <span id="val-search-lvl">1</span>
+      </div>
 
-    <div class="row-stack">
-      <button type="button" class="arena-row-btn" data-mode="equal">
-        <span class="arena-row-left"><span>🏅</span><span id="row-equal">Ровня</span></span>
-        <span class="arena-row-tag" id="tag-equal"></span>
-      </button>
-      <button type="button" class="arena-row-btn" data-mode="younger">
-        <span class="arena-row-left"><span>🔻</span><span id="row-younger">Младшие</span></span>
-        <span class="arena-row-tag" id="tag-younger"></span>
-      </button>
-      <button type="button" class="arena-row-btn" data-mode="older">
-        <span class="arena-row-left"><span>🔺</span><span id="row-older">Старшие</span></span>
-        <span class="arena-row-tag" id="tag-older"></span>
-      </button>
-      <button type="button" class="arena-row-btn" data-mode="merc_wasp">
-        <span class="arena-row-left"><span class="merc-chip">🐝 Оса</span></span>
-        <span class="merc-chip">🍯 Мёд</span>
-      </button>
-      <button type="button" class="arena-row-btn" data-mode="merc_hornet">
-        <span class="arena-row-left"><span class="merc-chip">🐝 Шершень</span></span>
-        <span class="merc-chip">🌼 Пыльца</span>
-      </button>
-      <button type="button" class="arena-row-btn" data-mode="merc_beetle">
-        <span class="arena-row-left"><span class="merc-chip">🪲 Жук</span></span>
-        <span class="merc-chip">🥖 Перга</span>
-      </button>
+      <div class="lvl-block-title" id="lbl-by-lvl">По уровню</div>
+      <div class="lvl-row" id="lvl-buttons"></div>
+
+      <div id="duel-slot"></div>
+
+      <div class="row-stack">
+        <button type="button" class="arena-row-btn" data-mode="equal">
+          <span class="arena-row-left"><span>🏅</span><span id="row-equal">Ровня</span></span>
+          <span class="arena-row-tag" id="tag-equal"></span>
+        </button>
+        <button type="button" class="arena-row-btn" data-mode="younger">
+          <span class="arena-row-left"><span>🔻</span><span id="row-younger">Младшие</span></span>
+          <span class="arena-row-tag" id="tag-younger"></span>
+        </button>
+        <button type="button" class="arena-row-btn" data-mode="older">
+          <span class="arena-row-left"><span>🔺</span><span id="row-older">Старшие</span></span>
+          <span class="arena-row-tag" id="tag-older"></span>
+        </button>
+        <button type="button" class="arena-row-btn" data-mode="merc_wasp">
+          <span class="arena-row-left"><span class="merc-chip">🐝 Оса</span></span>
+          <span class="merc-chip">🍯 Мёд</span>
+        </button>
+        <button type="button" class="arena-row-btn" data-mode="merc_hornet">
+          <span class="arena-row-left"><span class="merc-chip">🐝 Шершень</span></span>
+          <span class="merc-chip">🌼 Пыльца</span>
+        </button>
+        <button type="button" class="arena-row-btn" data-mode="merc_beetle">
+          <span class="arena-row-left"><span class="merc-chip">🪲 Жук</span></span>
+          <span class="merc-chip">🥖 Перга</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="result-view" class="hidden">
+      <div id="result-slot"></div>
+      <div class="action-stack">
+        <button type="button" class="action-btn" id="btn-next-fight">
+          <span id="lbl-next">⚔️ Следующий</span>
+          <span class="menu-arrow">&gt;&gt;</span>
+        </button>
+        <button type="button" class="action-btn" id="btn-back-arena">
+          <span id="lbl-back-arena">🛡️ Арена</span>
+          <span class="menu-arrow">&gt;&gt;</span>
+        </button>
+        <button type="button" class="action-btn" id="btn-toggle-details">
+          <span id="lbl-toggle-details">📋 Детали</span>
+          <span class="menu-arrow">&gt;&gt;</span>
+        </button>
+      </div>
     </div>
 
     <nav class="menu-stack">
@@ -438,7 +512,8 @@
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
     import { calculateLevelState } from '../assets/levels.js';
 
-    const DEFAULT_DAILY_BATTLES = 6;
+    const MAX_BATTLES = 6;
+    const REGEN_STEP_MS = 6 * 60 * 1000; // 1 бой = 6 минут (6 * 6 = 36 минут на 6 боёв)
     const STRIKES_PER_SIDE = 3;
 
     const I18N = {
@@ -451,6 +526,9 @@
         younger: 'Младшие',
         older: 'Старшие',
         attackBtn: 'Напасть',
+        nextBtn: '⚔️ Следующий',
+        backArenaBtn: '🛡️ Арена',
+        detailsBtn: '📋 Детали',
         winTitle: 'Ты победил',
         lossTitle: 'Ты проиграл',
         reasonDmg: 'Причина — Победитель нанёс больше урона',
@@ -463,8 +541,10 @@
         roundLbl: 'Раунд',
         honeyWord: 'мёда',
         pollenWord: 'пыльцы',
-        noBattles: 'Попытки боя закончились (0/6).',
+        noBattles: 'Попытки боя закончились. Ждём восстановления (6 мин / бой).',
         noPlayers: 'Соперников выбранного уровня пока нет.',
+        fullBattles: 'Полный запас',
+        nextBattleIn: '+1 бой через',
         mHist: '📜 История боёв',
         mHome: '🏠 Главная',
         mHero: '👑 Герой',
@@ -484,6 +564,9 @@
         younger: 'Молодші',
         older: 'Старші',
         attackBtn: 'Напасти',
+        nextBtn: '⚔️ Наступний',
+        backArenaBtn: '🛡️ Арена',
+        detailsBtn: '📋 Деталі',
         winTitle: 'Ти переміг',
         lossTitle: 'Ти програв',
         reasonDmg: 'Причина — Переможець завдав більше шкоди',
@@ -496,8 +579,10 @@
         roundLbl: 'Раунд',
         honeyWord: 'меду',
         pollenWord: 'пилку',
-        noBattles: 'Спроби бою закінчились (0/6).',
+        noBattles: 'Спроби бою закінчились. Чекаємо відновлення (6 хв / бій).',
         noPlayers: 'Суперників обраного рівня поки немає.',
+        fullBattles: 'Повний запас',
+        nextBattleIn: '+1 бій через',
         mHist: '📜 Історія боїв',
         mHome: '🏠 Головна',
         mHero: '👑 Герой',
@@ -525,13 +610,16 @@
     const heroLvl = resolvePlayerLevel(player);
     let selectedLvl = heroLvl;
     let currentMode = 'merc_wasp';
-    let battlesLeft = Math.max(
-      0,
-      Math.min(DEFAULT_DAILY_BATTLES, Number(player.battles_left ?? DEFAULT_DAILY_BATTLES))
-    );
+    let battlesLeft = Math.max(0, Math.min(MAX_BATTLES, Number(player.battles_left ?? MAX_BATTLES)));
+    let nextRegenAt = player.battles_reset_at ? new Date(player.battles_reset_at).getTime() : null;
+    if (nextRegenAt && !Number.isFinite(nextRegenAt)) nextRegenAt = null;
+
+    let viewMode = 'arena';
+    let showDetails = true;
     let lastBattle = null;
     let playerAvatarUrl = '';
     let pvpPool = [];
+    let pvpIndex = 0;
     let myNameSafe = 'Герой';
 
     const arenaImg = document.getElementById('arena-img');
@@ -557,7 +645,75 @@
       return fallback;
     }
 
-    // Единая функция расчёта статов (в будущем сюда добавляются бонусы экипировки)
+    function formatMmSs(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    async function syncBattleRegen(nowMs = Date.now(), persistIfChanged = false) {
+      let changed = false;
+
+      if (battlesLeft >= MAX_BATTLES) {
+        battlesLeft = MAX_BATTLES;
+        if (nextRegenAt !== null) {
+          nextRegenAt = null;
+          changed = true;
+        }
+      } else {
+        if (!nextRegenAt) {
+          nextRegenAt = nowMs + REGEN_STEP_MS;
+          changed = true;
+        }
+
+        while (battlesLeft < MAX_BATTLES && nextRegenAt && nowMs >= nextRegenAt) {
+          battlesLeft += 1;
+          changed = true;
+          if (battlesLeft >= MAX_BATTLES) {
+            battlesLeft = MAX_BATTLES;
+            nextRegenAt = null;
+            break;
+          }
+          nextRegenAt += REGEN_STEP_MS;
+        }
+      }
+
+      player = {
+        ...player,
+        battles_left: battlesLeft,
+        battles_reset_at: nextRegenAt ? new Date(nextRegenAt).toISOString() : null
+      };
+
+      if (changed && persistIfChanged) {
+        await supabase
+          .from('players')
+          .update({
+            battles_left: battlesLeft,
+            battles_reset_at: nextRegenAt ? new Date(nextRegenAt).toISOString() : null
+          })
+          .eq('id', player.id);
+      }
+
+      return changed;
+    }
+
+    function updateRegenHudText() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const statusEl = document.getElementById('lbl-regen-status');
+      const timerEl = document.getElementById('val-regen-timer');
+      if (!statusEl || !timerEl) return;
+
+      statusEl.textContent = `⚔️ ${lang === 'ua' ? 'Бої' : 'Бои'}: ${battlesLeft}/${MAX_BATTLES}`;
+      if (battlesLeft >= MAX_BATTLES || !nextRegenAt) {
+        timerEl.textContent = d.fullBattles;
+      } else {
+        const rem = Math.max(0, nextRegenAt - Date.now());
+        timerEl.textContent = `${d.nextBattleIn} ${formatMmSs(rem)}`;
+      }
+    }
+
     function getHeroStats(p) {
       const lvl = resolvePlayerLevel(p);
       const baseStr = Math.max(5, numVal(p, ['strength', 'attack', 'atk', 'str'], 10));
@@ -597,22 +753,33 @@
     }
 
     async function consumeTopBattle() {
+      await syncBattleRegen(Date.now(), false);
+      const nowMs = Date.now();
       const nextLeft = Math.max(0, battlesLeft - 1);
       battlesLeft = nextLeft;
 
+      if (battlesLeft < MAX_BATTLES && !nextRegenAt) {
+        nextRegenAt = nowMs + REGEN_STEP_MS;
+      } else if (battlesLeft >= MAX_BATTLES) {
+        nextRegenAt = null;
+      }
+
+      const resetIso = nextRegenAt ? new Date(nextRegenAt).toISOString() : null;
       const { data: updatedPlayer } = await supabase
         .from('players')
-        .update({ battles_left: nextLeft })
+        .update({
+          battles_left: battlesLeft,
+          battles_reset_at: resetIso
+        })
         .eq('id', player.id)
         .select('*')
         .single();
 
-      if (updatedPlayer) {
-        player = updatedPlayer;
-      } else {
-        player = { ...player, battles_left: nextLeft };
-      }
+      player = updatedPlayer
+        ? updatedPlayer
+        : { ...player, battles_left: battlesLeft, battles_reset_at: resetIso };
 
+      updateRegenHudText();
       try {
         await mountHud(player, { requireAuth: true });
       } catch (_) {}
@@ -706,7 +873,7 @@
       }
 
       if (pvpPool.length > 0) {
-        const op = pvpPool[0];
+        const op = pvpPool[pvpIndex % pvpPool.length];
         const opStats = getHeroStats(op);
         const opName = op.nickname || op.username || `Игрок #${op.player_num || ''}`;
         return {
@@ -798,7 +965,12 @@
     }
 
     async function handleAttack() {
-      if (battlesLeft <= 0) return;
+      await syncBattleRegen(Date.now(), true);
+      if (battlesLeft <= 0) {
+        await renderAll();
+        return;
+      }
+
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const me = getHeroStats(player);
@@ -862,7 +1034,8 @@
           pollen: nextPollen,
           perga: nextPerga,
           exp: nextExp,
-          battles_left: battlesLeft
+          battles_left: battlesLeft,
+          battles_reset_at: nextRegenAt ? new Date(nextRegenAt).toISOString() : null
         })
         .eq('id', player.id)
         .select('*')
@@ -938,12 +1111,14 @@
         rounds: duel.rounds
       };
 
+      viewMode = 'result';
       await renderAll();
     }
 
     async function refreshPvpPool() {
       if (currentMode !== 'equal' && currentMode !== 'younger' && currentMode !== 'older') {
         pvpPool = [];
+        pvpIndex = 0;
         return;
       }
       const { data } = await supabase
@@ -959,6 +1134,7 @@
         if (currentMode === 'older') return opLvl > heroLvl;
         return true;
       });
+      pvpIndex = 0;
     }
 
     function renderLevelStrip() {
@@ -1030,13 +1206,74 @@
       document.getElementById('tag-younger').textContent = `< ${heroLvl}`;
       document.getElementById('tag-older').textContent = `> ${heroLvl}`;
 
+      document.getElementById('lbl-next').textContent = d.nextBtn;
+      document.getElementById('lbl-back-arena').textContent = d.backArenaBtn;
+      document.getElementById('lbl-toggle-details').textContent = d.detailsBtn;
+
       document.getElementById('m-hist').textContent = d.mHist;
       document.getElementById('m-home').textContent = d.mHome;
       document.getElementById('m-hero').textContent = d.mHero;
 
+      updateRegenHudText();
       try {
         await mountHud(player, { requireAuth: true });
       } catch (_) {}
+
+      const arenaView = document.getElementById('arena-view');
+      const resultView = document.getElementById('result-view');
+
+      if (viewMode === 'result' && lastBattle) {
+        arenaView.classList.add('hidden');
+        resultView.classList.remove('hidden');
+
+        const nextBtn = document.getElementById('btn-next-fight');
+        nextBtn.disabled = battlesLeft <= 0;
+
+        const detailsHtml = showDetails
+          ? `
+            <div class="details-box">
+              <div class="result-head" style="margin-bottom:2px;">${esc(d.detailsLbl)}</div>
+              ${lastBattle.rounds
+                .map(
+                  (rd) => `
+                    <div class="round-card">
+                      <div class="round-title">${esc(d.roundLbl)} ${rd.roundNum}</div>
+                      <div class="round-me">${esc(rd.meText)}</div>
+                      <div class="round-opp">${esc(rd.oppText)}</div>
+                    </div>
+                  `
+                )
+                .join('')}
+            </div>
+          `
+          : '';
+
+        document.getElementById('result-slot').innerHTML = `
+          <div class="result-wrap">
+            <div class="result-head">ИТОГ БОЯ</div>
+            <div class="outcome-verdict ${lastBattle.isWin ? 'win' : 'loss'}">${esc(lastBattle.title)}</div>
+            <div class="outcome-sub">${esc(lastBattle.reason)}</div>
+
+            <div class="outcome-block-title">${esc(lastBattle.isWin ? d.rewardLbl : d.lossLbl)}</div>
+            <div class="outcome-line">${esc(lastBattle.summaryText)}</div>
+
+            <div class="outcome-block-title">${esc(d.dmgLbl)}</div>
+            <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myDmg}</div>
+            <div class="outcome-line">${esc(lastBattle.oppName)}: ${lastBattle.oppDmg}</div>
+
+            <div class="outcome-block-title">${esc(d.hpLbl)}</div>
+            <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myHp}</div>
+            <div class="outcome-line">${esc(lastBattle.oppName)}: ${lastBattle.oppHp}</div>
+
+            ${detailsHtml}
+          </div>
+        `;
+        return;
+      }
+
+      viewMode = 'arena';
+      arenaView.classList.remove('hidden');
+      resultView.classList.add('hidden');
 
       renderLevelStrip();
 
@@ -1071,55 +1308,48 @@
         `;
         document.getElementById('btn-attack')?.addEventListener('click', handleAttack);
       }
-
-      const resultSlot = document.getElementById('result-slot');
-      if (!lastBattle) {
-        resultSlot.innerHTML = '';
-      } else {
-        resultSlot.innerHTML = `
-          <div class="result-wrap">
-            <div class="result-head">ИТОГ БОЯ</div>
-            <div class="outcome-verdict ${lastBattle.isWin ? 'win' : 'loss'}">${esc(lastBattle.title)}</div>
-            <div class="outcome-sub">${esc(lastBattle.reason)}</div>
-
-            <div class="outcome-block-title">${esc(lastBattle.isWin ? d.rewardLbl : d.lossLbl)}</div>
-            <div class="outcome-line">${esc(lastBattle.summaryText)}</div>
-
-            <div class="outcome-block-title">${esc(d.dmgLbl)}</div>
-            <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myDmg}</div>
-            <div class="outcome-line">${esc(lastBattle.oppName)}: ${lastBattle.oppDmg}</div>
-
-            <div class="outcome-block-title">${esc(d.hpLbl)}</div>
-            <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myHp}</div>
-            <div class="outcome-line">${esc(lastBattle.oppName)}: ${lastBattle.oppHp}</div>
-
-            <div class="details-box">
-              <div class="result-head" style="margin-bottom:2px;">${esc(d.detailsLbl)}</div>
-              ${lastBattle.rounds
-                .map(
-                  (rd) => `
-                    <div class="round-card">
-                      <div class="round-title">${esc(d.roundLbl)} ${rd.roundNum}</div>
-                      <div class="round-me">${esc(rd.meText)}</div>
-                      <div class="round-opp">${esc(rd.oppText)}</div>
-                    </div>
-                  `
-                )
-                .join('')}
-            </div>
-          </div>
-        `;
-      }
     }
 
     document.querySelectorAll('[data-mode]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         currentMode = btn.dataset.mode;
+        viewMode = 'arena';
         await refreshPvpPool();
         await renderAll();
       });
     });
 
+    document.getElementById('btn-back-arena')?.addEventListener('click', async () => {
+      viewMode = 'arena';
+      await renderAll();
+    });
+
+    document.getElementById('btn-toggle-details')?.addEventListener('click', async () => {
+      showDetails = !showDetails;
+      await renderAll();
+    });
+
+    document.getElementById('btn-next-fight')?.addEventListener('click', async () => {
+      if (pvpPool.length > 1) {
+        pvpIndex = (pvpIndex + 1) % pvpPool.length;
+      }
+      if (battlesLeft > 0) {
+        await handleAttack();
+      } else {
+        viewMode = 'arena';
+        await renderAll();
+      }
+    });
+
+    setInterval(async () => {
+      const gained = await syncBattleRegen(Date.now(), true);
+      updateRegenHudText();
+      if (gained) {
+        await renderAll();
+      }
+    }, 1000);
+
+    await syncBattleRegen(Date.now(), true);
     await loadPlayerAvatar();
     await renderAll();
   </script>
