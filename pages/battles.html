@@ -630,6 +630,7 @@
     if (!player) throw new Error('Unauthorized');
 
     const buffKey = `bp_druid_buffs_${player.id}`;
+    const battleStateKey = `bp_battle_state_${player.id}`;
     let druidState = {};
 
     function loadLocalDruidState() {
@@ -641,6 +642,37 @@
         }
       } catch (_) {}
       return {};
+    }
+
+    function loadLocalBattleState() {
+      try {
+        const raw = localStorage.getItem(battleStateKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            return {
+              battlesLeft:
+                parsed.battlesLeft === undefined || parsed.battlesLeft === null
+                  ? null
+                  : Number(parsed.battlesLeft),
+              nextRegenAt: parsed.nextRegenAt ? Number(parsed.nextRegenAt) : null
+            };
+          }
+        }
+      } catch (_) {}
+      return { battlesLeft: null, nextRegenAt: null };
+    }
+
+    function saveLocalBattleState(leftVal, resetMsVal) {
+      try {
+        localStorage.setItem(
+          battleStateKey,
+          JSON.stringify({
+            battlesLeft: leftVal,
+            nextRegenAt: resetMsVal || null
+          })
+        );
+      } catch (_) {}
     }
 
     async function syncDruidStateFromCloud() {
@@ -723,16 +755,34 @@
     let selectedLvl = heroLvl;
     let currentMode = null;
     let rollSeed = 1;
+    let isAttacking = false;
 
     await syncDruidStateFromCloud();
 
     const initLimits = getBattleLimits(Date.now());
-    let battlesLeft =
+    const localInit = loadLocalBattleState();
+
+    const dbLeft =
       player.battles_left === undefined || player.battles_left === null
-        ? initLimits.maxBattles
-        : Math.max(0, Math.min(initLimits.maxBattles, Number(player.battles_left) || 0));
-    let nextRegenAt = player.battles_reset_at ? new Date(player.battles_reset_at).getTime() : null;
-    if (nextRegenAt && !Number.isFinite(nextRegenAt)) nextRegenAt = null;
+        ? null
+        : Number(player.battles_left);
+    const dbReset = player.battles_reset_at ? new Date(player.battles_reset_at).getTime() : null;
+
+    let battlesLeft =
+      localInit.battlesLeft !== null && Number.isFinite(localInit.battlesLeft)
+        ? Math.max(0, Math.min(initLimits.maxBattles, localInit.battlesLeft))
+        : dbLeft !== null && Number.isFinite(dbLeft)
+          ? Math.max(0, Math.min(initLimits.maxBattles, dbLeft))
+          : initLimits.maxBattles;
+
+    let nextRegenAt =
+      localInit.nextRegenAt && Number.isFinite(localInit.nextRegenAt)
+        ? localInit.nextRegenAt
+        : dbReset && Number.isFinite(dbReset)
+          ? dbReset
+          : null;
+
+    saveLocalBattleState(battlesLeft, nextRegenAt);
 
     let viewMode = 'arena';
     let showDetails = false;
@@ -772,22 +822,6 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    function syncLocalCountersFromPlayer(nowMs = Date.now()) {
-      druidState = loadLocalDruidState();
-      const { maxBattles } = getBattleLimits(nowMs);
-      if (player?.battles_left !== undefined && player?.battles_left !== null) {
-        battlesLeft = Math.max(0, Math.min(maxBattles, Number(player.battles_left) || 0));
-      } else {
-        battlesLeft = Math.min(maxBattles, battlesLeft);
-      }
-      if (player?.battles_reset_at) {
-        const ts = new Date(player.battles_reset_at).getTime();
-        nextRegenAt = Number.isFinite(ts) ? ts : null;
-      } else if (battlesLeft >= maxBattles) {
-        nextRegenAt = null;
-      }
-    }
-
     async function syncBattleRegen(nowMs = Date.now(), persistIfChanged = false) {
       druidState = loadLocalDruidState();
       const { maxBattles, regenMs } = getBattleLimits(nowMs);
@@ -822,6 +856,8 @@
         }
       }
 
+      saveLocalBattleState(battlesLeft, nextRegenAt);
+
       player = {
         ...player,
         battles_left: battlesLeft,
@@ -829,13 +865,16 @@
       };
 
       if (changed && persistIfChanged) {
-        await supabase
+        const { error } = await supabase
           .from('players')
           .update({
             battles_left: battlesLeft,
             battles_reset_at: nextRegenAt ? new Date(nextRegenAt).toISOString() : null
           })
           .eq('id', player.id);
+        if (error) {
+          console.warn('Ошибка синхронизации регенерации боёв:', error.message);
+        }
       }
 
       return changed;
@@ -1102,83 +1141,85 @@
     }
 
     async function handleAttack() {
-      syncLocalCountersFromPlayer(Date.now());
-      await syncBattleRegen(Date.now(), false);
-      if (battlesLeft <= 0) {
-        await renderAll();
-        return;
-      }
+      if (isAttacking) return;
+      isAttacking = true;
 
-      const nowMs = Date.now();
-      const { maxBattles, regenMs } = getBattleLimits(nowMs);
-      const nextBattlesLeft = Math.max(0, battlesLeft - 1);
-      const nextResetMs =
-        nextBattlesLeft < maxBattles
-          ? nextRegenAt && nextRegenAt > nowMs
-            ? nextRegenAt
-            : nowMs + regenMs
-          : null;
-      const nextResetIso = nextResetMs ? new Date(nextResetMs).toISOString() : null;
-
-      const lang = getLang();
-      const d = I18N[lang] || I18N.ru;
-      const me = getHeroStats(player, true);
-      myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
-
-      const opp = getCurrentOpponentSpec(lang);
-      if (!opp) return;
-
-      const duel = runThreeStrikeExchange(me, opp, opp.winTargetChance, lang);
-
-      const curHoney = Math.max(0, Math.floor(Number(player.honey ?? 0)));
-      const curPollen = Math.max(0, Math.floor(Number(player.pollen ?? 0)));
-      const curPerga = Math.max(0, Math.floor(Number(player.perga ?? 0)));
-      const curExp = Math.max(0, Math.floor(Number(player.exp ?? player.xp ?? 0)));
-
-      let honeyDelta = 0;
-      let pollenDelta = 0;
-      let pergaDelta = 0;
-      let xpDelta = 0;
-      let fameDelta = 0;
-
-      if (duel.won) {
-        if (opp.mercType === 'wasp') {
-          honeyDelta = 3;
-        } else if (opp.mercType === 'hornet') {
-          honeyDelta = 5;
-          pollenDelta = 1;
-        } else if (opp.mercType === 'beetle') {
-          honeyDelta = 10;
-          pergaDelta = 1;
-        } else {
-          honeyDelta = Math.max(2, Math.round(curHoney * 0.1) + 2);
-          pollenDelta = Math.random() < 0.5 ? 1 : 0;
+      try {
+        await syncBattleRegen(Date.now(), false);
+        if (battlesLeft <= 0) {
+          await renderAll({ skipHudReload: true });
+          return;
         }
 
-        if (opp.lvl > me.lvl) {
-          xpDelta = 2;
-        } else if (opp.lvl === me.lvl) {
-          xpDelta = 1;
-          fameDelta = 1;
+        const nowMs = Date.now();
+        const { maxBattles, regenMs } = getBattleLimits(nowMs);
+        const nextBattlesLeft = Math.max(0, battlesLeft - 1);
+        const nextResetMs =
+          nextBattlesLeft < maxBattles
+            ? nextRegenAt && nextRegenAt > nowMs
+              ? nextRegenAt
+              : nowMs + regenMs
+            : null;
+        const nextResetIso = nextResetMs ? new Date(nextResetMs).toISOString() : null;
+
+        const lang = getLang();
+        const d = I18N[lang] || I18N.ru;
+        const me = getHeroStats(player, true);
+        myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
+
+        const opp = getCurrentOpponentSpec(lang);
+        if (!opp) return;
+
+        const duel = runThreeStrikeExchange(me, opp, opp.winTargetChance, lang);
+
+        const curHoney = Math.max(0, Math.floor(Number(player.honey ?? 0)));
+        const curPollen = Math.max(0, Math.floor(Number(player.pollen ?? 0)));
+        const curPerga = Math.max(0, Math.floor(Number(player.perga ?? 0)));
+        const curExp = Math.max(0, Math.floor(Number(player.exp ?? player.xp ?? 0)));
+
+        let honeyDelta = 0;
+        let pollenDelta = 0;
+        let pergaDelta = 0;
+        let xpDelta = 0;
+        let fameDelta = 0;
+
+        if (duel.won) {
+          if (opp.mercType === 'wasp') {
+            honeyDelta = 3;
+          } else if (opp.mercType === 'hornet') {
+            honeyDelta = 5;
+            pollenDelta = 1;
+          } else if (opp.mercType === 'beetle') {
+            honeyDelta = 10;
+            pergaDelta = 1;
+          } else {
+            honeyDelta = Math.max(2, Math.round(curHoney * 0.1) + 2);
+            pollenDelta = Math.random() < 0.5 ? 1 : 0;
+          }
+
+          if (opp.lvl > me.lvl) {
+            xpDelta = 2;
+          } else if (opp.lvl === me.lvl) {
+            xpDelta = 1;
+            fameDelta = 1;
+          } else {
+            xpDelta = 1;
+          }
         } else {
-          xpDelta = 1;
+          honeyDelta = -Math.floor(curHoney * 0.01);
+          pollenDelta = -Math.floor(curPollen * 0.01);
         }
-      } else {
-        honeyDelta = -Math.floor(curHoney * 0.01);
-        pollenDelta = -Math.floor(curPollen * 0.01);
-      }
 
-      const nextHoney = Math.max(0, curHoney + honeyDelta);
-      const nextPollen = Math.max(0, curPollen + pollenDelta);
-      const nextPerga = Math.max(0, curPerga + pergaDelta);
-      const nextExp = Math.max(0, curExp + xpDelta);
+        const nextHoney = Math.max(0, curHoney + honeyDelta);
+        const nextPollen = Math.max(0, curPollen + pollenDelta);
+        const nextPerga = Math.max(0, curPerga + pergaDelta);
+        const nextExp = Math.max(0, curExp + xpDelta);
 
-      battlesLeft = nextBattlesLeft;
-      nextRegenAt = nextResetMs;
+        battlesLeft = nextBattlesLeft;
+        nextRegenAt = nextResetMs;
+        saveLocalBattleState(battlesLeft, nextRegenAt);
 
-      const { data: updated } = await supabase
-        .from('players')
-        .update({
+        const updatePayload = {
           hp_current: duel.finalMyHp,
           honey: nextHoney,
           pollen: nextPollen,
@@ -1186,105 +1227,110 @@
           exp: nextExp,
           battles_left: battlesLeft,
           battles_reset_at: nextResetIso
-        })
-        .eq('id', player.id)
-        .select('*')
-        .single();
+        };
 
-      player = updated
-        ? {
-            ...updated,
-            battles_left: battlesLeft,
-            battles_reset_at: nextResetIso
-          }
-        : {
-            ...player,
-            hp_current: duel.finalMyHp,
-            honey: nextHoney,
-            pollen: nextPollen,
-            perga: nextPerga,
-            exp: nextExp,
-            battles_left: battlesLeft,
-            battles_reset_at: nextResetIso
-          };
+        const { data: updated, error: updateError } = await supabase
+          .from('players')
+          .update(updatePayload)
+          .eq('id', player.id)
+          .select('*')
+          .single();
 
-      if (fameDelta > 0) await addFame();
+        if (updateError) {
+          console.warn('Ошибка сохранения боя в players:', updateError.message);
+        }
 
-      const summaryLines = [];
-      if (duel.won) {
-        if (xpDelta > 0) summaryLines.push(`+${xpDelta} XP`);
-        if (fameDelta > 0) summaryLines.push(`+1 ${lang === 'ua' ? 'слава' : 'слава'}`);
-        if (honeyDelta > 0) summaryLines.push(`🍯 ${honeyDelta} ${d.honeyWord}`);
-        if (pollenDelta > 0) summaryLines.push(`🌼 ${pollenDelta} ${d.pollenWord}`);
-        if (pergaDelta > 0) summaryLines.push(`🥖 ${pergaDelta}`);
-      } else {
-        summaryLines.push(
-          `🍯 ${Math.abs(honeyDelta)} ${d.honeyWord}, 🌼 ${Math.abs(pollenDelta)} ${d.pollenWord}`
-        );
-      }
+        player = {
+          ...(updated || player),
+          hp_current: duel.finalMyHp,
+          honey: nextHoney,
+          pollen: nextPollen,
+          perga: nextPerga,
+          exp: nextExp,
+          battles_left: battlesLeft,
+          battles_reset_at: nextResetIso
+        };
 
-      if (honeyDelta !== 0) {
+        if (fameDelta > 0) await addFame();
+
+        const summaryLines = [];
+        if (duel.won) {
+          if (xpDelta > 0) summaryLines.push(`+${xpDelta} XP`);
+          if (fameDelta > 0) summaryLines.push(`+1 ${lang === 'ua' ? 'слава' : 'слава'}`);
+          if (honeyDelta > 0) summaryLines.push(`🍯 ${honeyDelta} ${d.honeyWord}`);
+          if (pollenDelta > 0) summaryLines.push(`🌼 ${pollenDelta} ${d.pollenWord}`);
+          if (pergaDelta > 0) summaryLines.push(`🥖 ${pergaDelta}`);
+        } else {
+          summaryLines.push(
+            `🍯 ${Math.abs(honeyDelta)} ${d.honeyWord}, 🌼 ${Math.abs(pollenDelta)} ${d.pollenWord}`
+          );
+        }
+
+        if (honeyDelta !== 0) {
+          await saveHistory({
+            kind: 'resource',
+            resType: 'honey',
+            amount: honeyDelta,
+            title: opp.name
+          });
+        }
+        if (pollenDelta !== 0) {
+          await saveHistory({
+            kind: 'resource',
+            resType: 'pollen',
+            amount: pollenDelta,
+            title: opp.name
+          });
+        }
+        if (pergaDelta > 0) {
+          await saveHistory({
+            kind: 'resource',
+            resType: 'perga',
+            amount: pergaDelta,
+            title: opp.name
+          });
+        }
+
         await saveHistory({
-          kind: 'resource',
-          resType: 'honey',
+          kind: 'battle',
           amount: honeyDelta,
-          title: opp.name
+          title: opp.name,
+          details: {
+            won: duel.won,
+            myName: myNameSafe,
+            oppName: opp.name,
+            myDmg: duel.myTotalDmg,
+            oppDmg: duel.oppTotalDmg,
+            myHp: duel.finalMyHp,
+            oppHp: duel.oppHp,
+            xpGain: xpDelta,
+            rewardRu: summaryLines.join(' · '),
+            rewardUa: summaryLines.join(' · '),
+            rounds: duel.rounds
+          }
         });
-      }
-      if (pollenDelta !== 0) {
-        await saveHistory({
-          kind: 'resource',
-          resType: 'pollen',
-          amount: pollenDelta,
-          title: opp.name
-        });
-      }
-      if (pergaDelta > 0) {
-        await saveHistory({
-          kind: 'resource',
-          resType: 'perga',
-          amount: pergaDelta,
-          title: opp.name
-        });
-      }
 
-      await saveHistory({
-        kind: 'battle',
-        amount: honeyDelta,
-        title: opp.name,
-        details: {
+        lastBattle = {
           won: duel.won,
+          title: duel.won ? d.winTitle : d.lossTitle,
+          reason: duel.reason,
+          isWin: duel.won,
+          summaryText: summaryLines.join(' · ') || '0',
           myName: myNameSafe,
           oppName: opp.name,
           myDmg: duel.myTotalDmg,
           oppDmg: duel.oppTotalDmg,
           myHp: duel.finalMyHp,
           oppHp: duel.oppHp,
-          xpGain: xpDelta,
-          rewardRu: summaryLines.join(' · '),
-          rewardUa: summaryLines.join(' · '),
           rounds: duel.rounds
-        }
-      });
+        };
 
-      lastBattle = {
-        won: duel.won,
-        title: duel.won ? d.winTitle : d.lossTitle,
-        reason: duel.reason,
-        isWin: duel.won,
-        summaryText: summaryLines.join(' · ') || '0',
-        myName: myNameSafe,
-        oppName: opp.name,
-        myDmg: duel.myTotalDmg,
-        oppDmg: duel.oppTotalDmg,
-        myHp: duel.finalMyHp,
-        oppHp: duel.oppHp,
-        rounds: duel.rounds
-      };
-
-      showDetails = false;
-      viewMode = 'result';
-      await renderAll({ skipHudReload: true });
+        showDetails = false;
+        viewMode = 'result';
+        await renderAll({ skipHudReload: true });
+      } finally {
+        isAttacking = false;
+      }
     }
 
     async function refreshPvpPool() {
@@ -1331,7 +1377,7 @@
           selectedLvl = Number(btn.dataset.lvl);
           rollSeed += 1;
           await refreshPvpPool();
-          await renderAll();
+          await renderAll({ skipHudReload: true });
         });
       });
     }
@@ -1530,12 +1576,12 @@
           pvpIndex = (pvpIndex + 1) % pvpPool.length;
         }
         rollSeed += 1;
-        await renderAll();
+        await renderAll({ skipHudReload: true });
       });
 
       document.getElementById('btn-back-list')?.addEventListener('click', async () => {
         currentMode = null;
-        await renderAll();
+        await renderAll({ skipHudReload: true });
       });
     }
 
@@ -1545,14 +1591,14 @@
         viewMode = 'arena';
         rollSeed += 1;
         await refreshPvpPool();
-        await renderAll();
+        await renderAll({ skipHudReload: true });
       });
     });
 
     document.getElementById('btn-back-arena')?.addEventListener('click', async () => {
       currentMode = null;
       viewMode = 'arena';
-      await renderAll();
+      await renderAll({ skipHudReload: true });
     });
 
     document.getElementById('btn-toggle-details')?.addEventListener('click', async () => {
@@ -1566,20 +1612,20 @@
       }
       rollSeed += 1;
       viewMode = 'arena';
-      await renderAll();
+      await renderAll({ skipHudReload: true });
     });
 
     setInterval(async () => {
       const gained = await syncBattleRegen(Date.now(), true);
       updateRegenHudText();
       if (gained) {
-        await renderAll();
+        await renderAll({ skipHudReload: true });
       }
     }, 1000);
 
     await syncBattleRegen(Date.now(), true);
     await loadPlayerAvatar();
-    await renderAll();
+    await renderAll({ skipHudReload: false });
   </script>
 </body>
 </html>
