@@ -261,6 +261,18 @@
       align-items: center;
       gap: 9px;
     }
+    .merc-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #1b2c40;
+      border: 1px solid #354e6b;
+      color: #ffd55a;
+      font-size: 12px;
+      font-weight: 700;
+    }
     .arena-row-tag {
       font-size: 11px;
       color: #ffd55a;
@@ -392,16 +404,16 @@
         <span class="arena-row-tag" id="tag-older"></span>
       </button>
       <button type="button" class="arena-row-btn" data-mode="merc_wasp">
-        <span class="arena-row-left"><span>🥈</span><span id="row-wasp">Серебряный — Оса</span></span>
-        <span class="arena-row-tag">🍯</span>
+        <span class="arena-row-left"><span class="merc-chip">🐝 Оса</span></span>
+        <span class="merc-chip">🍯 Мёд</span>
       </button>
       <button type="button" class="arena-row-btn" data-mode="merc_hornet">
-        <span class="arena-row-left"><span>💎</span><span id="row-hornet">Кристальный — Шершень</span></span>
-        <span class="arena-row-tag">🌼</span>
+        <span class="arena-row-left"><span class="merc-chip">🐝 Шершень</span></span>
+        <span class="merc-chip">🌼 Пыльца</span>
       </button>
       <button type="button" class="arena-row-btn" data-mode="merc_beetle">
-        <span class="arena-row-left"><span>🥇</span><span id="row-beetle">Золотой — Жук</span></span>
-        <span class="arena-row-tag">🥖</span>
+        <span class="arena-row-left"><span class="merc-chip">🪲 Жук</span></span>
+        <span class="merc-chip">🥖 Перга</span>
       </button>
     </div>
 
@@ -438,9 +450,6 @@
         equal: 'Ровня',
         younger: 'Младшие',
         older: 'Старшие',
-        waspRow: 'Серебряный — Оса',
-        hornetRow: 'Кристальный — Шершень',
-        beetleRow: 'Золотой — Жук',
         attackBtn: 'Напасть',
         winTitle: 'Ты победил',
         lossTitle: 'Ты проиграл',
@@ -454,17 +463,17 @@
         roundLbl: 'Раунд',
         honeyWord: 'мёда',
         pollenWord: 'пыльцы',
-        noBattles: 'Попытки боя в шапке закончились (0/6).',
+        noBattles: 'Попытки боя закончились (0/6).',
         noPlayers: 'Соперников выбранного уровня пока нет.',
         mHist: '📜 История боёв',
         mHome: '🏠 Главная',
         mHero: '👑 Герой',
         waspName: 'Оса',
-        waspDesc: 'Слабый наёмник. Шанс победы около 90%. В награду — мёд.',
+        waspDesc: 'Слабый соперник. Шанс победы около 90%. В награду — мёд.',
         hornetName: 'Шершень',
-        hornetDesc: 'Наёмник на уровне сил. Шанс победы около 65%. В награду — пыльца и мёд.',
+        hornetDesc: 'Соперник на уровне сил. Шанс победы около 65%. В награду — пыльца и мёд.',
         beetleName: 'Жук',
-        beetleDesc: 'Сильный наёмник. Шанс победы 50/50. В награду — перга и мёд.'
+        beetleDesc: 'Сильный соперник. Шанс победы 50/50. В награду — перга и мёд.'
       },
       ua: {
         secHead: 'Арена',
@@ -474,9 +483,6 @@
         equal: 'Рівня',
         younger: 'Молодші',
         older: 'Старші',
-        waspRow: 'Срібний — Оса',
-        hornetRow: 'Кришталевий — Шершень',
-        beetleRow: 'Золотий — Жук',
         attackBtn: 'Напасти',
         winTitle: 'Ти переміг',
         lossTitle: 'Ти програв',
@@ -490,24 +496,33 @@
         roundLbl: 'Раунд',
         honeyWord: 'меду',
         pollenWord: 'пилку',
-        noBattles: 'Спроби бою у шапці закінчились (0/6).',
+        noBattles: 'Спроби бою закінчились (0/6).',
         noPlayers: 'Суперників обраного рівня поки немає.',
         mHist: '📜 Історія боїв',
         mHome: '🏠 Головна',
         mHero: '👑 Герой',
         waspName: 'Оса',
-        waspDesc: 'Слабкий найманець. Шанс перемоги близько 90%. У нагороду — мед.',
+        waspDesc: 'Слабкий суперник. Шанс перемоги близько 90%. У нагороду — мед.',
         hornetName: 'Шершень',
-        hornetDesc: 'Найманець на рівні сил. Шанс перемоги близько 65%. У нагороду — пилок і мед.',
+        hornetDesc: 'Суперник на рівні сил. Шанс перемоги близько 65%. У нагороду — пилок і мед.',
         beetleName: 'Жук',
-        beetleDesc: 'Сильний найманець. Шанс перемоги 50/50. У нагороду — перга і мед.'
+        beetleDesc: 'Сильний суперник. Шанс перемоги 50/50. У нагороду — перга і мед.'
       }
     };
 
     let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
-    const heroLvl = calculateLevelState(Number(player.exp ?? player.xp ?? 0), 'ru').level;
+    function resolvePlayerLevel(p) {
+      const expLvl = calculateLevelState(Number(p?.exp ?? p?.xp ?? 0), 'ru').level;
+      const dbLvl = Number(p?.level ?? 0);
+      if (Number.isFinite(dbLvl) && dbLvl > 0) {
+        return Math.max(dbLvl, expLvl);
+      }
+      return Math.max(1, expLvl);
+    }
+
+    const heroLvl = resolvePlayerLevel(player);
     let selectedLvl = heroLvl;
     let currentMode = 'merc_wasp';
     let battlesLeft = Math.max(
@@ -544,7 +559,7 @@
 
     // Единая функция расчёта статов (в будущем сюда добавляются бонусы экипировки)
     function getHeroStats(p) {
-      const lvl = calculateLevelState(Number(p.exp ?? p.xp ?? 0), 'ru').level;
+      const lvl = resolvePlayerLevel(p);
       const baseStr = Math.max(5, numVal(p, ['strength', 'attack', 'atk', 'str'], 10));
       const baseDef = Math.max(2, numVal(p, ['defense', 'defence', 'armor', 'def', 'power'], 5));
       const baseAgi = Math.max(3, numVal(p, ['speed', 'agility', 'dexterity', 'agi'], 5));
@@ -938,7 +953,7 @@
         .limit(30);
 
       pvpPool = (data || []).filter((op) => {
-        const opLvl = calculateLevelState(Number(op.exp ?? op.xp ?? 0), 'ru').level;
+        const opLvl = resolvePlayerLevel(op);
         if (currentMode === 'equal') return opLvl === selectedLvl;
         if (currentMode === 'younger') return opLvl < heroLvl;
         if (currentMode === 'older') return opLvl > heroLvl;
@@ -1010,9 +1025,6 @@
       document.getElementById('row-equal').textContent = d.equal;
       document.getElementById('row-younger').textContent = d.younger;
       document.getElementById('row-older').textContent = d.older;
-      document.getElementById('row-wasp').textContent = d.waspRow;
-      document.getElementById('row-hornet').textContent = d.hornetRow;
-      document.getElementById('row-beetle').textContent = d.beetleRow;
 
       document.getElementById('tag-equal').textContent = `${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`;
       document.getElementById('tag-younger').textContent = `< ${heroLvl}`;
