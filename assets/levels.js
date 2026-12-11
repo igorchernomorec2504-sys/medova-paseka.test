@@ -146,38 +146,37 @@ export function calculateLevelState(expInput = 0, lang = 'ru') {
 export function resolveEffectiveLevel(player) {
   const expVal = Number(player?.exp ?? player?.xp ?? 0);
   const expState = calculateLevelState(expVal, 'ru');
-  const dbLvl = Number(player?.level ?? 0);
-  if (Number.isFinite(dbLvl) && dbLvl > 0) {
-    return Math.max(dbLvl, expState.level);
+  if (expVal > 0 || expState.level > 1) {
+    return expState.level;
   }
-  return Math.max(1, expState.level);
+  const dbLvl = Number(player?.level ?? 1);
+  return Number.isFinite(dbLvl) && dbLvl >= 1 ? dbLvl : 1;
 }
 
 export async function syncPlayerLevel(player) {
   if (!player) return player;
-  const computedLevel = calculateLevelState(player.exp ?? player.xp ?? 0, 'ru').level;
+  const computedLevel = resolveEffectiveLevel(player);
   const currentDbLevel = Number(player.level ?? 0);
+  const nextPlayer = { ...player, level: computedLevel };
 
-  if (currentDbLevel === computedLevel) {
-    return player;
+  if (currentDbLevel === computedLevel || !player.id) {
+    return nextPlayer;
   }
 
-  let updatedPlayer = { ...player, level: computedLevel };
-
-  if (player.id) {
+  try {
     const { data, error } = await supabase
       .from('players')
       .update({ level: computedLevel })
       .eq('id', player.id)
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (!error && data) {
-      updatedPlayer = data;
+      return { ...nextPlayer, ...data, level: computedLevel };
     }
-  }
+  } catch (_) {}
 
-  return updatedPlayer;
+  return nextPlayer;
 }
 
 export async function awardPlayerExp(player, gainedExp, options = {}) {
@@ -216,16 +215,18 @@ export async function awardPlayerExp(player, gainedExp, options = {}) {
   let updatedPlayer = { ...player, ...updates };
 
   if (player?.id) {
-    const { data, error } = await supabase
-      .from('players')
-      .update(updates)
-      .eq('id', player.id)
-      .select('*')
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from('players')
+        .update(updates)
+        .eq('id', player.id)
+        .select('*')
+        .maybeSingle();
 
-    if (!error && data) {
-      updatedPlayer = data;
-    }
+      if (!error && data) {
+        updatedPlayer = { ...data, level: afterState.level };
+      }
+    } catch (_) {}
   }
 
   return {
