@@ -97,6 +97,38 @@ function saveLocalDruidBuffs(playerId, buffs) {
   } catch (_) {}
 }
 
+function getLocalBattleState(playerId) {
+  if (!playerId) return null;
+  try {
+    const raw = localStorage.getItem(`bp_battle_state_${playerId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      battlesLeft:
+        parsed.battlesLeft === undefined || parsed.battlesLeft === null
+          ? null
+          : Number(parsed.battlesLeft),
+      nextRegenAt: parsed.nextRegenAt ? Number(parsed.nextRegenAt) : null
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function saveLocalBattleState(playerId, battlesLeft, nextRegenAt) {
+  if (!playerId) return;
+  try {
+    localStorage.setItem(
+      `bp_battle_state_${playerId}`,
+      JSON.stringify({
+        battlesLeft,
+        nextRegenAt: nextRegenAt || null
+      })
+    );
+  } catch (_) {}
+}
+
 async function syncDruidBuffsFromCloud(player) {
   const localBuffs = getLocalDruidBuffs(player?.id);
   if (!player?.id) return localBuffs;
@@ -432,23 +464,26 @@ export async function mountHud(player, options = {}) {
   let maxBattles = battleCfg.maxBattles;
   let regenStepMs = battleCfg.regenStepMs;
 
-  const rawBattles = player?.battles_left;
+  const localState = player ? getLocalBattleState(player.id) : null;
+  const rawBattles =
+    localState?.battlesLeft !== null && localState?.battlesLeft !== undefined && Number.isFinite(localState.battlesLeft)
+      ? localState.battlesLeft
+      : player?.battles_left;
+
   let battlesLeft =
     rawBattles === undefined || rawBattles === null
       ? maxBattles
       : Math.max(0, Math.min(maxBattles, Number(rawBattles) || 0));
 
-  let regenChanged = false;
-  if (battleCfg.druid) {
-    const buffFights = Number(activeBuffs?.fights);
-    if (Number.isFinite(buffFights) && buffFights > battlesLeft) {
-      battlesLeft = Math.min(maxBattles, buffFights);
-      regenChanged = true;
-    }
-  }
+  const dbReset = player?.battles_reset_at ? new Date(player.battles_reset_at).getTime() : null;
+  let resetMs =
+    localState?.nextRegenAt && Number.isFinite(localState.nextRegenAt)
+      ? localState.nextRegenAt
+      : dbReset && Number.isFinite(dbReset)
+        ? dbReset
+        : null;
 
-  let resetMs = player?.battles_reset_at ? new Date(player.battles_reset_at).getTime() : null;
-  if (resetMs && !Number.isFinite(resetMs)) resetMs = null;
+  let regenChanged = false;
 
   if (battlesLeft >= maxBattles) {
     battlesLeft = maxBattles;
@@ -474,6 +509,7 @@ export async function mountHud(player, options = {}) {
   }
 
   if (player) {
+    saveLocalBattleState(player.id, battlesLeft, resetMs);
     player = {
       ...player,
       battles_left: battlesLeft,
@@ -547,6 +583,15 @@ export async function mountHud(player, options = {}) {
       clockEl.textContent = formatClock(new Date(now));
     }
 
+    const syncedLocal = player ? getLocalBattleState(player.id) : null;
+    if (syncedLocal && syncedLocal.battlesLeft !== null && Number.isFinite(syncedLocal.battlesLeft)) {
+      battlesLeft = syncedLocal.battlesLeft;
+      resetMs = syncedLocal.nextRegenAt || null;
+      if (battlesEl) {
+        battlesEl.textContent = `${battlesLeft}/${maxBattles}`;
+      }
+    }
+
     activeBuffs = getLocalDruidBuffs(player?.id) || activeBuffs;
     const nextCfg = getBattleConfig(player, now, activeBuffs);
     if (nextCfg.maxBattles !== maxBattles || nextCfg.regenStepMs !== regenStepMs) {
@@ -577,6 +622,7 @@ export async function mountHud(player, options = {}) {
       if (ticked && player) {
         player.battles_left = battlesLeft;
         player.battles_reset_at = resetMs ? new Date(resetMs).toISOString() : null;
+        saveLocalBattleState(player.id, battlesLeft, resetMs);
         if (battlesEl) {
           battlesEl.textContent = `${battlesLeft}/${maxBattles}`;
         }
