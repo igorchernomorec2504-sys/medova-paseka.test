@@ -5,7 +5,8 @@ const LANG_KEY = 'bp_lang';
 const DEFAULT_MAX_BATTLES = 3;
 const DRUID_MAX_BATTLES = 6;
 const DEFAULT_REGEN_STEP_MS = 12 * 60 * 1000;
-const DRUID_REGEN_STEP_MS = 6 * 60 * 1000;
+const SMALL_CUBE_REGEN_STEP_MS = 6 * 60 * 1000;
+const BIG_CUBE_REGEN_STEP_MS = 5 * 60 * 1000;
 
 const DICT = {
   ru: {
@@ -77,26 +78,100 @@ export function formatClock(date = new Date()) {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
-function isDruidActive(player, nowMs = Date.now()) {
-  if (player?.druid_active === true) return true;
-  if (player?.druid_expires_at && new Date(player.druid_expires_at).getTime() > nowMs) return true;
-  if (!player?.id) return false;
+function getLocalDruidBuffs(playerId) {
+  if (!playerId) return null;
   try {
-    const raw = localStorage.getItem(`bp_druid_buffs_${player.id}`);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if ((Number(parsed?.druidExpiresAt) || 0) > nowMs) return true;
-    }
-  } catch (_) {}
-  return false;
+    const raw = localStorage.getItem(`bp_druid_buffs_${playerId}`);
+    if (!raw) return null;
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch (_) {
+    return null;
+  }
 }
 
-function getBattleConfig(player, nowMs = Date.now()) {
-  const druid = isDruidActive(player, nowMs);
+function saveLocalDruidBuffs(playerId, buffs) {
+  if (!playerId || !buffs || typeof buffs !== 'object') return;
+  try {
+    localStorage.setItem(`bp_druid_buffs_${playerId}`, JSON.stringify(buffs));
+  } catch (_) {}
+}
+
+async function syncDruidBuffsFromCloud(player) {
+  const localBuffs = getLocalDruidBuffs(player?.id);
+  if (!player?.id) return localBuffs;
+
+  try {
+    const { data, error } = await supabase
+      .from('player_history')
+      .select('druid_buffs, created_at')
+      .eq('player_id', player.id)
+      .eq('kind', 'druid_buffs')
+      .not('druid_buffs', 'is', null)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(1);
+
+    if (!error && Array.isArray(data) && data.length > 0 && data[0].druid_buffs) {
+      const parsed =
+        typeof data[0].druid_buffs === 'string'
+          ? JSON.parse(data[0].druid_buffs)
+          : data[0].druid_buffs;
+      if (parsed && typeof parsed === 'object') {
+        saveLocalDruidBuffs(player.id, parsed);
+        return parsed;
+      }
+    }
+  } catch (_) {}
+
+  return localBuffs;
+}
+
+function getBattleConfig(player, nowMs = Date.now(), cachedBuffs = null) {
+  const buffs = cachedBuffs || getLocalDruidBuffs(player?.id);
+  const bigExp = Number(buffs?.bigCubeExpiresAt) || 0;
+  const smallExp = Number(buffs?.smallCubeExpiresAt) || 0;
+
+  if (bigExp > nowMs) {
+    return {
+      druid: true,
+      cubeMode: 'big',
+      maxBattles: DRUID_MAX_BATTLES,
+      regenStepMs: BIG_CUBE_REGEN_STEP_MS,
+      buffs
+    };
+  }
+  if (smallExp > nowMs) {
+    return {
+      druid: true,
+      cubeMode: 'small',
+      maxBattles: DRUID_MAX_BATTLES,
+      regenStepMs: SMALL_CUBE_REGEN_STEP_MS,
+      buffs
+    };
+  }
+
+  const flagActive =
+    player?.druid_active === true ||
+    (player?.druid_expires_at && new Date(player.druid_expires_at).getTime() > nowMs) ||
+    (Number(buffs?.druidExpiresAt) || 0) > nowMs;
+
+  if (flagActive) {
+    return {
+      druid: true,
+      cubeMode: 'druid',
+      maxBattles: DRUID_MAX_BATTLES,
+      regenStepMs: SMALL_CUBE_REGEN_STEP_MS,
+      buffs
+    };
+  }
+
   return {
-    druid,
-    maxBattles: druid ? DRUID_MAX_BATTLES : DEFAULT_MAX_BATTLES,
-    regenStepMs: druid ? DRUID_REGEN_STEP_MS : DEFAULT_REGEN_STEP_MS
+    druid: false,
+    cubeMode: 'none',
+    maxBattles: DEFAULT_MAX_BATTLES,
+    regenStepMs: DEFAULT_REGEN_STEP_MS,
+    buffs
   };
 }
 
@@ -340,6 +415,8 @@ export async function mountHud(player, options = {}) {
 
   const lang = getLang();
   ensureHudStyles();
+
+  let activeBuffs = player ? await syncDruidBuffsFromCloud(player) : null;
   const unreadCount = player ? await getUnreadMailCount(player.id) : 0;
 
   let hudEl = document.getElementById('bp-sticky-hud');
@@ -351,7 +428,7 @@ export async function mountHud(player, options = {}) {
   }
 
   const nowInit = Date.now();
-  let battleCfg = getBattleConfig(player, nowInit);
+  let battleCfg = getBattleConfig(player, nowInit, activeBuffs);
   let maxBattles = battleCfg.maxBattles;
   let regenStepMs = battleCfg.regenStepMs;
 
@@ -361,10 +438,21 @@ export async function mountHud(player, options = {}) {
       ? maxBattles
       : Math.max(0, Math.min(maxBattles, Number(rawBattles) || 0));
 
+  let regenChanged = false;
+  if (battleCfg.druid) {
+    const buffFights = Number(activeBuffs?.fights);
+    if (Number.isFinite(buffFights) && buffFights > battlesLeft) {
+      battlesLeft = Math.min(maxBattles, buffFights);
+      regenChanged = true;
+    } else if (battlesLeft === DEFAULT_MAX_BATTLES && maxBattles === DRUID_MAX_BATTLES) {
+      battlesLeft = DRUID_MAX_BATTLES;
+      regenChanged = true;
+    }
+  }
+
   let resetMs = player?.battles_reset_at ? new Date(player.battles_reset_at).getTime() : null;
   if (resetMs && !Number.isFinite(resetMs)) resetMs = null;
 
-  let regenChanged = false;
   if (battlesLeft >= maxBattles) {
     battlesLeft = maxBattles;
     if (resetMs !== null) {
@@ -456,7 +544,8 @@ export async function mountHud(player, options = {}) {
       clockEl.textContent = formatClock(new Date(now));
     }
 
-    const nextCfg = getBattleConfig(player, now);
+    activeBuffs = getLocalDruidBuffs(player?.id) || activeBuffs;
+    const nextCfg = getBattleConfig(player, now, activeBuffs);
     if (nextCfg.maxBattles !== maxBattles || nextCfg.regenStepMs !== regenStepMs) {
       maxBattles = nextCfg.maxBattles;
       regenStepMs = nextCfg.regenStepMs;
