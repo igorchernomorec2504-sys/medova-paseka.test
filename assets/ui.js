@@ -1,5 +1,5 @@
 import { supabase, getCurrentPlayer, setOnlineStatus } from './supabase.js';
-import { calculateLevelState } from './levels.js';
+import { calculateLevelState, syncPlayerLevel } from './levels.js';
 
 const LANG_KEY = 'bp_lang';
 const MAX_BATTLES = 6;
@@ -294,6 +294,10 @@ export async function mountHud(player, options = {}) {
     return null;
   }
 
+  if (player) {
+    player = await syncPlayerLevel(player);
+  }
+
   if (player?.lang) {
     setLang(player.lang);
   }
@@ -455,6 +459,9 @@ export async function mountHud(player, options = {}) {
 }
 
 export async function initGamePage(options = {}) {
-  const player = await getCurrentPlayer();
+  let player = await getCurrentPlayer();
+  if (player) {
+    player = await syncPlayerLevel(player);
+  }
   return mountHud(player, options);
 }
