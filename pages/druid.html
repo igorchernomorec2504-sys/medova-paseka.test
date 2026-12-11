@@ -318,8 +318,8 @@
         lblPerga: '🥖 Перга:',
         lblFights: '⚔️ Боёв доступно:',
         lblRegen: '⏱️ Восстановление:',
-        lblTempStr: '💪 Временный плюс силы:',
-        lblTempDef: '🛡️ Временный плюс защиты:',
+        lblTempStr: '💪 Временный плюс силы (+35%):',
+        lblTempDef: '🛡️ Временный плюс защиты (+35%):',
         regenBase: '1 бой / 12 мин (до 3)',
         regenSmallCube: '1 бой / 6 мин (до 6)',
         regenBigCube: '1 бой / 5 мин (до 6)',
@@ -328,7 +328,7 @@
         btnBuy: (cost) => `Купить (${cost} 🥖)`,
         btnActive: 'Уже активно',
         noPerga: 'Недостаточно перги!',
-        boughtOk: (name, hours) => `«${name}» активирован на ${hours} ч.!`,
+        boughtOk: (name, hours) => `«${name}» активирован на ${hours} ч. (+35% к статам на время действия)!`,
         mPaseka: '🏡 Пасека',
         mHomeHouse: '🏠 Дом',
         mLavka: '🎩 Лавка',
@@ -339,8 +339,8 @@
         lblPerga: '🥖 Перга:',
         lblFights: '⚔️ Боїв доступно:',
         lblRegen: '⏱️ Відновлення:',
-        lblTempStr: '💪 Тимчасовий плюс сили:',
-        lblTempDef: '🛡️ Тимчасовий плюс захисту:',
+        lblTempStr: '💪 Тимчасовий плюс сили (+35%):',
+        lblTempDef: '🛡️ Тимчасовий плюс захисту (+35%):',
         regenBase: '1 бій / 12 хв (до 3)',
         regenSmallCube: '1 бій / 6 хв (до 6)',
         regenBigCube: '1 бій / 5 хв (до 6)',
@@ -349,7 +349,7 @@
         btnBuy: (cost) => `Купити (${cost} 🥖)`,
         btnActive: 'Вже активно',
         noPerga: 'Недостатньо перги!',
-        boughtOk: (name, hours) => `«${name}» активовано на ${hours} год.!`,
+        boughtOk: (name, hours) => `«${name}» активовано на ${hours} год. (+35% до статів на час дії)!`,
         mPaseka: '🏡 Пасіка',
         mHomeHouse: '🏠 Будинок',
         mLavka: '🎩 Лавка',
@@ -683,6 +683,7 @@
     });
 
     await syncPlayerBattlesAndActiveFlag(buffs, Date.now());
+    await persistBuffsToCloud(buffs);
     renderAll();
     setInterval(() => {
       if (!busy) renderAll();
