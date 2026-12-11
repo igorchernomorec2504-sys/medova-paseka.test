@@ -1,1 +1,682 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Улей и добыча</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: calc(100vh - 86px);
+      background: #131c26;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      display: flex;
+      flex-direction: column;
+    }
+    .sec-head {
+      padding: 7px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6c445;
+      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
+      border-top: 1px solid #2d4157;
+      border-bottom: 1px solid #2d4157;
+    }
+    .summary-box {
+      padding: 10px 12px;
+      background: #182330;
+      border-bottom: 1px solid #223042;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    .summary-label {
+      color: #c5d4e8;
+    }
+    .summary-val {
+      font-weight: 700;
+      color: #ffd55a;
+      font-variant-numeric: tabular-nums;
+    }
+    .summary-val.pollen {
+      color: #ffe066;
+    }
+    .summary-val.honey {
+      color: #f6c445;
+    }
+    .banner-msg {
+      margin: 8px 12px 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+    }
+    .banner-msg.ok {
+      display: block;
+      background: rgba(46, 160, 67, 0.2);
+      border: 1px solid #3fb950;
+      color: #7ee787;
+    }
+    .banner-msg.err {
+      display: block;
+      background: rgba(229, 72, 77, 0.2);
+      border: 1px solid #e5484d;
+      color: #ff9aa2;
+    }
+    .hive-list {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hive-card {
+      background: #182330;
+      border: 1px solid #2a3d52;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hive-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .hive-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .hive-rate {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffd55a;
+      font-variant-numeric: tabular-nums;
+    }
+    .hive-meta {
+      font-size: 12px;
+      color: #b7c8de;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .hive-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn {
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #395370;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #eef3fa;
+      background: linear-gradient(180deg, #24384f 0%, #182636 100%);
+      text-align: center;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: #f6c445;
+      color: #ffd55a;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-collect {
+      background: linear-gradient(180deg, #2d5a36 0%, #1d3d24 100%);
+      border-color: #3fb950;
+      color: #e6ffed;
+    }
+    .btn-collect:hover:not(:disabled) {
+      color: #ffffff;
+      border-color: #7ee787;
+    }
+    .buy-hive-box {
+      margin: 0 12px 12px;
+      padding: 10px 12px;
+      background: #182330;
+      border: 1px dashed #3b5573;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .buy-hive-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6c445;
+    }
+    .buy-hive-sub {
+      font-size: 12px;
+      color: #b7c8de;
+    }
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      margin-top: auto;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      color: #eef3fa;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
+      border-top: 1px solid #2c4159;
+      border-bottom: 1px solid #0e151d;
+    }
+    .menu-item:hover {
+      background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
+      color: #ffd55a;
+    }
+    .menu-arrow {
+      color: #55a6ff;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="sec-head" id="sec-title">🐝 Улей и добыча пыльцы</div>
+
+    <section class="summary-box">
+      <div class="summary-row">
+        <span class="summary-label" id="lbl-honey">🍯 Ваш мёд:</span>
+        <span class="summary-val honey" id="val-honey">0</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label" id="lbl-pollen">🌼 Ваша пыльца:</span>
+        <span class="summary-val pollen" id="val-pollen">0</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label" id="lbl-rate">⚡ Добыча в час (2 пыльцы/рамка):</span>
+        <span class="summary-val" id="val-rate">0 / ч</span>
+      </div>
+    </section>
+
+    <div class="banner-msg" id="banner-msg"></div>
+
+    <section class="hive-list" id="hive-list"></section>
+
+    <section class="buy-hive-box" id="buy-hive-box"></section>
+
+    <nav class="menu-stack">
+      <a class="menu-item" href="./shop.html">
+        <span id="m-shop">🛒 Лавка ресурсов</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./apiary.html">
+        <span id="m-apiary">🏡 Назад на пасеку</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="../game.html">
+        <span id="m-home">↩️ На главную</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+    </nav>
+  </div>
+
+  <script type="module">
+    import { supabase } from '../assets/supabase.js';
+    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
+    import { awardPlayerExp } from '../assets/levels.js';
+
+    const POLLEN_PER_FRAME_PER_HOUR = 2;
+    const MAX_FRAMES_PER_HIVE = 10;
+    const MAX_HIVES = 5;
+    const MAX_ACCUM_HOURS = 24;
+    const HOUR_MS = 60 * 60 * 1000;
+    const HIVE_PRICES = [25, 60, 110, 175, 250];
+
+    const I18N = {
+      ru: {
+        secTitle: '🐝 Улей и добыча пыльцы',
+        lblHoney: '🍯 Ваш мёд:',
+        lblPollen: '🌼 Ваша пыльца:',
+        lblRate: '⚡ Добыча в час (2 пыльцы/рамка):',
+        hiveName: (idx) => `Улей №${idx}`,
+        framesInfo: (cur, max) => `Рамки: ${cur} / ${max}`,
+        rateInfo: (rate) => `+${rate} пыльцы/ч`,
+        storedInfo: (stored, cap) => `Накоплено: ${stored} / ${cap} пыльцы`,
+        fullCap: 'Склад полон (24ч)',
+        nextTick: (mmss) => `След. шаг: ${mmss}`,
+        collectBtn: (amt) => `Собрать (${amt})`,
+        collectEmpty: 'Пока пусто',
+        frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🍯)`,
+        frameMax: 'Макс. рамок (10)',
+        buyFirstTitle: 'Построить Улей №1',
+        buyFirstSub: 'В комплекте 1 рамка (+2 пыльцы в час). Накопление до 24 часов.',
+        buyFirstBtn: 'Купить Улей №1 за 25 🍯',
+        buyNextTitle: (idx) => `Построить Улей №${idx}`,
+        buyNextSub: (idx) => `Новый улей №${idx} с 1 рамкой (+2 пыльцы в час).`,
+        buyNextBtn: (idx, cost) => `Купить Улей №${idx} за ${cost} 🍯`,
+        maxHivesReached: 'Построено максимум ульев (5/5).',
+        notEnoughHoney: 'Недостаточно мёда!',
+        collectedOk: (amt) => `Собрано ${amt} пыльцы и получено +5 XP!`,
+        frameBoughtOk: (hiveIdx, frames) => `Улей №${hiveIdx} улучшен до ${frames} рамок!`,
+        hiveBoughtOk: (hiveIdx) => `Построен Улей №${hiveIdx} с 1 рамкой!`,
+        mShop: '🛒 Лавка ресурсов',
+        mApiary: '🏡 Назад на пасеку',
+        mHome: '↩️ На главную'
+      },
+      ua: {
+        secTitle: '🐝 Вулик та видобуток пилку',
+        lblHoney: '🍯 Ваш мед:',
+        lblPollen: '🌼 Ваш пилок:',
+        lblRate: '⚡ Видобуток за годину (2 пилку/рамка):',
+        hiveName: (idx) => `Вулик №${idx}`,
+        framesInfo: (cur, max) => `Рамки: ${cur} / ${max}`,
+        rateInfo: (rate) => `+${rate} пилку/год`,
+        storedInfo: (stored, cap) => `Накопичено: ${stored} / ${cap} пилку`,
+        fullCap: 'Склад повний (24год)',
+        nextTick: (mmss) => `Наст. крок: ${mmss}`,
+        collectBtn: (amt) => `Зібрати (${amt})`,
+        collectEmpty: 'Поки порожньо',
+        frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🍯)`,
+        frameMax: 'Макс. рамок (10)',
+        buyFirstTitle: 'Побудувати Вулик №1',
+        buyFirstSub: 'У комплекті 1 рамка (+2 пилку за годину). Накопичення до 24 годин.',
+        buyFirstBtn: 'Купити Вулик №1 за 25 🍯',
+        buyNextTitle: (idx) => `Побудувати Вулик №${idx}`,
+        buyNextSub: (idx) => `Новий вулик №${idx} з 1 рамкою (+2 пилку за годину).`,
+        buyNextBtn: (idx, cost) => `Купити Вулик №${idx} за ${cost} 🍯`,
+        maxHivesReached: 'Побудовано максимум вуликів (5/5).',
+        notEnoughHoney: 'Недостатньо меду!',
+        collectedOk: (amt) => `Зібрано ${amt} пилку та отримано +5 XP!`,
+        frameBoughtOk: (hiveIdx, frames) => `Вулик №${hiveIdx} покращено до ${frames} рамок!`,
+        hiveBoughtOk: (hiveIdx) => `Побудовано Вулик №${hiveIdx} з 1 рамкою!`,
+        mShop: '🛒 Лавка ресурсів',
+        mApiary: '🏡 Назад на пасіку',
+        mHome: '↩️ На головну'
+      }
+    };
+
+    let player = await initGamePage({ requireAuth: true });
+    if (!player) throw new Error('Unauthorized');
+
+    const storageKey = `bp_hive_state_${player.id}`;
+
+    function getFrameCost(targetFrameNumber) {
+      // 2-я рамка стоит 50 мёда, далее плавный шаг
+      if (targetFrameNumber <= 2) return 50;
+      return 50 + (targetFrameNumber - 2) * 25;
+    }
+
+    function loadHiveState() {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return { hives: [] };
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed?.hives)) return { hives: [] };
+        return {
+          hives: parsed.hives.slice(0, MAX_HIVES).map((h, i) => ({
+            id: Number(h.id) || i + 1,
+            frames: Math.max(1, Math.min(MAX_FRAMES_PER_HIVE, Number(h.frames) || 1)),
+            lastCollectMs: Number(h.lastCollectMs) || Date.now()
+          }))
+        };
+      } catch (_) {
+        return { hives: [] };
+      }
+    }
+
+    function saveHiveState(state) {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    }
+
+    let hiveState = loadHiveState();
+    let busy = false;
+
+    function showMsg(text, type = 'ok') {
+      const el = document.getElementById('banner-msg');
+      el.textContent = text;
+      el.className = `banner-msg ${type}`;
+    }
+
+    function getHiveRatePerHour(hive) {
+      return hive.frames * POLLEN_PER_FRAME_PER_HOUR;
+    }
+
+    function getHiveCap(hive) {
+      return getHiveRatePerHour(hive) * MAX_ACCUM_HOURS;
+    }
+
+    function getHiveAccumulated(hive, nowMs = Date.now()) {
+      const elapsedHours = Math.max(0, (nowMs - (hive.lastCollectMs || nowMs)) / HOUR_MS);
+      const cappedHours = Math.min(MAX_ACCUM_HOURS, elapsedHours);
+      const raw = Math.floor(cappedHours * getHiveRatePerHour(hive));
+      return Math.min(getHiveCap(hive), Math.max(0, raw));
+    }
+
+    function getNextPollenMs(hive, nowMs = Date.now()) {
+      const rate = getHiveRatePerHour(hive);
+      if (rate <= 0) return null;
+      const stored = getHiveAccumulated(hive, nowMs);
+      if (stored >= getHiveCap(hive)) return null;
+      const stepMs = HOUR_MS / rate;
+      const sinceLast = Math.max(0, nowMs - (hive.lastCollectMs || nowMs));
+      const nextIndex = stored + 1;
+      const targetElapsed = nextIndex * stepMs;
+      return Math.max(0, targetElapsed - sinceLast);
+    }
+
+    function formatMmSs(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    async function persistPlayerResources(updates) {
+      const nextPlayer = { ...player, ...updates };
+      if (player?.id) {
+        const { data, error } = await supabase
+          .from('players')
+          .update(updates)
+          .eq('id', player.id)
+          .select('*')
+          .maybeSingle();
+        if (!error && data) {
+          player = { ...nextPlayer, ...data };
+        } else {
+          player = nextPlayer;
+        }
+      } else {
+        player = nextPlayer;
+      }
+      try {
+        await mountHud(player, { requireAuth: true });
+      } catch (_) {}
+    }
+
+    async function logHistory(kind, resType, amount, details = {}) {
+      if (!player?.id) return;
+      try {
+        await supabase.from('player_history').insert({
+          player_id: player.id,
+          kind,
+          res_type: resType,
+          amount,
+          details
+        });
+      } catch (_) {}
+    }
+
+    function renderAll() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const nowMs = Date.now();
+
+      document.documentElement.lang = lang;
+      document.getElementById('sec-title').textContent = d.secTitle;
+      document.getElementById('lbl-honey').textContent = d.lblHoney;
+      document.getElementById('lbl-pollen').textContent = d.lblPollen;
+      document.getElementById('lbl-rate').textContent = d.lblRate;
+      document.getElementById('m-shop').textContent = d.mShop;
+      document.getElementById('m-apiary').textContent = d.mApiary;
+      document.getElementById('m-home').textContent = d.mHome;
+
+      const honey = Number(player.honey ?? 0);
+      const pollen = Number(player.pollen ?? 0);
+      const totalRate = hiveState.hives.reduce((acc, h) => acc + getHiveRatePerHour(h), 0);
+
+      document.getElementById('val-honey').textContent = String(honey);
+      document.getElementById('val-pollen').textContent = String(pollen);
+      document.getElementById('val-rate').textContent = `${totalRate} / ч`;
+
+      const listEl = document.getElementById('hive-list');
+      listEl.innerHTML = hiveState.hives
+        .map((hive, idx) => {
+          const hiveNum = idx + 1;
+          const rate = getHiveRatePerHour(hive);
+          const cap = getHiveCap(hive);
+          const stored = getHiveAccumulated(hive, nowMs);
+          const nextMs = getNextPollenMs(hive, nowMs);
+          const isFull = stored >= cap;
+          const isMaxFrames = hive.frames >= MAX_FRAMES_PER_HIVE;
+          const nextFrameCost = getFrameCost(hive.frames + 1);
+
+          return `
+            <div class="hive-card">
+              <div class="hive-top">
+                <span class="hive-title">🍯 ${d.hiveName(hiveNum)}</span>
+                <span class="hive-rate">${d.rateInfo(rate)}</span>
+              </div>
+              <div class="hive-meta">
+                <span>${d.framesInfo(hive.frames, MAX_FRAMES_PER_HIVE)}</span>
+                <span>${d.storedInfo(stored, cap)}</span>
+              </div>
+              <div class="hive-meta">
+                <span>${isFull ? d.fullCap : nextMs !== null ? d.nextTick(formatMmSs(nextMs)) : ''}</span>
+              </div>
+              <div class="hive-actions">
+                <button
+                  type="button"
+                  class="btn btn-collect"
+                  data-action="collect"
+                  data-index="${idx}"
+                  ${busy || stored <= 0 ? 'disabled' : ''}
+                >
+                  ${stored > 0 ? d.collectBtn(stored) : d.collectEmpty}
+                </button>
+                <button
+                  type="button"
+                  class="btn"
+                  data-action="upgrade"
+                  data-index="${idx}"
+                  ${busy || isMaxFrames || honey < nextFrameCost ? 'disabled' : ''}
+                >
+                  ${isMaxFrames ? d.frameMax : d.frameBtn(hive.frames + 1, nextFrameCost)}
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      const buyBox = document.getElementById('buy-hive-box');
+      const nextHiveIdx = hiveState.hives.length + 1;
+
+      if (hiveState.hives.length >= MAX_HIVES) {
+        buyBox.innerHTML = `<div class="buy-hive-sub">${d.maxHivesReached}</div>`;
+      } else if (hiveState.hives.length === 0) {
+        const price = HIVE_PRICES[0];
+        buyBox.innerHTML = `
+          <div class="buy-hive-title">${d.buyFirstTitle}</div>
+          <div class="buy-hive-sub">${d.buyFirstSub}</div>
+          <button
+            type="button"
+            class="btn btn-collect"
+            data-action="buy-hive"
+            ${busy || honey < price ? 'disabled' : ''}
+          >
+            ${d.buyFirstBtn}
+          </button>
+        `;
+      } else {
+        const price = HIVE_PRICES[hiveState.hives.length] ?? 250;
+        buyBox.innerHTML = `
+          <div class="buy-hive-title">${d.buyNextTitle(nextHiveIdx)}</div>
+          <div class="buy-hive-sub">${d.buyNextSub(nextHiveIdx)}</div>
+          <button
+            type="button"
+            class="btn"
+            data-action="buy-hive"
+            ${busy || honey < price ? 'disabled' : ''}
+          >
+            ${d.buyNextBtn(nextHiveIdx, price)}
+          </button>
+        `;
+      }
+    }
+
+    async function handleCollect(idx) {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const hive = hiveState.hives[idx];
+      if (!hive) return;
+
+      const nowMs = Date.now();
+      const amount = getHiveAccumulated(hive, nowMs);
+      if (amount <= 0) return;
+
+      busy = true;
+      renderAll();
+      try {
+        const nextPollen = (Number(player.pollen) || 0) + amount;
+        await persistPlayerResources({ pollen: nextPollen });
+
+        const expResult = await awardPlayerExp(player, 5, { grantLevelRewards: false });
+        if (expResult?.player) {
+          player = expResult.player;
+          try {
+            await mountHud(player, { requireAuth: true });
+          } catch (_) {}
+        }
+
+        hive.lastCollectMs = nowMs;
+        saveHiveState(hiveState);
+
+        await logHistory('resource', 'pollen', amount, {
+          source: 'hive',
+          hive_num: idx + 1,
+          frames: hive.frames
+        });
+
+        showMsg(d.collectedOk(amount), 'ok');
+      } finally {
+        busy = false;
+        renderAll();
+      }
+    }
+
+    async function handleUpgradeFrame(idx) {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const hive = hiveState.hives[idx];
+      if (!hive || hive.frames >= MAX_FRAMES_PER_HIVE) return;
+
+      const cost = getFrameCost(hive.frames + 1);
+      const honey = Number(player.honey) || 0;
+      if (honey < cost) {
+        showMsg(d.notEnoughHoney, 'err');
+        return;
+      }
+
+      busy = true;
+      renderAll();
+      try {
+        const nowMs = Date.now();
+        const pending = getHiveAccumulated(hive, nowMs);
+        const nextPollen = (Number(player.pollen) || 0) + pending;
+        const nextHoney = honey - cost;
+
+        await persistPlayerResources({
+          honey: nextHoney,
+          pollen: nextPollen
+        });
+
+        hive.frames += 1;
+        hive.lastCollectMs = nowMs;
+        saveHiveState(hiveState);
+
+        await logHistory('resource', 'honey', -cost, {
+          source: 'hive_frame',
+          hive_num: idx + 1,
+          frames: hive.frames
+        });
+
+        showMsg(d.frameBoughtOk(idx + 1, hive.frames), 'ok');
+      } finally {
+        busy = false;
+        renderAll();
+      }
+    }
+
+    async function handleBuyHive() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      if (hiveState.hives.length >= MAX_HIVES) return;
+
+      const price = HIVE_PRICES[hiveState.hives.length] ?? 250;
+      const honey = Number(player.honey) || 0;
+      if (honey < price) {
+        showMsg(d.notEnoughHoney, 'err');
+        return;
+      }
+
+      busy = true;
+      renderAll();
+      try {
+        await persistPlayerResources({ honey: honey - price });
+        const newHiveNum = hiveState.hives.length + 1;
+        hiveState.hives.push({
+          id: newHiveNum,
+          frames: 1,
+          lastCollectMs: Date.now()
+        });
+        saveHiveState(hiveState);
+
+        await logHistory('resource', 'honey', -price, {
+          source: 'buy_hive',
+          hive_num: newHiveNum
+        });
+
+        showMsg(d.hiveBoughtOk(newHiveNum), 'ok');
+      } finally {
+        busy = false;
+        renderAll();
+      }
+    }
+
+    document.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn || busy) return;
+      const action = btn.getAttribute('data-action');
+      const idx = Number(btn.getAttribute('data-index'));
+      if (action === 'collect') await handleCollect(idx);
+      if (action === 'upgrade') await handleUpgradeFrame(idx);
+      if (action === 'buy-hive') await handleBuyHive();
+    });
+
+    renderAll();
+    setInterval(() => {
+      if (!busy) renderAll();
+    }, 1000);
+  </script>
+</body>
+</html>
 
