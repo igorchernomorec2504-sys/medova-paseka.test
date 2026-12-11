@@ -209,6 +209,7 @@
 
     const DEFAULT_MAX_BATTLES = 3;
     const DRUID_MAX_BATTLES = 6;
+    const HP_REGEN_INTERVAL_MS = 60 * 1000;
 
     const I18N = {
       ru: {
@@ -266,6 +267,7 @@
 
     const druidKey = `bp_druid_buffs_${player.id}`;
     let druidBuffs = {};
+    let hpSyncBusy = false;
 
     function loadLocalDruidBuffs() {
       try {
@@ -348,18 +350,77 @@
       return `+10% · ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    function getHpRegenRemainingMs(nowMs = Date.now()) {
-      const hpMax = Number(player.hp_max ?? 100);
-      const hpCur = Number(player.hp_current ?? hpMax);
-      if (hpCur >= hpMax) return null;
-      const raw = player.hp_regen_at || player.updated_at || null;
-      if (!raw) return 0;
-      const ts = new Date(raw).getTime();
-      if (!Number.isFinite(ts)) return 0;
-      const intervalMs = 60 * 1000;
-      const elapsed = Math.max(0, nowMs - ts);
-      const mod = elapsed % intervalMs;
-      return mod === 0 ? intervalMs : intervalMs - mod;
+    async function syncHpRegen(nowMs = Date.now(), persist = true) {
+      const hpMax = Math.max(1, Number(player.hp_max ?? 100) || 100);
+      let hpCur = Math.max(0, Math.min(hpMax, Number(player.hp_current ?? hpMax) || 0));
+
+      if (hpCur >= hpMax) {
+        if (hpCur !== hpMax) {
+          player = { ...player, hp_current: hpMax };
+        }
+        return { hpCur: hpMax, hpMax, remainingMs: null, changed: false };
+      }
+
+      const rawAnchor = player.hp_regen_at || player.updated_at || null;
+      let anchorMs = rawAnchor ? new Date(rawAnchor).getTime() : nowMs;
+      if (!Number.isFinite(anchorMs)) anchorMs = nowMs;
+
+      if (nowMs < anchorMs) {
+        anchorMs = nowMs;
+      }
+
+      const elapsed = nowMs - anchorMs;
+      const ticks = Math.floor(elapsed / HP_REGEN_INTERVAL_MS);
+      let changed = false;
+
+      if (ticks > 0) {
+        const healPerTick = Math.max(1, Math.round(hpMax * 0.1));
+        const nextHp = Math.min(hpMax, hpCur + ticks * healPerTick);
+        if (nextHp !== hpCur) {
+          hpCur = nextHp;
+          changed = true;
+        }
+        anchorMs = hpCur >= hpMax ? nowMs : anchorMs + ticks * HP_REGEN_INTERVAL_MS;
+        changed = true;
+      }
+
+      const nextAnchorIso = new Date(anchorMs).toISOString();
+      player = {
+        ...player,
+        hp_current: hpCur,
+        hp_max: hpMax,
+        hp_regen_at: hpCur >= hpMax ? null : nextAnchorIso
+      };
+
+      if (persist && changed && !hpSyncBusy && player?.id) {
+        hpSyncBusy = true;
+        try {
+          const payload = { hp_current: hpCur };
+          if ('hp_regen_at' in player) {
+            payload.hp_regen_at = hpCur >= hpMax ? null : nextAnchorIso;
+          }
+          const { data, error } = await supabase
+            .from('players')
+            .update(payload)
+            .eq('id', player.id)
+            .select('*')
+            .maybeSingle();
+          if (!error && data) {
+            player = { ...player, ...data, hp_current: hpCur };
+          }
+          await mountHud(player, { requireAuth: true });
+        } catch (_) {}
+        finally {
+          hpSyncBusy = false;
+        }
+      }
+
+      const remainingMs =
+        hpCur >= hpMax
+          ? null
+          : Math.max(0, HP_REGEN_INTERVAL_MS - ((nowMs - anchorMs) % HP_REGEN_INTERVAL_MS));
+
+      return { hpCur, hpMax, remainingMs, changed };
     }
 
     let wins = 0;
@@ -405,10 +466,12 @@
       return `${baseVal}`;
     }
 
-    function render() {
+    async function render() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const nowMs = Date.now();
+      const hpState = await syncHpRegen(nowMs, true);
+
       const exp = Number(player.exp ?? player.xp ?? 0);
       const lvlState = calculateLevelState(exp, lang);
 
@@ -449,14 +512,11 @@
       document.getElementById('val-spd').textContent = String(player.speed ?? 5);
       document.getElementById('val-lck').textContent = String(player.luck ?? 0);
 
-      const hpCur = Number(player.hp_current ?? 100);
-      const hpMax = Number(player.hp_max ?? 100);
-      const regenRemMs = getHpRegenRemainingMs(nowMs);
       const hpEl = document.getElementById('val-hp');
-      if (regenRemMs !== null) {
-        hpEl.innerHTML = `${hpCur}/${hpMax} <span class="hp-regen">(${formatHpRegenCountdown(regenRemMs)})</span>`;
+      if (hpState.remainingMs !== null) {
+        hpEl.innerHTML = `${hpState.hpCur}/${hpState.hpMax} <span class="hp-regen">(${formatHpRegenCountdown(hpState.remainingMs)})</span>`;
       } else {
-        hpEl.textContent = `${hpCur}/${hpMax}`;
+        hpEl.textContent = `${hpState.hpCur}/${hpState.hpMax}`;
       }
 
       document.getElementById('val-rank').textContent = lvlState.title;
@@ -464,7 +524,10 @@
       document.getElementById('val-honey').textContent = String(player.honey ?? 0);
 
       const rawBattles = Number(player.battles_left ?? DEFAULT_MAX_BATTLES);
-      const battlesLeft = Math.max(0, Math.min(bonuses.maxBattles, Number.isFinite(rawBattles) ? rawBattles : DEFAULT_MAX_BATTLES));
+      const battlesLeft = Math.max(
+        0,
+        Math.min(bonuses.maxBattles, Number.isFinite(rawBattles) ? rawBattles : DEFAULT_MAX_BATTLES)
+      );
       document.getElementById('val-fights').textContent = `${battlesLeft}/${bonuses.maxBattles}`;
 
       document.getElementById('val-wins').textContent = String(wins);
@@ -480,7 +543,7 @@
     await syncDruidBuffsFromHistory();
     await mountHud(player, { requireAuth: true });
     await loadCombatStats();
-    render();
+    await render();
     setInterval(render, 1000);
   </script>
 </body>
