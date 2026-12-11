@@ -269,6 +269,14 @@
     let druidBuffs = {};
     let hpSyncBusy = false;
 
+    function parseRegenMs(raw) {
+      if (!raw) return 0;
+      const ms = new Date(raw).getTime();
+      return Number.isFinite(ms) && ms > 0 ? ms : 0;
+    }
+
+    let nextRegenMs = parseRegenMs(player.hp_regen_at);
+
     function loadLocalDruidBuffs() {
       try {
         const raw = localStorage.getItem(druidKey);
@@ -355,58 +363,66 @@
       let hpCur = Math.max(0, Math.min(hpMax, Number(player.hp_current ?? hpMax) || 0));
 
       if (hpCur >= hpMax) {
-        if (hpCur !== hpMax) {
-          player = { ...player, hp_current: hpMax };
+        const hadAnchor = Boolean(nextRegenMs || player.hp_regen_at);
+        nextRegenMs = 0;
+        if (hpCur !== hpMax || hadAnchor) {
+          player = { ...player, hp_current: hpMax, hp_regen_at: null };
+          if (persist && !hpSyncBusy && player?.id) {
+            hpSyncBusy = true;
+            try {
+              const { data, error } = await supabase
+                .from('players')
+                .update({ hp_current: hpMax, hp_regen_at: null })
+                .eq('id', player.id)
+                .select('*')
+                .maybeSingle();
+              if (!error && data) {
+                player = { ...player, ...data, hp_current: hpMax, hp_regen_at: null };
+              }
+              await mountHud(player, { requireAuth: true });
+            } catch (_) {}
+            finally {
+              hpSyncBusy = false;
+            }
+          }
         }
-        return { hpCur: hpMax, hpMax, remainingMs: null, changed: false };
+        return { hpCur: hpMax, hpMax, remainingMs: null };
       }
 
-      const rawAnchor = player.hp_regen_at || player.updated_at || null;
-      let anchorMs = rawAnchor ? new Date(rawAnchor).getTime() : nowMs;
-      if (!Number.isFinite(anchorMs)) anchorMs = nowMs;
-
-      if (nowMs < anchorMs) {
-        anchorMs = nowMs;
+      let needSave = false;
+      if (!nextRegenMs) {
+        nextRegenMs = nowMs + HP_REGEN_INTERVAL_MS;
+        needSave = true;
       }
 
-      const elapsed = nowMs - anchorMs;
-      const ticks = Math.floor(elapsed / HP_REGEN_INTERVAL_MS);
-      let changed = false;
-
-      if (ticks > 0) {
+      if (nowMs >= nextRegenMs) {
+        const passedIntervals = Math.floor((nowMs - nextRegenMs) / HP_REGEN_INTERVAL_MS) + 1;
         const healPerTick = Math.max(1, Math.round(hpMax * 0.1));
-        const nextHp = Math.min(hpMax, hpCur + ticks * healPerTick);
-        if (nextHp !== hpCur) {
-          hpCur = nextHp;
-          changed = true;
-        }
-        anchorMs = hpCur >= hpMax ? nowMs : anchorMs + ticks * HP_REGEN_INTERVAL_MS;
-        changed = true;
+        hpCur = Math.min(hpMax, hpCur + passedIntervals * healPerTick);
+        nextRegenMs = hpCur >= hpMax ? 0 : nextRegenMs + passedIntervals * HP_REGEN_INTERVAL_MS;
+        needSave = true;
       }
 
-      const nextAnchorIso = new Date(anchorMs).toISOString();
+      const nextIso = nextRegenMs > 0 ? new Date(nextRegenMs).toISOString() : null;
       player = {
         ...player,
         hp_current: hpCur,
         hp_max: hpMax,
-        hp_regen_at: hpCur >= hpMax ? null : nextAnchorIso
+        hp_regen_at: nextIso
       };
 
-      if (persist && changed && !hpSyncBusy && player?.id) {
+      if (persist && needSave && !hpSyncBusy && player?.id) {
         hpSyncBusy = true;
         try {
-          const payload = { hp_current: hpCur };
-          if ('hp_regen_at' in player) {
-            payload.hp_regen_at = hpCur >= hpMax ? null : nextAnchorIso;
-          }
           const { data, error } = await supabase
             .from('players')
-            .update(payload)
+            .update({ hp_current: hpCur, hp_regen_at: nextIso })
             .eq('id', player.id)
             .select('*')
             .maybeSingle();
           if (!error && data) {
-            player = { ...player, ...data, hp_current: hpCur };
+            player = { ...player, ...data, hp_current: hpCur, hp_regen_at: data.hp_regen_at ?? nextIso };
+            nextRegenMs = parseRegenMs(player.hp_regen_at);
           }
           await mountHud(player, { requireAuth: true });
         } catch (_) {}
@@ -415,12 +431,8 @@
         }
       }
 
-      const remainingMs =
-        hpCur >= hpMax
-          ? null
-          : Math.max(0, HP_REGEN_INTERVAL_MS - ((nowMs - anchorMs) % HP_REGEN_INTERVAL_MS));
-
-      return { hpCur, hpMax, remainingMs, changed };
+      const remainingMs = hpCur >= hpMax ? null : Math.max(0, nextRegenMs - nowMs);
+      return { hpCur, hpMax, remainingMs };
     }
 
     let wins = 0;
