@@ -579,11 +579,11 @@
         mHome: '🏠 Главная',
         mHero: '👑 Герой',
         waspName: 'Оса',
-        waspDesc: 'Слабый соперник. Шанс победы около 90%. В награду — мёд.',
+        waspDesc: 'Слабый соперник (-50% от ваших базовых стат). В награду — мёд.',
         hornetName: 'Шершень',
-        hornetDesc: 'Соперник на уровне сил. Шанс победы около 65%. В награду — пыльца и мёд.',
+        hornetDesc: 'Соперник слабее на 30% от ваших базовых стат. В награду — пыльца и мёд.',
         beetleName: 'Жук',
-        beetleDesc: 'Сильный соперник. Шанс победы 50/50. В награду — перга и мёд.'
+        beetleDesc: 'Соперник слабее на 15% от ваших базовых стат. В награду — перга и мёд.'
       },
       ua: {
         secHead: 'Арена',
@@ -618,11 +618,11 @@
         mHome: '🏠 Головна',
         mHero: '👑 Герой',
         waspName: 'Оса',
-        waspDesc: 'Слабкий суперник. Шанс перемоги близько 90%. У нагороду — мед.',
+        waspDesc: 'Слабкий суперник (-50% від ваших базових стат). У нагороду — мед.',
         hornetName: 'Шершень',
-        hornetDesc: 'Суперник на рівні сил. Шанс перемоги близько 65%. У нагороду — пилок і мед.',
+        hornetDesc: 'Суперник слабший на 30% від ваших базових стат. У нагороду — пилок і мед.',
         beetleName: 'Жук',
-        beetleDesc: 'Сильний суперник. Шанс перемоги 50/50. У нагороду — перга і мед.'
+        beetleDesc: 'Суперник слабший на 15% від ваших базових стат. У нагороду — перга і мед.'
       }
     };
 
@@ -976,10 +976,13 @@
     function getCurrentOpponentSpec(lang) {
       if (!currentMode) return null;
       const d = I18N[lang] || I18N.ru;
-      const me = getHeroStats(player, true);
+      // Базовые параметры героя без баффов Друида — мобы не усиливаются под Друидом
+      const baseMe = getHeroStats(player, false);
       const lvlScale = 1 + (selectedLvl - heroLvl) * 0.12;
 
       if (currentMode === 'merc_wasp') {
+        // Оса: на 50% слабее базовых стат героя (× 0.50)
+        const mult = 0.5 * lvlScale;
         return {
           kind: 'merc',
           mercType: 'wasp',
@@ -989,14 +992,16 @@
           placeholderGlyph: '🐝',
           placeholderSub: `${d.waspName} · ${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`,
           winTargetChance: 0.9,
-          str: Math.max(1, Math.round(me.str * lvlScale * randFactor(0.7, 0.9))),
-          def: Math.max(0, Math.round(me.def * lvlScale * randFactor(0.7, 0.9))),
-          agi: Math.max(1, Math.round(me.agi * lvlScale * randFactor(0.75, 0.95))),
-          hpMax: Math.max(30, Math.round(me.hpMax * lvlScale * randFactor(0.75, 0.9)))
+          str: Math.max(1, Math.round(baseMe.baseStr * mult)),
+          def: Math.max(0, Math.round(baseMe.baseDef * mult)),
+          agi: Math.max(1, Math.round(baseMe.agi * mult)),
+          hpMax: Math.max(25, Math.round(baseMe.hpMax * mult))
         };
       }
 
       if (currentMode === 'merc_hornet') {
+        // Шершень: на 30% слабее базовых стат героя (× 0.70)
+        const mult = 0.7 * lvlScale;
         return {
           kind: 'merc',
           mercType: 'hornet',
@@ -1006,14 +1011,16 @@
           placeholderGlyph: '🐝',
           placeholderSub: `${d.hornetName} · ${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`,
           winTargetChance: 0.65,
-          str: Math.max(1, Math.round(me.str * lvlScale * randFactor(0.9, 1.12))),
-          def: Math.max(0, Math.round(me.def * lvlScale * randFactor(0.9, 1.12))),
-          agi: Math.max(1, Math.round(me.agi * lvlScale * randFactor(0.9, 1.12))),
-          hpMax: Math.max(40, Math.round(me.hpMax * lvlScale * randFactor(0.92, 1.1)))
+          str: Math.max(1, Math.round(baseMe.baseStr * mult)),
+          def: Math.max(0, Math.round(baseMe.baseDef * mult)),
+          agi: Math.max(1, Math.round(baseMe.agi * mult)),
+          hpMax: Math.max(30, Math.round(baseMe.hpMax * mult))
         };
       }
 
       if (currentMode === 'merc_beetle') {
+        // Жук: на 15% слабее базовых стат героя (× 0.85)
+        const mult = 0.85 * lvlScale;
         return {
           kind: 'merc',
           mercType: 'beetle',
@@ -1023,10 +1030,10 @@
           placeholderGlyph: '🪲',
           placeholderSub: `${d.beetleName} · ${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`,
           winTargetChance: 0.5,
-          str: Math.max(1, Math.round(me.str * lvlScale * randFactor(0.95, 1.2))),
-          def: Math.max(0, Math.round(me.def * lvlScale * randFactor(0.95, 1.2))),
-          agi: Math.max(1, Math.round(me.agi * lvlScale * randFactor(0.95, 1.18))),
-          hpMax: Math.max(50, Math.round(me.hpMax * lvlScale * randFactor(1.0, 1.22)))
+          str: Math.max(1, Math.round(baseMe.baseStr * mult)),
+          def: Math.max(0, Math.round(baseMe.baseDef * mult)),
+          agi: Math.max(1, Math.round(baseMe.agi * mult)),
+          hpMax: Math.max(35, Math.round(baseMe.hpMax * mult))
         };
       }
 
