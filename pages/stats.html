@@ -62,11 +62,19 @@
       font-weight: 700;
       color: #ffd55a;
       font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .stat-bonus {
+      font-size: 12px;
+      font-weight: 700;
+      color: #7ee787;
     }
     .hp-next {
       font-size: 11px;
       color: #9fb0c7;
-      margin-left: 4px;
+      margin-left: 2px;
     }
     .menu-stack {
       display: flex;
@@ -108,15 +116,31 @@
     <section class="stat-list">
       <div class="stat-row">
         <span class="stat-label"><span>💪</span> <span id="l-str">Сила</span></span>
-        <span class="stat-val" id="v-str">5</span>
+        <span class="stat-val">
+          <span id="v-str">5</span>
+          <span class="stat-bonus" id="b-str"></span>
+        </span>
       </div>
       <div class="stat-row">
         <span class="stat-label"><span>⚡</span> <span id="l-pwr">Мощь</span></span>
-        <span class="stat-val" id="v-pwr">5</span>
+        <span class="stat-val">
+          <span id="v-pwr">5</span>
+          <span class="stat-bonus" id="b-pwr"></span>
+        </span>
       </div>
       <div class="stat-row">
         <span class="stat-label"><span>💨</span> <span id="l-spd">Скорость</span></span>
-        <span class="stat-val" id="v-spd">5</span>
+        <span class="stat-val">
+          <span id="v-spd">5</span>
+          <span class="stat-bonus" id="b-spd"></span>
+        </span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label"><span>🍀</span> <span id="l-luck">Везение</span></span>
+        <span class="stat-val">
+          <span id="v-luck">0</span>
+          <span class="stat-bonus" id="b-luck"></span>
+        </span>
       </div>
       <div class="stat-row">
         <span class="stat-label"><span>❤️</span> <span id="l-hp">Здоровье</span></span>
@@ -143,7 +167,7 @@
       </div>
       <div class="stat-row">
         <span class="stat-label"><span>⚔️</span> <span id="l-battles">Бои</span></span>
-        <span class="stat-val" id="v-battles">6/6</span>
+        <span class="stat-val" id="v-battles">3/3</span>
       </div>
     </section>
 
@@ -190,12 +214,61 @@
 
     const HP_REGEN_INTERVAL_MS = 3 * 60 * 1000; // каждые 3 минуты
 
+    const LAVKA_BONUSES = {
+      pot_str_1: { str: 3, pwr: 0, spd: 0, luck: 1 },
+      pot_def_2: { str: 0, pwr: 4, spd: 0, luck: 1 },
+      pot_dex_3: { str: 1, pwr: 1, spd: 5, luck: 2 },
+      pot_luck_5: { str: 2, pwr: 2, spd: 3, luck: 8 },
+      scr_str_1: { str: 4, pwr: 0, spd: 1, luck: 0 },
+      scr_def_3: { str: 0, pwr: 6, spd: 0, luck: 2 },
+      scr_dex_5: { str: 2, pwr: 2, spd: 8, luck: 3 },
+      scr_luck_7: { str: 4, pwr: 4, spd: 5, luck: 12 },
+      wep_1: { str: 4, pwr: 0, spd: 2, luck: 1 },
+      wep_3: { str: 8, pwr: 0, spd: 4, luck: 3 },
+      wep_5: { str: 13, pwr: 1, spd: 7, luck: 5 },
+      wep_7: { str: 20, pwr: 2, spd: 10, luck: 8 },
+      wep_10: { str: 32, pwr: 4, spd: 15, luck: 14 },
+      arm_1: { str: 0, pwr: 4, spd: 1, luck: 1 },
+      arm_3: { str: 1, pwr: 8, spd: 2, luck: 3 },
+      arm_5: { str: 2, pwr: 14, spd: 3, luck: 6 },
+      arm_10: { str: 5, pwr: 30, spd: 6, luck: 12 },
+      hel_1: { str: 1, pwr: 2, spd: 2, luck: 2 },
+      hel_4: { str: 3, pwr: 7, spd: 4, luck: 4 },
+      hel_8: { str: 7, pwr: 15, spd: 8, luck: 10 },
+      shd_1: { str: 0, pwr: 4, spd: 0, luck: 2 },
+      shd_5: { str: 2, pwr: 12, spd: 1, luck: 6 },
+      shd_9: { str: 4, pwr: 22, spd: 3, luck: 11 },
+      glv_1: { str: 2, pwr: 1, spd: 3, luck: 2 },
+      glv_5: { str: 6, pwr: 3, spd: 9, luck: 6 },
+      glv_9: { str: 12, pwr: 7, spd: 16, luck: 12 },
+      leg_1: { str: 1, pwr: 2, spd: 3, luck: 1 },
+      leg_5: { str: 4, pwr: 7, spd: 9, luck: 5 },
+      leg_10: { str: 9, pwr: 15, spd: 18, luck: 11 },
+      wng_1: { str: 2, pwr: 1, spd: 4, luck: 2 },
+      wng_5: { str: 7, pwr: 4, spd: 11, luck: 7 },
+      wng_10: { str: 15, pwr: 10, spd: 22, luck: 15 },
+      gft_1: { str: 1, pwr: 1, spd: 1, luck: 4 },
+      gft_6: { str: 5, pwr: 5, spd: 5, luck: 12 },
+      crs_2: { str: 6, pwr: 0, spd: 3, luck: 4 },
+      crs_7: { str: 16, pwr: 2, spd: 8, luck: 9 },
+      amu_1: { str: 1, pwr: 1, spd: 1, luck: 5 },
+      amu_5: { str: 4, pwr: 4, spd: 5, luck: 11 },
+      amu_10: { str: 10, pwr: 10, spd: 12, luck: 22 },
+      col_1: { str: 1, pwr: 3, spd: 1, luck: 2 },
+      col_6: { str: 6, pwr: 10, spd: 6, luck: 8 },
+      chs_2: { str: 3, pwr: 3, spd: 3, luck: 5 },
+      chs_7: { str: 10, pwr: 10, spd: 10, luck: 14 },
+      cit_1: { str: 2, pwr: 4, spd: 1, luck: 3 },
+      cit_5: { str: 6, pwr: 8, spd: 6, luck: 10 }
+    };
+
     const I18N = {
       ru: {
         secMain: 'Основные параметры',
         str: 'Сила',
         pwr: 'Мощь',
         spd: 'Скорость',
+        luck: 'Везение',
         hp: 'Здоровье',
         secProg: 'Прогресс и ресурсы',
         rank: 'Звание',
@@ -216,6 +289,7 @@
         str: 'Сила',
         pwr: 'Міць',
         spd: 'Швидкість',
+        luck: 'Везіння',
         hp: 'Здоров’я',
         secProg: 'Прогрес та ресурси',
         rank: 'Звання',
@@ -237,7 +311,70 @@
     if (!player) throw new Error('Unauthorized');
 
     const hpAnchorKey = `bp_hp_regen_anchor_${player.id}`;
+    const itemsKey = `bp_lavka_items_${player.id}`;
+    const druidKey = `bp_druid_buffs_${player.id}`;
     let hpSyncInFlight = false;
+
+    function getExtraBonuses(nowMs = Date.now()) {
+      const out = { str: 0, pwr: 0, spd: 0, luck: 0, maxFights: 3 };
+      try {
+        const rawItems = localStorage.getItem(itemsKey);
+        if (rawItems) {
+          const parsed = JSON.parse(rawItems);
+          for (const [id, cnt] of Object.entries(parsed || {})) {
+            const n = Math.max(0, Math.floor(Number(cnt) || 0));
+            const b = LAVKA_BONUSES[id];
+            if (n > 0 && b) {
+              out.str += (b.str || 0) * n;
+              out.pwr += (b.pwr || 0) * n;
+              out.spd += (b.spd || 0) * n;
+              out.luck += (b.luck || 0) * n;
+            }
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const rawDruid = localStorage.getItem(druidKey);
+        if (rawDruid) {
+          const dSt = JSON.parse(rawDruid);
+          if ((Number(dSt?.druidExpiresAt) || 0) > nowMs) {
+            out.maxFights = 6;
+          }
+          const baseStr = Number(player.strength ?? 5) || 5;
+          const basePwr = Number(player.power ?? 5) || 5;
+          if ((Number(dSt?.strExpiresAt) || 0) > nowMs) {
+            out.str += Math.round(baseStr * 0.35);
+          }
+          if ((Number(dSt?.defExpiresAt) || 0) > nowMs) {
+            out.pwr += Math.round(basePwr * 0.35);
+          }
+        }
+      } catch (_) {}
+
+      return out;
+    }
+
+    function renderStatsWithBonuses() {
+      const extra = getExtraBonuses(Date.now());
+      const baseStr = Number(player.strength ?? 5);
+      const basePwr = Number(player.power ?? 5);
+      const baseSpd = Number(player.speed ?? 5);
+      const baseLuck = Number(player.luck ?? 0);
+
+      document.getElementById('v-str').textContent = String(baseStr);
+      document.getElementById('v-pwr').textContent = String(basePwr);
+      document.getElementById('v-spd').textContent = String(baseSpd);
+      document.getElementById('v-luck').textContent = String(baseLuck);
+
+      document.getElementById('b-str').textContent = extra.str > 0 ? `(+${extra.str})` : '';
+      document.getElementById('b-pwr').textContent = extra.pwr > 0 ? `(+${extra.pwr})` : '';
+      document.getElementById('b-spd').textContent = extra.spd > 0 ? `(+${extra.spd})` : '';
+      document.getElementById('b-luck').textContent = extra.luck > 0 ? `(+${extra.luck})` : '';
+
+      const curBattles = Math.min(extra.maxFights, Number(player.battles_left ?? extra.maxFights));
+      document.getElementById('v-battles').textContent = `${curBattles}/${extra.maxFights}`;
+    }
 
     function getHpMax() {
       return Math.max(1, Number(player.hp_max ?? 50));
@@ -430,6 +567,7 @@
     document.getElementById('l-str').textContent = d.str;
     document.getElementById('l-pwr').textContent = d.pwr;
     document.getElementById('l-spd').textContent = d.spd;
+    document.getElementById('l-luck').textContent = d.luck;
     document.getElementById('l-hp').textContent = d.hp;
     document.getElementById('sec-prog').textContent = d.secProg;
     document.getElementById('l-rank').textContent = d.rank;
@@ -445,13 +583,10 @@
     document.getElementById('go-train').textContent = d.goTrain;
     document.getElementById('go-acc').textContent = d.goAcc;
 
-    document.getElementById('v-str').textContent = String(player.strength ?? 5);
-    document.getElementById('v-pwr').textContent = String(player.power ?? 5);
-    document.getElementById('v-spd').textContent = String(player.speed ?? 5);
+    renderStatsWithBonuses();
     document.getElementById('v-rank').textContent = state.title;
     document.getElementById('v-exp').textContent = `${state.exp} XP`;
     document.getElementById('v-honey').textContent = String(player.honey ?? 0);
-    document.getElementById('v-battles').textContent = `${player.battles_left ?? 6}/6`;
 
     if (getHpCurrent() < getHpMax()) {
       getAnchorMs();
@@ -469,6 +604,7 @@
     setInterval(async () => {
       await syncHpRegen(Date.now());
       updateHpDisplay();
+      renderStatsWithBonuses();
     }, 1000);
   </script>
 </body>
