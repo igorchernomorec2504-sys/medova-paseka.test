@@ -195,6 +195,7 @@
   </div>
 
   <script type="module">
+    import { supabase } from './assets/supabase.js';
     import { initGamePage, getLang } from './assets/ui.js';
     import { calculateLevelState } from './assets/levels.js';
 
@@ -235,8 +236,21 @@
       }
     };
 
-    const player = await initGamePage({ requireAuth: true });
+    let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
+
+    if (player?.id && (player.player_num === undefined || player.player_num === null)) {
+      try {
+        const { data } = await supabase
+          .from('players')
+          .select('player_num')
+          .eq('id', player.id)
+          .maybeSingle();
+        if (data && data.player_num !== undefined && data.player_num !== null) {
+          player = { ...player, player_num: data.player_num };
+        }
+      } catch (_) {}
+    }
 
     const lang = getLang();
     const d = I18N[lang] || I18N.ru;
@@ -260,7 +274,10 @@
       };
     }
 
-    const playerId = player.player_id ?? player.uid ?? player.id ?? '—';
+    const displayId =
+      player.player_num !== undefined && player.player_num !== null && player.player_num !== ''
+        ? player.player_num
+        : (player.player_id ?? player.uid ?? player.id ?? '—');
     const swarmName = player.clan_name || player.swarm_name || d.defaultSwarm;
     const apiaryName = player.brotherhood_name || player.apiary_name || d.defaultApiary;
     const gloryVal = Number(player.glory ?? 0);
@@ -268,7 +285,7 @@
     document.getElementById('acc-nick').textContent = player.nickname || 'Игрок';
     document.getElementById('acc-rank').textContent = state.title;
 
-    document.getElementById('st-id').innerHTML = `${d.id(`<span class="id-val">${playerId}</span>`)}`;
+    document.getElementById('st-id').innerHTML = `${d.id(`<span class="id-val">${displayId}</span>`)}`;
     document.getElementById('st-online').textContent = d.online;
     document.getElementById('st-level').textContent = d.level(state.level);
     document.getElementById('st-swarm').textContent = d.swarm(swarmName);
