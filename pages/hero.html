@@ -127,9 +127,15 @@
     .stat-val {
       font-weight: 700;
       color: #ffd55a;
+      font-variant-numeric: tabular-nums;
     }
     .stat-val.hp {
       color: #ff7b89;
+    }
+    .druid-plus {
+      color: #7ee787;
+      font-weight: 700;
+      margin-left: 3px;
     }
     .menu-stack {
       display: flex;
@@ -371,6 +377,58 @@
       }
     }
 
+    function loadDruidBuffState() {
+      let parsed = null;
+      try {
+        const raw = localStorage.getItem(`bp_druid_buffs_${player.id}`);
+        if (raw) parsed = JSON.parse(raw);
+      } catch (_) {}
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    }
+
+    async function syncDruidBuffStateFromCloud() {
+      if (!player?.id) return;
+      try {
+        const { data } = await supabase
+          .from('player_history')
+          .select('details, created_at')
+          .eq('player_id', player.id)
+          .eq('kind', 'druid_buffs')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (Array.isArray(data) && data.length > 0) {
+          const det = parseDetails(data[0].details);
+          if (det?.druid && typeof det.druid === 'object') {
+            localStorage.setItem(`bp_druid_buffs_${player.id}`, JSON.stringify(det.druid));
+          }
+        }
+      } catch (_) {}
+    }
+
+    function getActiveDruidBonuses(baseStr, baseDef, nowMs = Date.now()) {
+      const st = loadDruidBuffState();
+      const strActive =
+        (Number(st.smallStrExpiresAt) || 0) > nowMs ||
+        (Number(st.bigStrExpiresAt) || 0) > nowMs;
+      const defActive =
+        (Number(st.smallDefExpiresAt) || 0) > nowMs ||
+        (Number(st.bigDefExpiresAt) || 0) > nowMs;
+
+      return {
+        strBonus: strActive ? Math.max(1, Math.round(baseStr * 0.35)) : 0,
+        defBonus: defActive ? Math.max(1, Math.round(baseDef * 0.35)) : 0
+      };
+    }
+
+    function formatStatWithBonus(baseVal, bonusVal) {
+      if (bonusVal > 0) {
+        return `${baseVal} <span class="druid-plus">(+${bonusVal})</span>`;
+      }
+      return `${baseVal}`;
+    }
+
     async function loadHeroBattleAndLootStats() {
       if (!player.id) {
         return { fightsTotal: 0, fightsWon: 0, fightsLost: 0, lootHoney: 0, lootPollen: 0 };
@@ -414,7 +472,9 @@
       return { fightsTotal, fightsWon, fightsLost, lootHoney, lootPollen };
     }
 
-    async function renderHero() {
+    let cachedRecords = null;
+
+    async function renderHero(refreshRecords = false) {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
 
@@ -427,9 +487,11 @@
       document.getElementById('m-acc').textContent = d.mAcc;
       document.getElementById('m-home').textContent = d.mHome;
 
-      try {
-        await mountHud(player, { requireAuth: true });
-      } catch (_) {}
+      if (refreshRecords || !cachedRecords) {
+        try {
+          await mountHud(player, { requireAuth: true });
+        } catch (_) {}
+      }
 
       const avatarImg = document.getElementById('hero-avatar-img');
       const targetAvatar = resolvePlayerAvatarUrl(player);
@@ -438,7 +500,10 @@
           avatarImg.src = '../Avatars/bee.png';
         }
       };
-      avatarImg.src = targetAvatar;
+      if (avatarImg.getAttribute('data-loaded-url') !== targetAvatar) {
+        avatarImg.setAttribute('data-loaded-url', targetAvatar);
+        avatarImg.src = targetAvatar;
+      }
 
       const totalExp = Number(player.exp ?? player.xp ?? 0);
       const lvlState = calculateLevelState(totalExp, lang);
@@ -462,6 +527,8 @@
       const agi = numVal(player, ['speed', 'agility', 'dexterity', 'agi'], 5);
       const luck = numVal(player, ['luck', 'crit', 'fortune'], 0);
 
+      const druidBonuses = getActiveDruidBonuses(str, def, Date.now());
+
       document.getElementById('combat-stats').innerHTML = `
         <div class="stat-row">
           <span class="stat-name">❤️ ${d.hp}</span>
@@ -469,11 +536,11 @@
         </div>
         <div class="stat-row">
           <span class="stat-name">⚔️ ${d.str}</span>
-          <span class="stat-val">${str}</span>
+          <span class="stat-val">${formatStatWithBonus(str, druidBonuses.strBonus)}</span>
         </div>
         <div class="stat-row">
           <span class="stat-name">🛡️ ${d.def}</span>
-          <span class="stat-val">${def}</span>
+          <span class="stat-val">${formatStatWithBonus(def, druidBonuses.defBonus)}</span>
         </div>
         <div class="stat-row">
           <span class="stat-name">💨 ${d.agi}</span>
@@ -485,7 +552,11 @@
         </div>
       `;
 
-      const records = await loadHeroBattleAndLootStats();
+      if (refreshRecords || !cachedRecords) {
+        cachedRecords = await loadHeroBattleAndLootStats();
+      }
+      const records = cachedRecords;
+
       document.getElementById('record-stats').innerHTML = `
         <div class="stat-row">
           <span class="stat-name">🗡️ ${d.fightsTotal}</span>
@@ -529,7 +600,12 @@
       `;
     }
 
-    await renderHero();
+    await syncDruidBuffStateFromCloud();
+    await renderHero(true);
+
+    setInterval(() => {
+      renderHero(false);
+    }, 1000);
   </script>
 </body>
 </html>
