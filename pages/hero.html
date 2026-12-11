@@ -182,6 +182,9 @@
     <div class="sec-head" id="sec-stats">⚔️ Боевые характеристики</div>
     <section class="stat-list" id="combat-stats"></section>
 
+    <div class="sec-head" id="sec-records">🏆 Статистика боёв и трофеев</div>
+    <section class="stat-list" id="record-stats"></section>
+
     <div class="sec-head" id="sec-bag">🍯 Припасы пасечника</div>
     <section class="stat-list" id="bag-stats"></section>
 
@@ -210,6 +213,7 @@
       ru: {
         secTitle: '👑 Герой / Пасечник',
         secStats: '⚔️ Боевые характеристики',
+        secRecords: '🏆 Статистика боёв и трофеев',
         secBag: '🍯 Припасы пасечника',
         levelLine: (lvl, title) => (title ? `★ Уровень ${lvl} • ${title}` : `★ Уровень ${lvl}`),
         xpEarned: (cur, next) => `Заработано опыта: <strong>${cur}</strong> / ${next} XP`,
@@ -219,6 +223,11 @@
         def: 'Защита',
         agi: 'Ловкость',
         luck: 'Везение',
+        fightsTotal: 'Проведено боёв',
+        fightsWon: 'Побед',
+        fightsLost: 'Поражений',
+        lootHoney: 'Выбито мёда',
+        lootPollen: 'Выбито пыльцы',
         honey: 'Мёд',
         pollen: 'Цветочная пыльца',
         perga: 'Перга',
@@ -229,6 +238,7 @@
       ua: {
         secTitle: '👑 Герой / Пасічник',
         secStats: '⚔️ Бойові характеристики',
+        secRecords: '🏆 Статистика боїв і трофеїв',
         secBag: '🍯 Припаси пасічника',
         levelLine: (lvl, title) => (title ? `★ Рівень ${lvl} • ${title}` : `★ Рівень ${lvl}`),
         xpEarned: (cur, next) => `Зароблено досвіду: <strong>${cur}</strong> / ${next} XP`,
@@ -238,6 +248,11 @@
         def: 'Захист',
         agi: 'Спритність',
         luck: 'Вдача',
+        fightsTotal: 'Проведено боїв',
+        fightsWon: 'Перемог',
+        fightsLost: 'Поразок',
+        lootHoney: 'Вибито меду',
+        lootPollen: 'Вибито пилку',
         honey: 'Мед',
         pollen: 'Квітковий пилок',
         perga: 'Перга',
@@ -346,6 +361,59 @@
       return fallback;
     }
 
+    function parseDetails(raw) {
+      if (!raw) return {};
+      if (typeof raw === 'object') return raw;
+      try {
+        return JSON.parse(raw) || {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    async function loadHeroBattleAndLootStats() {
+      if (!player.id) {
+        return { fightsTotal: 0, fightsWon: 0, fightsLost: 0, lootHoney: 0, lootPollen: 0 };
+      }
+
+      const { data, error } = await supabase
+        .from('player_history')
+        .select('kind, res_type, amount, details')
+        .eq('player_id', player.id)
+        .limit(500);
+
+      if (error || !Array.isArray(data)) {
+        return { fightsTotal: 0, fightsWon: 0, fightsLost: 0, lootHoney: 0, lootPollen: 0 };
+      }
+
+      let fightsTotal = 0;
+      let fightsWon = 0;
+      let fightsLost = 0;
+      let lootHoney = 0;
+      let lootPollen = 0;
+
+      for (const row of data) {
+        if (row.kind === 'battle') {
+          fightsTotal += 1;
+          const det = parseDetails(row.details);
+          const won = typeof det.won === 'boolean' ? det.won : Number(row.amount ?? 0) > 0;
+          if (won) {
+            fightsWon += 1;
+          } else {
+            fightsLost += 1;
+          }
+        } else if (row.kind === 'resource') {
+          const amt = Number(row.amount ?? 0);
+          if (amt > 0) {
+            if (row.res_type === 'honey') lootHoney += amt;
+            if (row.res_type === 'pollen') lootPollen += amt;
+          }
+        }
+      }
+
+      return { fightsTotal, fightsWon, fightsLost, lootHoney, lootPollen };
+    }
+
     async function renderHero() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
@@ -353,6 +421,7 @@
       document.documentElement.lang = lang;
       document.getElementById('sec-title').textContent = d.secTitle;
       document.getElementById('sec-stats').textContent = d.secStats;
+      document.getElementById('sec-records').textContent = d.secRecords;
       document.getElementById('sec-bag').textContent = d.secBag;
       document.getElementById('m-battles').textContent = d.mBattles;
       document.getElementById('m-acc').textContent = d.mAcc;
@@ -413,6 +482,30 @@
         <div class="stat-row">
           <span class="stat-name">🍀 ${d.luck}</span>
           <span class="stat-val">${luck}</span>
+        </div>
+      `;
+
+      const records = await loadHeroBattleAndLootStats();
+      document.getElementById('record-stats').innerHTML = `
+        <div class="stat-row">
+          <span class="stat-name">🗡️ ${d.fightsTotal}</span>
+          <span class="stat-val">${records.fightsTotal}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">🏆 ${d.fightsWon}</span>
+          <span class="stat-val">${records.fightsWon}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">💀 ${d.fightsLost}</span>
+          <span class="stat-val">${records.fightsLost}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">🍯 ${d.lootHoney}</span>
+          <span class="stat-val">${records.lootHoney}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">🌼 ${d.lootPollen}</span>
+          <span class="stat-val">${records.lootPollen}</span>
         </div>
       `;
 
