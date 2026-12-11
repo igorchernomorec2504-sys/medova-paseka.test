@@ -1,1 +1,677 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Друид</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: calc(100vh - 86px);
+      background: #131c26;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      display: flex;
+      flex-direction: column;
+    }
+    .sec-head {
+      padding: 7px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6c445;
+      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
+      border-top: 1px solid #2d4157;
+      border-bottom: 1px solid #2d4157;
+    }
+    .status-box {
+      padding: 10px 12px;
+      background: #182330;
+      border-bottom: 1px solid #223042;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .status-label {
+      color: #c5d4e8;
+    }
+    .status-val {
+      font-weight: 700;
+      color: #ffd55a;
+    }
+    .active-buffs {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 2px;
+      padding-top: 6px;
+      border-top: 1px solid #26374b;
+    }
+    .buff-pill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: rgba(63, 185, 80, 0.14);
+      border: 1px solid rgba(63, 185, 80, 0.4);
+      color: #8ce99a;
+      font-weight: 700;
+    }
+    .banner-msg {
+      margin: 8px 12px 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+    }
+    .banner-msg.ok {
+      display: block;
+      background: rgba(46, 160, 67, 0.2);
+      border: 1px solid #3fb950;
+      color: #7ee787;
+    }
+    .banner-msg.err {
+      display: block;
+      background: rgba(229, 72, 77, 0.2);
+      border: 1px solid #e5484d;
+      color: #ff9aa2;
+    }
+    .druid-list {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .druid-card {
+      background: #182330;
+      border: 1px solid #2a3d52;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .druid-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .druid-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .druid-price {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffd55a;
+      white-space: nowrap;
+    }
+    .druid-desc {
+      font-size: 12px;
+      color: #b7c8de;
+    }
+    .druid-meta {
+      font-size: 12px;
+      color: #ffd55a;
+      font-variant-numeric: tabular-nums;
+    }
+    .druid-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .druid-timer {
+      font-size: 12px;
+      color: #7ee787;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #395370;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #eef3fa;
+      background: linear-gradient(180deg, #24384f 0%, #182636 100%);
+    }
+    .btn:hover:not(:disabled) {
+      border-color: #f6c445;
+      color: #ffd55a;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      margin-top: auto;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      color: #eef3fa;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
+      border-top: 1px solid #2c4159;
+      border-bottom: 1px solid #0e151d;
+    }
+    .menu-item:hover {
+      background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
+      color: #ffd55a;
+    }
+    .menu-arrow {
+      color: #55a6ff;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="sec-head" id="sec-title">🌿 Друид и тотемы усиления</div>
+
+    <section class="status-box">
+      <div class="status-row">
+        <span class="status-label" id="lbl-perga">🥖 Ваша перга:</span>
+        <span class="status-val" id="val-perga">0</span>
+      </div>
+      <div class="status-row">
+        <span class="status-label" id="lbl-regen">⚔️ Восстановление 1 боя:</span>
+        <span class="status-val" id="val-regen">1 бой / 6 мин (макс. 6)</span>
+      </div>
+      <div class="active-buffs" id="active-buffs"></div>
+    </section>
+
+    <div class="banner-msg" id="banner-msg"></div>
+
+    <section class="druid-list" id="druid-list"></section>
+
+    <nav class="menu-stack">
+      <a class="menu-item" href="./hive.html">
+        <span id="m-hive">🐝 Улей и добыча</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./shop.html">
+        <span id="m-shop">🛒 Лавка ресурсов</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./apiary.html">
+        <span id="m-apiary">🏡 Назад на пасеку</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="../game.html">
+        <span id="m-home">↩️ На главную</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+    </nav>
+  </div>
+
+  <script type="module">
+    import { supabase } from '../assets/supabase.js';
+    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
+
+    const BATTLE_REGEN_MINUTES = 6;
+    const HOUR_MS = 60 * 60 * 1000;
+
+    const DRUID_ITEMS = [
+      {
+        id: 'small_battle_cube',
+        category: 'battle',
+        titleRu: '🎲 Малый боевой куб Друида',
+        titleUa: '🎲 Малий бойовий куб Друїда',
+        descRu: 'Древний улей-артефакт для частых вылазок. Восстанавливает 1 бой каждые 6 минут до 6 боёв.',
+        descUa: 'Давній вулик-артефакт для частих боїв. Відновлює 1 бій кожні 6 хвилин до 6 боїв.',
+        effectRu: '1 бой раз в 6 мин (6 боёв = 36 мин)',
+        effectUa: '1 бій раз на 6 хв (6 боїв = 36 хв)',
+        hours: 48,
+        costPerga: 9,
+        statBonusPct: 0
+      },
+      {
+        id: 'small_strength',
+        category: 'strength',
+        titleRu: '🔥 Малая сила Друида',
+        titleUa: '🔥 Мала сила Друїда',
+        descRu: 'Древесный эликсир дикого леса. Сразу усиливает атаку/силу вашего персонажа на 35%.',
+        descUa: 'Деревний еліксир дикого лісу. Одразу підсилює атаку/силу вашого персонажа на 35%.',
+        effectRu: '+35% к силе персонажа сразу',
+        effectUa: '+35% до сили персонажа одразу',
+        hours: 48,
+        costPerga: 9,
+        statBonusPct: 35
+      },
+      {
+        id: 'small_defense',
+        category: 'defense',
+        titleRu: '🛡️ Малая защита Друида',
+        titleUa: '🛡️ Малий захист Друїда',
+        descRu: 'Настой лесных трав. Сразу укрепляет защиту и запас здоровья персонажа на 35%.',
+        descUa: 'Настій лісових трав. Одразу зміцнює захист і здоров’я персонажа на 35%.',
+        effectRu: '+35% к защите персонажа сразу',
+        effectUa: '+35% до захисту персонажа одразу',
+        hours: 48,
+        costPerga: 9,
+        statBonusPct: 35
+      },
+      {
+        id: 'big_battle_cube',
+        category: 'battle',
+        titleRu: '🎲 Большой боевой куб Друида',
+        titleUa: '🎲 Великий бойовий куб Друїда',
+        descRu: 'Долгий тотем арены. Восстанавливает 1 бой каждые 6 минут до 6 боёв на долгий срок.',
+        descUa: 'Довгий тотем арени. Відновлює 1 бій кожні 6 хвилин до 6 боїв на довгий термін.',
+        effectRu: '1 бой раз в 6 мин · 312 часов',
+        effectUa: '1 бій раз на 6 хв · 312 годин',
+        hours: 312,
+        costPerga: 30,
+        statBonusPct: 0
+      },
+      {
+        id: 'big_strength',
+        category: 'strength',
+        titleRu: '🔥 Большая сила Друида',
+        titleUa: '🔥 Велика сила Друїда',
+        descRu: 'Мощный природный заряд. Сразу повышает силу персонажа на 35% на целых 480 часов.',
+        descUa: 'Потужний природний заряд. Одразу підвищує силу персонажа на 35% на 480 годин.',
+        effectRu: '+35% к силе персонажа · 480 часов',
+        effectUa: '+35% до сили персонажа · 480 годин',
+        hours: 480,
+        costPerga: 50,
+        statBonusPct: 35
+      },
+      {
+        id: 'big_defense',
+        category: 'defense',
+        titleRu: '🛡️ Большая защита Друида',
+        titleUa: '🛡️ Великий захист Друїда',
+        descRu: 'Защита древнего леса. Сразу повышает защиту персонажа на 35% на целых 480 часов.',
+        descUa: 'Захист давнього лісу. Одразу підвищує захист персонажа на 35% на 480 годин.',
+        effectRu: '+35% к защите персонажа · 480 часов',
+        effectUa: '+35% до захисту персонажа · 480 годин',
+        hours: 480,
+        costPerga: 40,
+        statBonusPct: 35
+      }
+    ];
+
+    const I18N = {
+      ru: {
+        secTitle: '🌿 Друид и тотемы усиления',
+        lblPerga: '🥖 Ваша перга:',
+        lblRegen: '⚔️ Восстановление 1 боя:',
+        regenVal: `1 бой / ${BATTLE_REGEN_MINUTES} мин (6 боёв)`,
+        noActiveBuffs: 'Активных благословений Друида пока нет.',
+        remLabel: (h, m) => `Осталось: ${h}ч ${m}м`,
+        durCost: (hours, cost) => `Длительность: ${hours} ч · Цена: ${cost} 🥖`,
+        btnApply: 'Усилиться',
+        btnActive: 'Активно',
+        notEnoughPerga: 'Недостаточно перги!',
+        appliedOk: (name) => `Усиление «${name}» применено к персонажу!`,
+        mHive: '🐝 Улей и добыча',
+        mShop: '🛒 Лавка ресурсов',
+        mApiary: '🏡 Назад на пасеку',
+        mHome: '↩️ На главную'
+      },
+      ua: {
+        secTitle: '🌿 Друїд та тотеми підсилення',
+        lblPerga: '🥖 Ваша перга:',
+        lblRegen: '⚔️ Відновлення 1 бою:',
+        regenVal: `1 бій / ${BATTLE_REGEN_MINUTES} хв (6 боїв)`,
+        noActiveBuffs: 'Активних благословень Друїда поки немає.',
+        remLabel: (h, m) => `Залишилось: ${h}год ${m}хв`,
+        durCost: (hours, cost) => `Тривалість: ${hours} год · Ціна: ${cost} 🥖`,
+        btnApply: 'Підсилитись',
+        btnActive: 'Активно',
+        notEnoughPerga: 'Недостатньо перги!',
+        appliedOk: (name) => `Підсилення «${name}» застосовано до персонажа!`,
+        mHive: '🐝 Вулик та видобуток',
+        mShop: '🛒 Лавка ресурсів',
+        mApiary: '🏡 Назад на пасеку',
+        mHome: '↩️ На головну'
+      }
+    };
+
+    let player = await initGamePage({ requireAuth: true });
+    if (!player) throw new Error('Unauthorized');
+
+    const buffStorageKey = `bp_druid_buffs_${player.id}`;
+    const baseStatsKey = `bp_druid_base_stats_${player.id}`;
+
+    function normalizeBuffs(raw) {
+      if (!raw || typeof raw !== 'object') return {};
+      const now = Date.now();
+      const out = {};
+      for (const [cat, entry] of Object.entries(raw)) {
+        const expiresAt = Number(entry?.expiresAt) || 0;
+        if (expiresAt > now) {
+          out[cat] = {
+            itemId: String(entry.itemId || ''),
+            category: cat,
+            pct: Number(entry.pct) || 0,
+            expiresAt
+          };
+        }
+      }
+      return out;
+    }
+
+    function loadLocalBuffs() {
+      try {
+        const raw = localStorage.getItem(buffStorageKey);
+        if (!raw) return {};
+        return normalizeBuffs(JSON.parse(raw));
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveLocalBuffs(buffs) {
+      try {
+        localStorage.setItem(buffStorageKey, JSON.stringify(normalizeBuffs(buffs)));
+      } catch (_) {}
+    }
+
+    async function persistBuffsToCloud(buffs) {
+      const clean = normalizeBuffs(buffs);
+      saveLocalBuffs(clean);
+      if (!player?.id) return;
+      try {
+        await supabase.from('player_history').insert({
+          player_id: player.id,
+          kind: 'druid_buffs',
+          res_type: 'perga',
+          amount: Object.keys(clean).length,
+          details: { buffs: clean, saved_at: Date.now() }
+        });
+      } catch (_) {}
+    }
+
+    async function loadBuffs() {
+      const localBuffs = loadLocalBuffs();
+      if (!player?.id) return localBuffs;
+      try {
+        const { data, error } = await supabase
+          .from('player_history')
+          .select('details, created_at')
+          .eq('player_id', player.id)
+          .eq('kind', 'druid_buffs')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (!error && Array.isArray(data) && data.length > 0) {
+          const det =
+            typeof data[0].details === 'string'
+              ? JSON.parse(data[0].details)
+              : data[0].details;
+          const cloudBuffs = normalizeBuffs(det?.buffs);
+          if (Object.keys(cloudBuffs).length > 0) {
+            saveLocalBuffs(cloudBuffs);
+            return cloudBuffs;
+          }
+        }
+      } catch (_) {}
+
+      if (Object.keys(localBuffs).length > 0) {
+        await persistBuffsToCloud(localBuffs);
+      }
+      return localBuffs;
+    }
+
+    function getBaseStatsSnapshot() {
+      try {
+        const raw = localStorage.getItem(baseStatsKey);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      const snap = {
+        strength: Number(player.strength ?? player.attack ?? 10) || 10,
+        defense: Number(player.defense ?? player.armor ?? 10) || 10,
+        hp_max: Number(player.hp_max ?? 100) || 100
+      };
+      try {
+        localStorage.setItem(baseStatsKey, JSON.stringify(snap));
+      } catch (_) {}
+      return snap;
+    }
+
+    let activeBuffs = await loadBuffs();
+    let busy = false;
+
+    function showMsg(text, type = 'ok') {
+      const el = document.getElementById('banner-msg');
+      el.textContent = text;
+      el.className = `banner-msg ${type}`;
+    }
+
+    function formatRemaining(expiresAt) {
+      const diffMs = Math.max(0, expiresAt - Date.now());
+      const totalMin = Math.floor(diffMs / 60000);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return { h, m };
+    }
+
+    async function applyCharacterUpdates(updates) {
+      const nextPlayer = { ...player, ...updates };
+      if (player?.id) {
+        const { data, error } = await supabase
+          .from('players')
+          .update(updates)
+          .eq('id', player.id)
+          .select('*')
+          .maybeSingle();
+        player = !error && data ? { ...nextPlayer, ...data } : nextPlayer;
+      } else {
+        player = nextPlayer;
+      }
+      try {
+        await mountHud(player, { requireAuth: true });
+      } catch (_) {}
+    }
+
+    function computeStatUpdatesForBuffs(buffs) {
+      const base = getBaseStatsSnapshot();
+      const strBuff = buffs.strength ? Number(buffs.strength.pct) || 0 : 0;
+      const defBuff = buffs.defense ? Number(buffs.defense.pct) || 0 : 0;
+
+      const nextStrength = Math.round(base.strength * (1 + strBuff / 100));
+      const nextDefense = Math.round(base.defense * (1 + defBuff / 100));
+      const nextHpMax = Math.round(base.hp_max * (1 + defBuff / 100));
+
+      const updates = {};
+      if ('strength' in player) updates.strength = nextStrength;
+      if ('attack' in player) updates.attack = nextStrength;
+      if ('defense' in player) updates.defense = nextDefense;
+      if ('armor' in player) updates.armor = nextDefense;
+      if ('hp_max' in player) {
+        updates.hp_max = nextHpMax;
+        const curHp = Number(player.hp_current ?? base.hp_max);
+        if (defBuff > 0 && curHp < nextHpMax) {
+          updates.hp_current = Math.min(nextHpMax, curHp + Math.max(0, nextHpMax - base.hp_max));
+        }
+      }
+      return updates;
+    }
+
+    function renderAll() {
+      activeBuffs = normalizeBuffs(activeBuffs);
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const perga = Number(player.perga) || 0;
+
+      document.documentElement.lang = lang;
+      document.getElementById('sec-title').textContent = d.secTitle;
+      document.getElementById('lbl-perga').textContent = d.lblPerga;
+      document.getElementById('lbl-regen').textContent = d.lblRegen;
+      document.getElementById('val-perga').textContent = String(perga);
+      document.getElementById('val-regen').textContent = d.regenVal;
+      document.getElementById('m-hive').textContent = d.mHive;
+      document.getElementById('m-shop').textContent = d.mShop;
+      document.getElementById('m-apiary').textContent = d.mApiary;
+      document.getElementById('m-home').textContent = d.mHome;
+
+      const buffsBox = document.getElementById('active-buffs');
+      const entries = Object.values(activeBuffs);
+      if (entries.length === 0) {
+        buffsBox.innerHTML = `<div class="druid-desc">${d.noActiveBuffs}</div>`;
+      } else {
+        buffsBox.innerHTML = entries
+          .map((b) => {
+            const item = DRUID_ITEMS.find((x) => x.id === b.itemId);
+            const title = item ? (lang === 'ua' ? item.titleUa : item.titleRu) : b.category;
+            const rem = formatRemaining(b.expiresAt);
+            return `
+              <div class="buff-pill">
+                <span>${title}</span>
+                <span>${d.remLabel(rem.h, rem.m)}</span>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      const listEl = document.getElementById('druid-list');
+      listEl.innerHTML = DRUID_ITEMS.map((item) => {
+        const title = lang === 'ua' ? item.titleUa : item.titleRu;
+        const desc = lang === 'ua' ? item.descUa : item.descRu;
+        const eff = lang === 'ua' ? item.effectUa : item.effectRu;
+        const currentCatBuff = activeBuffs[item.category];
+        const isSameActive = currentCatBuff && currentCatBuff.itemId === item.id;
+        const rem = currentCatBuff ? formatRemaining(currentCatBuff.expiresAt) : null;
+
+        return `
+          <div class="druid-card">
+            <div class="druid-top">
+              <span class="druid-title">${title}</span>
+              <span class="druid-price">${item.costPerga} 🥖</span>
+            </div>
+            <div class="druid-desc">${desc}</div>
+            <div class="druid-meta">${eff}</div>
+            <div class="druid-meta">${d.durCost(item.hours, item.costPerga)}</div>
+            <div class="druid-foot">
+              <span class="druid-timer">
+                ${currentCatBuff ? d.remLabel(rem.h, rem.m) : ''}
+              </span>
+              <button
+                type="button"
+                class="btn"
+                data-buy="${item.id}"
+                ${busy || perga < item.costPerga || isSameActive ? 'disabled' : ''}
+              >
+                ${isSameActive ? d.btnActive : d.btnApply}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleBuyDruid(itemId) {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const item = DRUID_ITEMS.find((x) => x.id === itemId);
+      if (!item) return;
+
+      const perga = Number(player.perga) || 0;
+      if (perga < item.costPerga) {
+        showMsg(d.notEnoughPerga, 'err');
+        return;
+      }
+
+      busy = true;
+      renderAll();
+      try {
+        getBaseStatsSnapshot();
+        activeBuffs = normalizeBuffs(activeBuffs);
+        activeBuffs[item.category] = {
+          itemId: item.id,
+          category: item.category,
+          pct: item.statBonusPct,
+          expiresAt: Date.now() + item.hours * HOUR_MS
+        };
+
+        const statUpdates = computeStatUpdatesForBuffs(activeBuffs);
+        const updates = {
+          perga: perga - item.costPerga,
+          ...statUpdates
+        };
+        if (item.category === 'battle' && 'battle_regen_minutes' in player) {
+          updates.battle_regen_minutes = BATTLE_REGEN_MINUTES;
+        }
+
+        await applyCharacterUpdates(updates);
+        await persistBuffsToCloud(activeBuffs);
+
+        try {
+          await supabase.from('player_history').insert({
+            player_id: player.id,
+            kind: 'resource',
+            res_type: 'perga',
+            amount: -item.costPerga,
+            details: {
+              source: 'druid',
+              druid_id: item.id,
+              hours: item.hours,
+              stat_bonus_pct: item.statBonusPct
+            }
+          });
+        } catch (_) {}
+
+        const title = lang === 'ua' ? item.titleUa : item.titleRu;
+        showMsg(d.appliedOk(title), 'ok');
+      } finally {
+        busy = false;
+        renderAll();
+      }
+    }
+
+    document.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-buy]');
+      if (!btn || busy) return;
+      await handleBuyDruid(btn.getAttribute('data-buy'));
+    });
+
+    renderAll();
+    setInterval(() => {
+      if (!busy) renderAll();
+    }, 30000);
+  </script>
+</body>
+</html>
 
