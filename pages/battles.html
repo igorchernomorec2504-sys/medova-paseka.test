@@ -392,15 +392,15 @@
         <span class="arena-row-tag" id="tag-older"></span>
       </button>
       <button type="button" class="arena-row-btn" data-mode="merc_wasp">
-        <span class="arena-row-left"><span>🥈</span><span id="row-wasp">Серебряный (Оса)</span></span>
+        <span class="arena-row-left"><span>🥈</span><span id="row-wasp">Серебряный — Оса</span></span>
         <span class="arena-row-tag">🍯</span>
       </button>
       <button type="button" class="arena-row-btn" data-mode="merc_hornet">
-        <span class="arena-row-left"><span>💎</span><span id="row-hornet">Кристальный (Шершень)</span></span>
+        <span class="arena-row-left"><span>💎</span><span id="row-hornet">Кристальный — Шершень</span></span>
         <span class="arena-row-tag">🌼</span>
       </button>
       <button type="button" class="arena-row-btn" data-mode="merc_beetle">
-        <span class="arena-row-left"><span>🥇</span><span id="row-beetle">Золотой (Жук)</span></span>
+        <span class="arena-row-left"><span>🥇</span><span id="row-beetle">Золотой — Жук</span></span>
         <span class="arena-row-tag">🥖</span>
       </button>
     </div>
@@ -442,7 +442,6 @@
         hornetRow: 'Кристальный — Шершень',
         beetleRow: 'Золотой — Жук',
         attackBtn: 'Напасть',
-        nextBtn: 'Следующий',
         winTitle: 'Ты победил',
         lossTitle: 'Ты проиграл',
         reasonDmg: 'Причина — Победитель нанёс больше урона',
@@ -479,7 +478,6 @@
         hornetRow: 'Кришталевий — Шершень',
         beetleRow: 'Золотий — Жук',
         attackBtn: 'Напасти',
-        nextBtn: 'Наступний',
         winTitle: 'Ти переміг',
         lossTitle: 'Ти програв',
         reasonDmg: 'Причина — Переможець завдав більше шкоди',
@@ -512,21 +510,19 @@
     const heroLvl = calculateLevelState(Number(player.exp ?? player.xp ?? 0), 'ru').level;
     let selectedLvl = heroLvl;
     let currentMode = 'merc_wasp';
-    let battlesLeft = DEFAULT_DAILY_BATTLES;
+    let battlesLeft = Math.max(
+      0,
+      Math.min(DEFAULT_DAILY_BATTLES, Number(player.battles_left ?? DEFAULT_DAILY_BATTLES))
+    );
     let lastBattle = null;
     let playerAvatarUrl = '';
     let pvpPool = [];
-    let pvpIndex = 0;
+    let myNameSafe = 'Герой';
 
     const arenaImg = document.getElementById('arena-img');
     const arenaFallback = document.getElementById('arena-fallback');
     arenaImg.onload = () => { arenaFallback.style.display = 'none'; };
     arenaImg.onerror = () => { arenaImg.style.display = 'none'; };
-
-    function todayStr() {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    }
 
     function esc(str) {
       return String(str ?? '')
@@ -567,8 +563,7 @@
     }
 
     async function loadPlayerAvatar() {
-      const direct =
-        player.avatar_url || player.photo_url || player.avatar || '';
+      const direct = player.avatar_url || player.photo_url || player.avatar || '';
       if (direct) {
         playerAvatarUrl = String(direct);
         return;
@@ -586,36 +581,26 @@
       } catch (_) {}
     }
 
-    async function loadBattlesCounter() {
-      const battlesKey = `battles_left:${todayStr()}`;
-      const { data } = await supabase
-        .from('player_quests')
-        .select('progress')
-        .eq('player_id', player.id)
-        .eq('quest_key', battlesKey)
-        .maybeSingle();
-
-      if (data && Number.isFinite(Number(data.progress))) {
-        battlesLeft = Math.max(0, Math.min(DEFAULT_DAILY_BATTLES, Number(data.progress)));
-      } else {
-        battlesLeft = DEFAULT_DAILY_BATTLES;
-      }
-    }
-
     async function consumeTopBattle() {
-      battlesLeft = Math.max(0, battlesLeft - 1);
-      const battlesKey = `battles_left:${todayStr()}`;
-      await supabase.from('player_quests').upsert(
-        {
-          player_id: player.id,
-          quest_key: battlesKey,
-          progress: battlesLeft,
-          target: DEFAULT_DAILY_BATTLES,
-          claimed: battlesLeft === 0,
-          updated_at: new Date().toISOString()
-        },
-        { onConflict: 'player_id,quest_key' }
-      );
+      const nextLeft = Math.max(0, battlesLeft - 1);
+      battlesLeft = nextLeft;
+
+      const { data: updatedPlayer } = await supabase
+        .from('players')
+        .update({ battles_left: nextLeft })
+        .eq('id', player.id)
+        .select('*')
+        .single();
+
+      if (updatedPlayer) {
+        player = updatedPlayer;
+      } else {
+        player = { ...player, battles_left: nextLeft };
+      }
+
+      try {
+        await mountHud(player, { requireAuth: true });
+      } catch (_) {}
     }
 
     async function addFame() {
@@ -706,7 +691,7 @@
       }
 
       if (pvpPool.length > 0) {
-        const op = pvpPool[pvpIndex % pvpPool.length];
+        const op = pvpPool[0];
         const opStats = getHeroStats(op);
         const opName = op.nickname || op.username || `Игрок #${op.player_num || ''}`;
         return {
@@ -729,7 +714,6 @@
       return null;
     }
 
-    // По 3 удара у каждой стороны, учитываем целевой шанс наёмников и рандом
     function runThreeStrikeExchange(me, opp, winTargetChance, lang) {
       const d = I18N[lang] || I18N.ru;
       const rounds = [];
@@ -747,7 +731,6 @@
         const oppPower = Math.max(2, Math.round(opp.str * (0.85 + Math.random() * 0.35)));
         const oppDmg = Math.max(1, oppPower - Math.round(me.def * 0.25));
         oppTotalDmg += oppDmg;
-        // HP не может уйти в 0
         myHp = Math.max(1, myHp - oppDmg);
 
         rounds.push({
@@ -776,14 +759,11 @@
       }
 
       if (won && myTotalDmg <= oppTotalDmg) {
-        const diff = oppTotalDmg - myTotalDmg + Math.max(3, Math.round(me.str * 0.25));
-        myTotalDmg += diff;
+        myTotalDmg += oppTotalDmg - myTotalDmg + Math.max(3, Math.round(me.str * 0.25));
       } else if (!won && myTotalDmg >= oppTotalDmg) {
-        const diff = myTotalDmg - oppTotalDmg + Math.max(3, Math.round(opp.str * 0.25));
-        oppTotalDmg += diff;
+        oppTotalDmg += myTotalDmg - oppTotalDmg + Math.max(3, Math.round(opp.str * 0.25));
       }
 
-      // При поражении всегда остаётся минимум 1 HP
       const finalMyHp = Math.max(1, myHp);
       const reason = won
         ? d.reasonDmg
@@ -802,8 +782,6 @@
       };
     }
 
-    let myNameSafe = 'Герой';
-
     async function handleAttack() {
       if (battlesLeft <= 0) return;
       const lang = getLang();
@@ -818,8 +796,8 @@
 
       const duel = runThreeStrikeExchange(me, opp, opp.winTargetChance, lang);
 
-      let curHoney = Math.max(0, Math.floor(Number(player.honey ?? 0)));
-      let curPollen = Math.max(0, Math.floor(Number(player.pollen ?? 0)));
+      const curHoney = Math.max(0, Math.floor(Number(player.honey ?? 0)));
+      const curPollen = Math.max(0, Math.floor(Number(player.pollen ?? 0)));
       const curPerga = Math.max(0, Math.floor(Number(player.perga ?? 0)));
       const curExp = Math.max(0, Math.floor(Number(player.exp ?? player.xp ?? 0)));
 
@@ -852,11 +830,8 @@
           xpDelta = 1;
         }
       } else {
-        // При поражении: 1% целым числом, без ухода в минус; перга, опыт и слава не теряются
-        const honeyLoss = Math.floor(curHoney * 0.01);
-        const pollenLoss = Math.floor(curPollen * 0.01);
-        honeyDelta = -honeyLoss;
-        pollenDelta = -pollenLoss;
+        honeyDelta = -Math.floor(curHoney * 0.01);
+        pollenDelta = -Math.floor(curPollen * 0.01);
       }
 
       const nextHoney = Math.max(0, curHoney + honeyDelta);
@@ -871,7 +846,8 @@
           honey: nextHoney,
           pollen: nextPollen,
           perga: nextPerga,
-          exp: nextExp
+          exp: nextExp,
+          battles_left: battlesLeft
         })
         .eq('id', player.id)
         .select('*')
@@ -888,9 +864,9 @@
         if (pollenDelta > 0) summaryLines.push(`🌼 ${pollenDelta} ${d.pollenWord}`);
         if (pergaDelta > 0) summaryLines.push(`🥖 ${pergaDelta}`);
       } else {
-        const lostH = Math.abs(honeyDelta);
-        const lostP = Math.abs(pollenDelta);
-        summaryLines.push(`🍯 ${lostH} ${d.honeyWord}, 🌼 ${lostP} ${d.pollenWord}`);
+        summaryLines.push(
+          `🍯 ${Math.abs(honeyDelta)} ${d.honeyWord}, 🌼 ${Math.abs(pollenDelta)} ${d.pollenWord}`
+        );
       }
 
       if (honeyDelta !== 0) {
@@ -943,7 +919,7 @@
         myDmg: duel.myTotalDmg,
         oppDmg: duel.oppTotalDmg,
         myHp: duel.finalMyHp,
-        oppHp: opp.hpHp ?? opp.hpMax,
+        oppHp: duel.oppHp,
         rounds: duel.rounds
       };
 
@@ -968,7 +944,6 @@
         if (currentMode === 'older') return opLvl > heroLvl;
         return true;
       });
-      pvpIndex = 0;
     }
 
     function renderLevelStrip() {
@@ -1134,7 +1109,6 @@
     });
 
     await loadPlayerAvatar();
-    await loadBattlesCounter();
     await renderAll();
   </script>
 </body>
