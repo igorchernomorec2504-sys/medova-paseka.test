@@ -62,6 +62,10 @@
       color: #ffd55a;
       text-align: right;
     }
+    .plus-green {
+      color: #7ee787;
+      font-weight: 700;
+    }
     .banner-msg {
       margin: 8px 12px 0;
       padding: 8px 10px;
@@ -194,6 +198,14 @@
         <span class="summary-label" id="lbl-regen">⏱️ Восстановление:</span>
         <span class="summary-val" id="val-regen">1 бой / 12 мин</span>
       </div>
+      <div class="summary-row">
+        <span class="summary-label" id="lbl-temp-str">💪 Временный плюс силы:</span>
+        <span class="summary-val" id="val-temp-str">+0</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label" id="lbl-temp-def">🛡️ Временный плюс защиты:</span>
+        <span class="summary-val" id="val-temp-def">+0</span>
+      </div>
     </section>
 
     <div class="banner-msg" id="banner-msg"></div>
@@ -306,6 +318,8 @@
         lblPerga: '🥖 Перга:',
         lblFights: '⚔️ Боёв доступно:',
         lblRegen: '⏱️ Восстановление:',
+        lblTempStr: '💪 Временный плюс силы:',
+        lblTempDef: '🛡️ Временный плюс защиты:',
         regenBase: '1 бой / 12 мин (до 3)',
         regenSmallCube: '1 бой / 6 мин (до 6)',
         regenBigCube: '1 бой / 5 мин (до 6)',
@@ -325,6 +339,8 @@
         lblPerga: '🥖 Перга:',
         lblFights: '⚔️ Боїв доступно:',
         lblRegen: '⏱️ Відновлення:',
+        lblTempStr: '💪 Тимчасовий плюс сили:',
+        lblTempDef: '🛡️ Тимчасовий плюс захисту:',
         regenBase: '1 бій / 12 хв (до 3)',
         regenSmallCube: '1 бій / 6 хв (до 6)',
         regenBigCube: '1 бій / 5 хв (до 6)',
@@ -356,6 +372,23 @@
         return { mode: 'small', maxFights: CUBE_MAX_FIGHTS, regenMs: SMALL_CUBE_REGEN_MS };
       }
       return { mode: 'none', maxFights: BASE_MAX_FIGHTS, regenMs: BASE_REGEN_MS };
+    }
+
+    function getTempBonusAmounts(st, nowMs = Date.now()) {
+      const baseStr = Math.max(0, Number(player.strength ?? 5) || 5);
+      const baseDef = Math.max(0, Number(player.defense ?? player.power ?? 5) || 5);
+
+      const strActive =
+        (Number(st?.smallStrExpiresAt) || 0) > nowMs ||
+        (Number(st?.bigStrExpiresAt) || 0) > nowMs;
+      const defActive =
+        (Number(st?.smallDefExpiresAt) || 0) > nowMs ||
+        (Number(st?.bigDefExpiresAt) || 0) > nowMs;
+
+      return {
+        strPlus: strActive ? Math.max(1, Math.round(baseStr * 0.35)) : 0,
+        defPlus: defActive ? Math.max(1, Math.round(baseDef * 0.35)) : 0
+      };
     }
 
     function defaultBuffs() {
@@ -553,6 +586,7 @@
       saveLocalBuffs(buffs);
 
       const cube = getCubeMode(buffs, nowMs);
+      const temps = getTempBonusAmounts(buffs, nowMs);
       const perga = Number(player.perga) || 0;
 
       document.documentElement.lang = lang;
@@ -560,6 +594,9 @@
       document.getElementById('lbl-perga').textContent = d.lblPerga;
       document.getElementById('lbl-fights').textContent = d.lblFights;
       document.getElementById('lbl-regen').textContent = d.lblRegen;
+      document.getElementById('lbl-temp-str').textContent = d.lblTempStr;
+      document.getElementById('lbl-temp-def').textContent = d.lblTempDef;
+
       document.getElementById('val-perga').textContent = String(perga);
       document.getElementById('val-fights').textContent = `${buffs.fights} / ${cube.maxFights}`;
 
@@ -567,6 +604,12 @@
       if (cube.mode === 'big') regenLabel = d.regenBigCube;
       else if (cube.mode === 'small') regenLabel = d.regenSmallCube;
       document.getElementById('val-regen').textContent = regenLabel;
+
+      const strEl = document.getElementById('val-temp-str');
+      strEl.innerHTML = temps.strPlus > 0 ? `<span class="plus-green">+${temps.strPlus}</span>` : '+0';
+
+      const defEl = document.getElementById('val-temp-def');
+      defEl.innerHTML = temps.defPlus > 0 ? `<span class="plus-green">+${temps.defPlus}</span>` : '+0';
 
       document.getElementById('m-paseka').textContent = d.mPaseka;
       document.getElementById('m-home-house').textContent = d.mHomeHouse;
