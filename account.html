@@ -97,6 +97,12 @@
       color: #5ee677;
       font-size: 11px;
     }
+    .id-val {
+      color: #7cc4ff;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
     .apiary-bonus {
       color: #ffd55a;
       font-weight: 700;
@@ -151,6 +157,7 @@
     </section>
 
     <section class="status-list">
+      <div class="status-row"><span>🆔</span> <span id="st-id">ID: —</span></div>
       <div class="status-row"><span class="dot-online">●</span> <span id="st-online">Сейчас играет</span></div>
       <div class="status-row"><span>⭐</span> <span id="st-level">Уровень: 1</span></div>
       <div class="status-row"><span>🐝</span> <span id="st-swarm">Рой: Вольный рой</span></div>
@@ -193,6 +200,7 @@
 
     const I18N = {
       ru: {
+        id: (val) => `ID: ${val}`,
         online: 'Сейчас играет',
         level: (n) => `Уровень: ${n}`,
         swarm: (name) => `Рой: ${name}`,
@@ -209,6 +217,7 @@
         mBack: 'Назад'
       },
       ua: {
+        id: (val) => `ID: ${val}`,
         online: 'Зараз грає',
         level: (n) => `Рівень: ${n}`,
         swarm: (name) => `Рій: ${name}`,
@@ -251,6 +260,7 @@
       };
     }
 
+    const playerId = player.player_id ?? player.uid ?? player.id ?? '—';
     const swarmName = player.clan_name || player.swarm_name || d.defaultSwarm;
     const apiaryName = player.brotherhood_name || player.apiary_name || d.defaultApiary;
     const gloryVal = Number(player.glory ?? 0);
@@ -258,6 +268,7 @@
     document.getElementById('acc-nick').textContent = player.nickname || 'Игрок';
     document.getElementById('acc-rank').textContent = state.title;
 
+    document.getElementById('st-id').innerHTML = `${d.id(`<span class="id-val">${playerId}</span>`)}`;
     document.getElementById('st-online').textContent = d.online;
     document.getElementById('st-level').textContent = d.level(state.level);
     document.getElementById('st-swarm').textContent = d.swarm(swarmName);
