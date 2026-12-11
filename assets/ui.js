@@ -2,8 +2,10 @@ import { supabase, getCurrentPlayer, setOnlineStatus } from './supabase.js';
 import { calculateLevelState, syncPlayerLevel } from './levels.js';
 
 const LANG_KEY = 'bp_lang';
-const MAX_BATTLES = 6;
-const REGEN_STEP_MS = 6 * 60 * 1000;
+const DEFAULT_MAX_BATTLES = 3;
+const DRUID_MAX_BATTLES = 6;
+const DEFAULT_REGEN_STEP_MS = 12 * 60 * 1000;
+const DRUID_REGEN_STEP_MS = 6 * 60 * 1000;
 
 const DICT = {
   ru: {
@@ -73,6 +75,29 @@ function formatRegenCountdown(ms) {
 
 export function formatClock(date = new Date()) {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function isDruidActive(player, nowMs = Date.now()) {
+  if (player?.druid_active === true) return true;
+  if (player?.druid_expires_at && new Date(player.druid_expires_at).getTime() > nowMs) return true;
+  if (!player?.id) return false;
+  try {
+    const raw = localStorage.getItem(`bp_druid_buffs_${player.id}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if ((Number(parsed?.druidExpiresAt) || 0) > nowMs) return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+function getBattleConfig(player, nowMs = Date.now()) {
+  const druid = isDruidActive(player, nowMs);
+  return {
+    druid,
+    maxBattles: druid ? DRUID_MAX_BATTLES : DEFAULT_MAX_BATTLES,
+    regenStepMs: druid ? DRUID_REGEN_STEP_MS : DEFAULT_REGEN_STEP_MS
+  };
 }
 
 function isExcludedFromBottomNav(excludeList = []) {
@@ -149,6 +174,17 @@ function ensureHudStyles() {
       gap: 4px;
       white-space: nowrap;
       font-weight: 600;
+    }
+    .bp-hud-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: inherit;
+      text-decoration: none;
+    }
+    .bp-hud-link:hover {
+      color: #ffd55a;
+      text-decoration: underline;
     }
     .bp-hud-regen {
       color: #ffd55a;
@@ -314,32 +350,41 @@ export async function mountHud(player, options = {}) {
     document.body.prepend(hudEl);
   }
 
-  let battlesLeft = Math.max(0, Math.min(MAX_BATTLES, Number(player?.battles_left ?? MAX_BATTLES)));
+  const nowInit = Date.now();
+  let battleCfg = getBattleConfig(player, nowInit);
+  let maxBattles = battleCfg.maxBattles;
+  let regenStepMs = battleCfg.regenStepMs;
+
+  const rawBattles = player?.battles_left;
+  let battlesLeft =
+    rawBattles === undefined || rawBattles === null
+      ? maxBattles
+      : Math.max(0, Math.min(maxBattles, Number(rawBattles) || 0));
+
   let resetMs = player?.battles_reset_at ? new Date(player.battles_reset_at).getTime() : null;
   if (resetMs && !Number.isFinite(resetMs)) resetMs = null;
 
-  const nowInit = Date.now();
   let regenChanged = false;
-  if (battlesLeft >= MAX_BATTLES) {
-    battlesLeft = MAX_BATTLES;
+  if (battlesLeft >= maxBattles) {
+    battlesLeft = maxBattles;
     if (resetMs !== null) {
       resetMs = null;
       regenChanged = true;
     }
   } else {
     if (!resetMs) {
-      resetMs = nowInit + REGEN_STEP_MS;
+      resetMs = nowInit + regenStepMs;
       regenChanged = true;
     }
-    while (battlesLeft < MAX_BATTLES && resetMs && nowInit >= resetMs) {
+    while (battlesLeft < maxBattles && resetMs && nowInit >= resetMs) {
       battlesLeft += 1;
       regenChanged = true;
-      if (battlesLeft >= MAX_BATTLES) {
-        battlesLeft = MAX_BATTLES;
+      if (battlesLeft >= maxBattles) {
+        battlesLeft = maxBattles;
         resetMs = null;
         break;
       }
-      resetMs += REGEN_STEP_MS;
+      resetMs += regenStepMs;
     }
   }
 
@@ -364,7 +409,7 @@ export async function mountHud(player, options = {}) {
   const perga = player?.perga ?? 0;
 
   const regenText =
-    battlesLeft < MAX_BATTLES && resetMs
+    battlesLeft < maxBattles && resetMs
       ? formatRegenCountdown(resetMs - Date.now())
       : '';
 
@@ -380,11 +425,15 @@ export async function mountHud(player, options = {}) {
           <a href="${prefix}account.html" class="bp-hud-nick">${nick}</a>
         </span>
         <span class="bp-hud-item" title="${t('lvl')}">⭐ <span>${levelState.level}</span></span>
-        <span class="bp-hud-item" title="${t('hp')}">❤️ <span>${hpText}</span></span>
+        <span class="bp-hud-item" title="${t('hp')}">
+          <a href="${prefix}pages/stats.html" class="bp-hud-link">❤️ <span>${hpText}</span></a>
+        </span>
         <span class="bp-hud-item" title="${t('honey')}">🍯 <span>${honey}</span></span>
         <span class="bp-hud-item" title="${t('pollen')}">🌼 <span>${pollen}</span></span>
         <span class="bp-hud-item" title="${t('perga')}">🥖 <span>${perga}</span></span>
-        <span class="bp-hud-item" title="${t('battles')}">⚔️ <span id="bp-hud-battles">${battlesLeft}/${MAX_BATTLES}</span><span id="bp-hud-regen" class="bp-hud-regen">${regenText ? ` (${regenText})` : ''}</span></span>
+        <span class="bp-hud-item" title="${t('battles')}">
+          <a href="${prefix}pages/battles.html" class="bp-hud-link">⚔️ <span id="bp-hud-battles">${battlesLeft}/${maxBattles}</span></a><span id="bp-hud-regen" class="bp-hud-regen">${regenText ? ` (${regenText})` : ''}</span>
+        </span>
       </div>
       <div class="bp-hud-row">
         <span class="bp-hud-item" title="${t('clock')}">🕒 <span id="bp-hud-clock">${formatClock(new Date())}</span></span>
@@ -407,24 +456,37 @@ export async function mountHud(player, options = {}) {
       clockEl.textContent = formatClock(new Date(now));
     }
 
-    if (battlesLeft < MAX_BATTLES && resetMs) {
+    const nextCfg = getBattleConfig(player, now);
+    if (nextCfg.maxBattles !== maxBattles || nextCfg.regenStepMs !== regenStepMs) {
+      maxBattles = nextCfg.maxBattles;
+      regenStepMs = nextCfg.regenStepMs;
+      if (battlesLeft > maxBattles) battlesLeft = maxBattles;
+      if (battlesLeft < maxBattles && !resetMs) {
+        resetMs = now + regenStepMs;
+      }
+      if (battlesEl) {
+        battlesEl.textContent = `${battlesLeft}/${maxBattles}`;
+      }
+    }
+
+    if (battlesLeft < maxBattles && resetMs) {
       let ticked = false;
-      while (battlesLeft < MAX_BATTLES && resetMs && now >= resetMs) {
+      while (battlesLeft < maxBattles && resetMs && now >= resetMs) {
         battlesLeft += 1;
         ticked = true;
-        if (battlesLeft >= MAX_BATTLES) {
-          battlesLeft = MAX_BATTLES;
+        if (battlesLeft >= maxBattles) {
+          battlesLeft = maxBattles;
           resetMs = null;
           break;
         }
-        resetMs += REGEN_STEP_MS;
+        resetMs += regenStepMs;
       }
 
       if (ticked && player) {
         player.battles_left = battlesLeft;
         player.battles_reset_at = resetMs ? new Date(resetMs).toISOString() : null;
         if (battlesEl) {
-          battlesEl.textContent = `${battlesLeft}/${MAX_BATTLES}`;
+          battlesEl.textContent = `${battlesLeft}/${maxBattles}`;
         }
         supabase
           .from('players')
@@ -438,7 +500,7 @@ export async function mountHud(player, options = {}) {
 
       if (regenEl) {
         regenEl.textContent =
-          battlesLeft < MAX_BATTLES && resetMs
+          battlesLeft < maxBattles && resetMs
             ? ` (${formatRegenCountdown(resetMs - now)})`
             : '';
       }
