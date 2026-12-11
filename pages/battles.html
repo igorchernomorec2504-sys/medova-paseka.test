@@ -632,16 +632,6 @@
     const buffKey = `bp_druid_buffs_${player.id}`;
     let druidState = {};
 
-    function parseDetails(raw) {
-      if (!raw) return {};
-      if (typeof raw === 'object') return raw;
-      try {
-        return JSON.parse(raw) || {};
-      } catch (_) {
-        return {};
-      }
-    }
-
     function loadLocalDruidState() {
       try {
         const raw = localStorage.getItem(buffKey);
@@ -656,26 +646,32 @@
     async function syncDruidStateFromCloud() {
       druidState = loadLocalDruidState();
       if (!player?.id) return druidState;
+
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('player_history')
-          .select('details, created_at')
+          .select('druid_buffs, created_at')
           .eq('player_id', player.id)
           .eq('kind', 'druid_buffs')
+          .not('druid_buffs', 'is', null)
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
           .limit(1);
 
-        if (Array.isArray(data) && data.length > 0) {
-          const det = parseDetails(data[0].details);
-          if (det?.druid && typeof det.druid === 'object') {
-            druidState = det.druid;
+        if (!error && Array.isArray(data) && data.length > 0 && data[0].druid_buffs) {
+          const parsed =
+            typeof data[0].druid_buffs === 'string'
+              ? JSON.parse(data[0].druid_buffs)
+              : data[0].druid_buffs;
+          if (parsed && typeof parsed === 'object') {
+            druidState = parsed;
             try {
               localStorage.setItem(buffKey, JSON.stringify(druidState));
             } catch (_) {}
           }
         }
       } catch (_) {}
+
       return druidState;
     }
 
@@ -725,7 +721,7 @@
 
     const heroLvl = resolvePlayerLevel(player);
     let selectedLvl = heroLvl;
-    let currentMode = null; // null = список выбора соперников
+    let currentMode = null;
     let rollSeed = 1;
 
     await syncDruidStateFromCloud();
@@ -738,8 +734,8 @@
     let nextRegenAt = player.battles_reset_at ? new Date(player.battles_reset_at).getTime() : null;
     if (nextRegenAt && !Number.isFinite(nextRegenAt)) nextRegenAt = null;
 
-    let viewMode = 'arena'; // 'arena' | 'result'
-    let showDetails = false; // по умолчанию скрыты до нажатия кнопки «Детали»
+    let viewMode = 'arena';
+    let showDetails = false;
     let lastBattle = null;
     let playerAvatarUrl = '';
     let pvpPool = [];
