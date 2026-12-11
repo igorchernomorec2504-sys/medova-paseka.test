@@ -198,7 +198,7 @@
       </div>
       <div class="summary-row">
         <span class="summary-label" id="lbl-slots">📦 Мест в хранилище:</span>
-        <span class="summary-val" id="val-slots">100</span>
+        <span class="summary-val" id="val-slots">10</span>
       </div>
     </section>
 
@@ -207,6 +207,10 @@
     <section class="build-list" id="build-list"></section>
 
     <nav class="menu-stack">
+      <a class="menu-item" href="./lavka.html">
+        <span id="m-lavka">🎩 Лавка</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
       <a class="menu-item" href="./hive.html">
         <span id="m-hive">🐝 Улей и добыча</span>
         <span class="menu-arrow">&gt;&gt;</span>
@@ -219,7 +223,7 @@
         <span id="m-druid">🌿 Друид</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="./apiary.html">
+      <a class="menu-item" href="./pasika.html">
         <span id="m-apiary">🏡 Назад на пасеку</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
@@ -237,7 +241,7 @@
     const HOUR_MS = 60 * 60 * 1000;
     const MAX_GARDEN_LVL = 10;
     const MAX_FENCE_LVL = 10;
-    const MAX_STORAGE_LVL = 10;
+    const MAX_STORAGE_LVL = 10; // 1 ур. = 10 мест ... 10 ур. = 100 мест
 
     const I18N = {
       ru: {
@@ -246,10 +250,10 @@
         lblPerga: '🥖 Перга:',
         lblSlots: '📦 Мест в хранилище:',
         storageTitle: '📦 Хранилище',
-        storageDesc: 'Чем лучше прокачано Хранилище, тем больше мест для вещей и снаряжения из лавки.',
+        storageDesc: 'Начинает с 10 мест и растёт по 10 до 100 мест под вещи из лавки.',
         storageCur: (slots) => `Этот уровень: ${slots} мест`,
         storageNext: (slots) => `Следующий уровень: ${slots} мест`,
-        storageMax: 'Достигнут максимальный уровень хранилища.',
+        storageMax: 'Достигнут максимум (100 мест).',
         fenceTitle: '🪵 Забор пасеки',
         fenceDesc: 'Укрепляет защиту героя и снижает потери при нападениях.',
         fenceCur: (flat, pct) => `Этот уровень: +${flat} и +${pct}% защиты`,
@@ -274,6 +278,7 @@
         upgradedOk: (name, lvl) => `«${name}» улучшен до ${lvl} ур.!`,
         collectedOk: (amt) => `Собрано с огорода ${amt} мёда!`,
         chestOk: 'Медовая шкатулка активирована на 240 часов!',
+        mLavka: '🎩 Лавка',
         mHive: '🐝 Улей и добыча',
         mShop: '🛒 Лавка ресурсов',
         mDruid: '🌿 Друид',
@@ -286,10 +291,10 @@
         lblPerga: '🥖 Перга:',
         lblSlots: '📦 Місць у сховищі:',
         storageTitle: '📦 Сховище',
-        storageDesc: 'Що краще прокачане Сховище, то більше місць для речей і спорядження з лавки.',
+        storageDesc: 'Починає з 10 місць і зростає по 10 до 100 місць під речі з лавки.',
         storageCur: (slots) => `Цей рівень: ${slots} місць`,
         storageNext: (slots) => `Наступний рівень: ${slots} місць`,
-        storageMax: 'Досягнуто максимального рівня сховища.',
+        storageMax: 'Досягнуто максимуму (100 місць).',
         fenceTitle: '🪵 Паркан пасіки',
         fenceDesc: 'Підсилює захист героя та зменшує втрати під час нападів.',
         fenceCur: (flat, pct) => `Цей рівень: +${flat} та +${pct}% захисту`,
@@ -314,10 +319,11 @@
         upgradedOk: (name, lvl) => `«${name}» покращено до ${lvl} рів.!`,
         collectedOk: (amt) => `Зібрано з городу ${amt} меду!`,
         chestOk: 'Медову скриньку активовано на 240 годин!',
+        mLavka: '🎩 Лавка',
         mHive: '🐝 Вулик та видобуток',
         mShop: '🛒 Лавка ресурсів',
         mDruid: '🌿 Друїд',
-        mApiary: '🏡 Назад на пасіку',
+        mApiary: '🏡 Назад на пасеку',
         mHome: '↩️ На головну'
       }
     };
@@ -412,17 +418,15 @@
     }
 
     function getStorageSlots(lvl) {
-      return 100 + (lvl - 1) * 10;
+      return Math.min(100, Math.max(10, lvl * 10));
     }
 
     function getStorageCost(nextLvl) {
-      return 10 + (nextLvl - 2) * 10;
+      return 10 * (nextLvl - 1);
     }
 
     function getFenceBonus(lvl) {
-      const flat = lvl * 4;
-      const pct = lvl * 2;
-      return { flat, pct };
+      return { flat: lvl * 4, pct: lvl * 2 };
     }
 
     function getFenceCost(nextLvl) {
@@ -508,6 +512,7 @@
       document.getElementById('lbl-honey').textContent = d.lblHoney;
       document.getElementById('lbl-perga').textContent = d.lblPerga;
       document.getElementById('lbl-slots').textContent = d.lblSlots;
+      document.getElementById('m-lavka').textContent = d.mLavka;
       document.getElementById('m-hive').textContent = d.mHive;
       document.getElementById('m-shop').textContent = d.mShop;
       document.getElementById('m-druid').textContent = d.mDruid;
@@ -553,8 +558,8 @@
             <span>${stMax ? d.storageMax : d.storageNext(getStorageSlots(homeState.storageLvl + 1))}</span>
           </div>
           <div class="build-actions">
-            <button type="button" class="btn" data-act="upgrade-storage" ${busy || stMax || perga < stNextCost ? 'disabled' : ''}>
-              ${stMax ? d.storageMax : d.btnUpgrade(stNextCost, '🥖')}
+            <button type="button" class="btn" data-act="upgrade-storage" ${busy || stMax || honey < stNextCost ? 'disabled' : ''}>
+              ${stMax ? d.storageMax : d.btnUpgrade(stNextCost, '🍯')}
             </button>
           </div>
         </div>
@@ -627,9 +632,9 @@
       try {
         if (act === 'upgrade-storage') {
           const cost = getStorageCost(homeState.storageLvl + 1);
-          const perga = Number(player.perga) || 0;
-          if (perga < cost) return showMsg(d.notEnough, 'err');
-          await updatePlayerRow({ perga: perga - cost });
+          const honey = Number(player.honey) || 0;
+          if (honey < cost) return showMsg(d.notEnough, 'err');
+          await updatePlayerRow({ honey: honey - cost });
           homeState.storageLvl += 1;
           await persistHomeToCloud(homeState);
           showMsg(d.upgradedOk(d.storageTitle, homeState.storageLvl), 'ok');
@@ -672,9 +677,7 @@
           if (honey < cost) return showMsg(d.notEnough, 'err');
           const nowMs = Date.now();
           const pending = getGardenStored(homeState, nowMs);
-          await updatePlayerRow({
-            honey: honey - cost + pending
-          });
+          await updatePlayerRow({ honey: honey - cost + pending });
           homeState.gardenLvl += 1;
           homeState.gardenLastCollectMs = nowMs;
           await persistHomeToCloud(homeState);
@@ -702,4 +705,3 @@
   </script>
 </body>
 </html>
-
