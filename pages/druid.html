@@ -52,6 +52,7 @@
       justify-content: space-between;
       align-items: center;
       font-size: 13px;
+      gap: 8px;
     }
     .summary-label {
       color: #c5d4e8;
@@ -59,6 +60,7 @@
     .summary-val {
       font-weight: 700;
       color: #ffd55a;
+      text-align: right;
     }
     .banner-msg {
       margin: 8px 12px 0;
@@ -95,10 +97,22 @@
       flex-direction: column;
       gap: 6px;
     }
+    .buff-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
     .buff-title {
       font-size: 14px;
       font-weight: 700;
       color: #ffffff;
+    }
+    .buff-price {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffd55a;
+      white-space: nowrap;
     }
     .buff-desc {
       font-size: 12px;
@@ -106,8 +120,13 @@
     }
     .buff-status {
       font-size: 12px;
-      color: #d7e4f5;
+      color: #7ee787;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
+    }
+    .buff-status.inactive {
+      color: #9fb2c9;
+      font-weight: 400;
     }
     .btn {
       margin-top: 2px;
@@ -205,9 +224,81 @@
     import { supabase } from '../assets/supabase.js';
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
 
-    const TWELVE_MIN_MS = 12 * 60 * 1000;
-    const SIX_MIN_MS = 6 * 60 * 1000;
-    const BUFF_DURATION_MS = 2 * 60 * 60 * 1000;
+    const HOUR_MS = 60 * 60 * 1000;
+    const BASE_MAX_FIGHTS = 3;
+    const CUBE_MAX_FIGHTS = 6;
+    const BASE_REGEN_MS = 12 * 60 * 1000;
+    const SMALL_CUBE_REGEN_MS = 6 * 60 * 1000;
+    const BIG_CUBE_REGEN_MS = 5 * 60 * 1000;
+
+    const DRUID_ITEMS = [
+      {
+        id: 'small_cube',
+        field: 'smallCubeExpiresAt',
+        cost: 9,
+        hours: 48,
+        title: { ru: '🎲 Малый боевой куб Друида', ua: '🎲 Малий бойовий куб Друїда' },
+        desc: {
+          ru: 'Даёт возможность нападать раз в 6 минут до 6 боёв. Длительность: 48 часов.',
+          ua: 'Дає можливість нападати раз на 6 хвилин до 6 боїв. Тривалість: 48 годин.'
+        }
+      },
+      {
+        id: 'small_str',
+        field: 'smallStrExpiresAt',
+        cost: 9,
+        hours: 48,
+        title: { ru: '💪 Малая сила Друида', ua: '💪 Мала сила Друїда' },
+        desc: {
+          ru: 'Твоя сила станет на 35% сильнее. Длительность: 48 часов.',
+          ua: 'Твоя сила стане на 35% сильнішою. Тривалість: 48 годин.'
+        }
+      },
+      {
+        id: 'small_def',
+        field: 'smallDefExpiresAt',
+        cost: 9,
+        hours: 48,
+        title: { ru: '🛡️ Малая защита Друида', ua: '🛡️ Малий захист Друїда' },
+        desc: {
+          ru: 'Защита твоего улья возрастёт на 35%. Длительность: 48 часов.',
+          ua: 'Захист твого вулика зросте на 35%. Тривалість: 48 годин.'
+        }
+      },
+      {
+        id: 'big_cube',
+        field: 'bigCubeExpiresAt',
+        cost: 30,
+        hours: 312,
+        title: { ru: '🎲 Большой куб друида', ua: '🎲 Великий куб друїда' },
+        desc: {
+          ru: 'Даёт возможность нападать раз в 5 минут до 6 боёв. Длительность: 312 часов.',
+          ua: 'Дає можливість нападати раз на 5 хвилин до 6 боїв. Тривалість: 312 годин.'
+        }
+      },
+      {
+        id: 'big_str',
+        field: 'bigStrExpiresAt',
+        cost: 50,
+        hours: 480,
+        title: { ru: '💪 Большая сила Друида', ua: '💪 Велика сила Друїда' },
+        desc: {
+          ru: 'Твой герой станет на 35% сильнее. Длительность: 480 часов.',
+          ua: 'Твій герой стане на 35% сильнішим. Тривалість: 480 годин.'
+        }
+      },
+      {
+        id: 'big_def',
+        field: 'bigDefExpiresAt',
+        cost: 40,
+        hours: 480,
+        title: { ru: '🛡️ Большая защита Друида', ua: '🛡️ Великий захист Друїда' },
+        desc: {
+          ru: 'Защита твоего героя возрастёт на 35%. Длительность: 480 часов.',
+          ua: 'Захист твого героя зросте на 35%. Тривалість: 480 годин.'
+        }
+      }
+    ];
 
     const I18N = {
       ru: {
@@ -215,31 +306,15 @@
         lblPerga: '🥖 Перга:',
         lblFights: '⚔️ Боёв доступно:',
         lblRegen: '⏱️ Восстановление:',
-        regenNormal: '1 бой / 12 мин (лимит 3)',
-        regenDruid: '1 бой / 6 мин (лимит 6)',
-        druidTitle: '🌿 Покровительство Друида',
-        druidDesc: 'Открывает лимит 6 из 6 боёв и ускоряет восстановление до 1 боя за 6 минут (вместо 3/3 по 12 мин).',
-        druidActive: (m) => `Активен ещё ${m} мин · Лимит 6/6, 1 бой за 6 мин`,
-        druidInactive: 'Не куплен · Сейчас лимит 3/3, 1 бой за 12 мин',
-        btnBuyDruid: 'Купить Друида (10 🥖)',
-        btnDruidActive: 'Друид активен (6/6 · 6 мин)',
-        refillTitle: '⚔️ Зов духа боя',
-        refillDesc: 'Мгновенно добавляет +1 бой до текущего лимита (3/3 или 6/6 с Друидом).',
-        refillStatus: (cur, max, sec, minStep) => `Боёв: ${cur} / ${max} · +1 бой каждые ${minStep} мин (через ${sec} сек.)`,
-        refillFull: (cur, max) => `Боёв: ${cur} / ${max} (максимум)`,
-        btnRefill: '+1 бой (5 🥖)',
-        strTitle: '💪 Тотем силы улья',
-        strDesc: 'Усиливает атаку/силу героя на 35% на 2 часа.',
-        defTitle: '🛡️ Тотем каменных сот',
-        defDesc: 'Усиливает защиту героя на 35% на 2 часа.',
-        buffActive: (m) => `Активно ещё ${m} мин.`,
-        buffInactive: 'Не активно · Длительность: 2 часа',
-        btnBuff: (cost) => `Принять благословение (${cost} 🥖)`,
-        btnBuffActive: 'Благословение активно',
+        regenBase: '1 бой / 12 мин (до 3)',
+        regenSmallCube: '1 бой / 6 мин (до 6)',
+        regenBigCube: '1 бой / 5 мин (до 6)',
+        activeLeft: (h, m, s) => `Активно ещё ${h}ч ${m}м ${s}с`,
+        inactive: 'Не активно',
+        btnBuy: (cost) => `Купить (${cost} 🥖)`,
+        btnActive: 'Уже активно',
         noPerga: 'Недостаточно перги!',
-        okDruid: 'Друид куплен! Лимит 6/6 боёв и восстановление 1 бой за 6 минут активированы.',
-        okRefill: 'Добавлен +1 бой!',
-        okBuff: 'Благословение друида активно на 2 часа!',
+        boughtOk: (name, hours) => `«${name}» активирован на ${hours} ч.!`,
         mPaseka: '🏡 Пасека',
         mHomeHouse: '🏠 Дом',
         mLavka: '🎩 Лавка',
@@ -250,31 +325,15 @@
         lblPerga: '🥖 Перга:',
         lblFights: '⚔️ Боїв доступно:',
         lblRegen: '⏱️ Відновлення:',
-        regenNormal: '1 бій / 12 хв (ліміт 3)',
-        regenDruid: '1 бій / 6 хв (ліміт 6)',
-        druidTitle: '🌿 Заступництво Друїда',
-        druidDesc: 'Відкриває ліміт 6 з 6 боїв і прискорює відновлення до 1 бою за 6 хв (замість 3/3 по 12 хв).',
-        druidActive: (m) => `Активний ще ${m} хв · Ліміт 6/6, 1 бій за 6 хв`,
-        druidInactive: 'Не куплено · Зараз ліміт 3/3, 1 бій за 12 хв',
-        btnBuyDruid: 'Купити Друїда (10 🥖)',
-        btnDruidActive: 'Друїд активний (6/6 · 6 хв)',
-        refillTitle: '⚔️ Поклик духу бою',
-        refillDesc: 'Миттєво додає +1 бій до поточного ліміту (3/3 або 6/6 з Друїдом).',
-        refillStatus: (cur, max, sec, minStep) => `Боїв: ${cur} / ${max} · +1 бій кожні ${minStep} хв (через ${sec} сек.)`,
-        refillFull: (cur, max) => `Боїв: ${cur} / ${max} (максимум)`,
-        btnRefill: '+1 бій (5 🥖)',
-        strTitle: '💪 Тотем сили вулика',
-        strDesc: 'Підсилює атаку/силу героя на 35% на 2 години.',
-        defTitle: '🛡️ Тотем кам’яних стільників',
-        defDesc: 'Підсилює захист героя на 35% на 2 години.',
-        buffActive: (m) => `Активно ще ${m} хв.`,
-        buffInactive: 'Не активно · Тривалість: 2 години',
-        btnBuff: (cost) => `Прийняти благословення (${cost} 🥖)`,
-        btnBuffActive: 'Благословення активне',
+        regenBase: '1 бій / 12 хв (до 3)',
+        regenSmallCube: '1 бій / 6 хв (до 6)',
+        regenBigCube: '1 бій / 5 хв (до 6)',
+        activeLeft: (h, m, s) => `Активно ще ${h}год ${m}хв ${s}с`,
+        inactive: 'Не активно',
+        btnBuy: (cost) => `Купити (${cost} 🥖)`,
+        btnActive: 'Вже активно',
         noPerga: 'Недостатньо перги!',
-        okDruid: 'Друїда куплено! Ліміт 6/6 боїв і відновлення 1 бій за 6 хвилин активовано.',
-        okRefill: 'Додано +1 бій!',
-        okBuff: 'Благословення друїда активне на 2 години!',
+        boughtOk: (name, hours) => `«${name}» активовано на ${hours} год.!`,
         mPaseka: '🏡 Пасіка',
         mHomeHouse: '🏠 Будинок',
         mLavka: '🎩 Лавка',
@@ -287,37 +346,50 @@
 
     const buffKey = `bp_druid_buffs_${player.id}`;
 
-    function getMaxFights(st, nowMs = Date.now()) {
-      return (st?.druidExpiresAt || 0) > nowMs ? 6 : 3;
-    }
-
-    function getRegenMs(st, nowMs = Date.now()) {
-      return (st?.druidExpiresAt || 0) > nowMs ? SIX_MIN_MS : TWELVE_MIN_MS;
+    function getCubeMode(st, nowMs = Date.now()) {
+      const bigExp = Number(st?.bigCubeExpiresAt) || 0;
+      const smallExp = Number(st?.smallCubeExpiresAt) || 0;
+      if (bigExp > nowMs) {
+        return { mode: 'big', maxFights: CUBE_MAX_FIGHTS, regenMs: BIG_CUBE_REGEN_MS };
+      }
+      if (smallExp > nowMs) {
+        return { mode: 'small', maxFights: CUBE_MAX_FIGHTS, regenMs: SMALL_CUBE_REGEN_MS };
+      }
+      return { mode: 'none', maxFights: BASE_MAX_FIGHTS, regenMs: BASE_REGEN_MS };
     }
 
     function defaultBuffs() {
-      const rawFights = Number(player.fights_left ?? player.fights ?? 3);
+      const rawFights = Number(player.battles_left ?? player.fights_left ?? BASE_MAX_FIGHTS);
       return {
-        fights: Math.max(0, Math.min(3, Number.isFinite(rawFights) ? rawFights : 3)),
+        fights: Math.max(0, Math.min(BASE_MAX_FIGHTS, Number.isFinite(rawFights) ? rawFights : BASE_MAX_FIGHTS)),
         lastFightTickMs: Date.now(),
         druidExpiresAt: 0,
-        strExpiresAt: 0,
-        defExpiresAt: 0
+        smallCubeExpiresAt: 0,
+        bigCubeExpiresAt: 0,
+        smallStrExpiresAt: 0,
+        bigStrExpiresAt: 0,
+        smallDefExpiresAt: 0,
+        bigDefExpiresAt: 0
       };
     }
 
     function normalizeBuffs(raw) {
       const def = defaultBuffs();
       if (!raw || typeof raw !== 'object') return def;
-      const druidExp = Number(raw.druidExpiresAt) || 0;
-      const cap = druidExp > Date.now() ? 6 : 3;
-      return {
-        fights: Math.max(0, Math.min(cap, Number(raw.fights) ?? def.fights)),
+      const st = {
+        fights: Math.max(0, Number(raw.fights) || 0),
         lastFightTickMs: Number(raw.lastFightTickMs) || Date.now(),
-        druidExpiresAt: druidExp,
-        strExpiresAt: Number(raw.strExpiresAt) || 0,
-        defExpiresAt: Number(raw.defExpiresAt) || 0
+        druidExpiresAt: Number(raw.druidExpiresAt) || 0,
+        smallCubeExpiresAt: Number(raw.smallCubeExpiresAt) || 0,
+        bigCubeExpiresAt: Number(raw.bigCubeExpiresAt) || 0,
+        smallStrExpiresAt: Number(raw.smallStrExpiresAt) || 0,
+        bigStrExpiresAt: Number(raw.bigStrExpiresAt) || 0,
+        smallDefExpiresAt: Number(raw.smallDefExpiresAt) || 0,
+        bigDefExpiresAt: Number(raw.bigDefExpiresAt) || 0
       };
+      const cap = getCubeMode(st).maxFights;
+      st.fights = Math.min(cap, st.fights);
+      return st;
     }
 
     function loadLocalBuffs() {
@@ -331,21 +403,38 @@
 
     function saveLocalBuffs(st) {
       try {
-        localStorage.setItem(buffKey, JSON.stringify(normalizeBuffs(st)));
+        const clean = normalizeBuffs(st);
+        const nowMs = Date.now();
+        const cube = getCubeMode(clean, nowMs);
+        const anyActive =
+          cube.mode !== 'none' ||
+          clean.smallStrExpiresAt > nowMs ||
+          clean.bigStrExpiresAt > nowMs ||
+          clean.smallDefExpiresAt > nowMs ||
+          clean.bigDefExpiresAt > nowMs;
+        const maxExp = Math.max(
+          clean.smallCubeExpiresAt,
+          clean.bigCubeExpiresAt,
+          clean.smallStrExpiresAt,
+          clean.bigStrExpiresAt,
+          clean.smallDefExpiresAt,
+          clean.bigDefExpiresAt
+        );
+        clean.druidExpiresAt = anyActive ? maxExp : 0;
+        localStorage.setItem(buffKey, JSON.stringify(clean));
       } catch (_) {}
     }
 
     async function persistBuffsToCloud(st) {
-      const clean = normalizeBuffs(st);
-      saveLocalBuffs(clean);
+      saveLocalBuffs(st);
       if (!player?.id) return;
       try {
         await supabase.from('player_history').insert({
           player_id: player.id,
           kind: 'druid_buffs',
           res_type: 'perga',
-          amount: clean.fights,
-          details: { druid: clean, saved_at: Date.now() }
+          amount: st.fights,
+          details: { druid: st, saved_at: Date.now() }
         });
       } catch (_) {}
     }
@@ -379,8 +468,7 @@
     }
 
     function tickFights(st, nowMs = Date.now()) {
-      const maxFights = getMaxFights(st, nowMs);
-      const regenMs = getRegenMs(st, nowMs);
+      const { maxFights, regenMs } = getCubeMode(st, nowMs);
       let fights = Math.min(maxFights, Number(st.fights) || 0);
       let tick = Number(st.lastFightTickMs) || nowMs;
 
@@ -424,29 +512,37 @@
       } catch (_) {}
     }
 
-    async function applyBuffStats(st, nowMs = Date.now()) {
-      const strActive = st.strExpiresAt > nowMs;
-      const defActive = st.defExpiresAt > nowMs;
-      const updates = {};
+    async function syncPlayerBattlesAndActiveFlag(st, nowMs = Date.now()) {
+      const cube = getCubeMode(st, nowMs);
+      const anyActive =
+        cube.mode !== 'none' ||
+        st.smallStrExpiresAt > nowMs ||
+        st.bigStrExpiresAt > nowMs ||
+        st.smallDefExpiresAt > nowMs ||
+        st.bigDefExpiresAt > nowMs;
 
-      if ('strength' in player || 'attack' in player) {
-        const baseStr = Number(player.strength ?? player.attack ?? 10) || 10;
-        const val = strActive ? Math.round(baseStr * 1.35) : baseStr;
-        if ('strength' in player) updates.strength = val;
-        if ('attack' in player) updates.attack = val;
-      }
-      if ('defense' in player || 'armor' in player) {
-        const baseDef = Number(player.defense ?? player.armor ?? 10) || 10;
-        const val = defActive ? Math.round(baseDef * 1.35) : baseDef;
-        if ('defense' in player) updates.defense = val;
-        if ('armor' in player) updates.armor = val;
-      }
+      const updates = {};
+      if ('battles_left' in player) updates.battles_left = st.fights;
       if ('fights_left' in player) updates.fights_left = st.fights;
-      if ('fights' in player) updates.fights = st.fights;
+      if ('battles_reset_at' in player) {
+        updates.battles_reset_at =
+          st.fights < cube.maxFights
+            ? new Date(st.lastFightTickMs + cube.regenMs).toISOString()
+            : null;
+      }
+      if ('druid_active' in player) updates.druid_active = anyActive;
 
       if (Object.keys(updates).length > 0) {
         await updatePlayer(updates);
       }
+    }
+
+    function formatRemaining(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return { h, m, s };
     }
 
     function renderAll() {
@@ -454,21 +550,10 @@
       const d = I18N[lang] || I18N.ru;
       const nowMs = Date.now();
       buffs = tickFights(buffs, nowMs);
+      saveLocalBuffs(buffs);
 
-      const isDruid = (buffs.druidExpiresAt || 0) > nowMs;
-      const maxFights = isDruid ? 6 : 3;
-      const regenMs = isDruid ? SIX_MIN_MS : TWELVE_MIN_MS;
-      const minStep = isDruid ? 6 : 12;
-
+      const cube = getCubeMode(buffs, nowMs);
       const perga = Number(player.perga) || 0;
-      const secLeft =
-        buffs.fights >= maxFights
-          ? 0
-          : Math.max(0, Math.ceil((buffs.lastFightTickMs + regenMs - nowMs) / 1000));
-
-      const druidMin = Math.max(0, Math.ceil((buffs.druidExpiresAt - nowMs) / 60000));
-      const strMin = Math.max(0, Math.ceil((buffs.strExpiresAt - nowMs) / 60000));
-      const defMin = Math.max(0, Math.ceil((buffs.defExpiresAt - nowMs) / 60000));
 
       document.documentElement.lang = lang;
       document.getElementById('sec-title').textContent = d.secTitle;
@@ -476,110 +561,85 @@
       document.getElementById('lbl-fights').textContent = d.lblFights;
       document.getElementById('lbl-regen').textContent = d.lblRegen;
       document.getElementById('val-perga').textContent = String(perga);
-      document.getElementById('val-fights').textContent = `${buffs.fights} / ${maxFights}`;
-      document.getElementById('val-regen').textContent = isDruid ? d.regenDruid : d.regenNormal;
+      document.getElementById('val-fights').textContent = `${buffs.fights} / ${cube.maxFights}`;
+
+      let regenLabel = d.regenBase;
+      if (cube.mode === 'big') regenLabel = d.regenBigCube;
+      else if (cube.mode === 'small') regenLabel = d.regenSmallCube;
+      document.getElementById('val-regen').textContent = regenLabel;
 
       document.getElementById('m-paseka').textContent = d.mPaseka;
       document.getElementById('m-home-house').textContent = d.mHomeHouse;
       document.getElementById('m-lavka').textContent = d.mLavka;
       document.getElementById('m-home').textContent = d.mHome;
 
-      document.getElementById('buff-list').innerHTML = `
-        <div class="buff-card">
-          <div class="buff-title">${d.druidTitle}</div>
-          <div class="buff-desc">${d.druidDesc}</div>
-          <div class="buff-status">${isDruid ? d.druidActive(druidMin) : d.druidInactive}</div>
-          <button type="button" class="btn" data-act="buy-druid" ${busy || isDruid || perga < 10 ? 'disabled' : ''}>
-            ${isDruid ? d.btnDruidActive : d.btnBuyDruid}
-          </button>
-        </div>
+      document.getElementById('buff-list').innerHTML = DRUID_ITEMS.map((item) => {
+        const expMs = Number(buffs[item.field]) || 0;
+        const isActive = expMs > nowMs;
+        const rem = formatRemaining(expMs - nowMs);
+        const title = item.title[lang] || item.title.ru;
+        const desc = item.desc[lang] || item.desc.ru;
 
-        <div class="buff-card">
-          <div class="buff-title">${d.refillTitle}</div>
-          <div class="buff-desc">${d.refillDesc}</div>
-          <div class="buff-status">${buffs.fights >= maxFights ? d.refillFull(buffs.fights, maxFights) : d.refillStatus(buffs.fights, maxFights, secLeft, minStep)}</div>
-          <button type="button" class="btn" data-act="refill-fight" ${busy || buffs.fights >= maxFights || perga < 5 ? 'disabled' : ''}>
-            ${d.btnRefill}
-          </button>
-        </div>
-
-        <div class="buff-card">
-          <div class="buff-title">${d.strTitle}</div>
-          <div class="buff-desc">${d.strDesc}</div>
-          <div class="buff-status">${strMin > 0 ? d.buffActive(strMin) : d.buffInactive}</div>
-          <button type="button" class="btn" data-act="buff-str" ${busy || strMin > 0 || perga < 10 ? 'disabled' : ''}>
-            ${strMin > 0 ? d.btnBuffActive : d.btnBuff(10)}
-          </button>
-        </div>
-
-        <div class="buff-card">
-          <div class="buff-title">${d.defTitle}</div>
-          <div class="buff-desc">${d.defDesc}</div>
-          <div class="buff-status">${defMin > 0 ? d.buffActive(defMin) : d.buffInactive}</div>
-          <button type="button" class="btn" data-act="buff-def" ${busy || defMin > 0 || perga < 10 ? 'disabled' : ''}>
-            ${defMin > 0 ? d.btnBuffActive : d.btnBuff(10)}
-          </button>
-        </div>
-      `;
+        return `
+          <div class="buff-card">
+            <div class="buff-top">
+              <span class="buff-title">${title}</span>
+              <span class="buff-price">${item.cost} 🥖</span>
+            </div>
+            <div class="buff-desc">${desc}</div>
+            <div class="buff-status ${isActive ? '' : 'inactive'}">
+              ${isActive ? d.activeLeft(rem.h, rem.m, rem.s) : d.inactive}
+            </div>
+            <button type="button" class="btn" data-buy="${item.id}" ${busy || isActive || perga < item.cost ? 'disabled' : ''}>
+              ${isActive ? d.btnActive : d.btnBuy(item.cost)}
+            </button>
+          </div>
+        `;
+      }).join('');
     }
 
     document.addEventListener('click', async (e) => {
-      const btn = e.target.closest('button[data-act]');
+      const btn = e.target.closest('button[data-buy]');
       if (!btn || busy) return;
-      const act = btn.getAttribute('data-act');
+      const id = btn.getAttribute('data-buy');
+      const item = DRUID_ITEMS.find((x) => x.id === id);
+      if (!item) return;
+
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const perga = Number(player.perga) || 0;
       const nowMs = Date.now();
+      const perga = Number(player.perga) || 0;
 
       busy = true;
       renderAll();
       try {
-        if (act === 'buy-druid') {
-          if (perga < 10) return showMsg(d.noPerga, 'err');
-          await updatePlayer({ perga: perga - 10 });
-          buffs.druidExpiresAt = nowMs + BUFF_DURATION_MS;
-          buffs.fights = 6;
+        if ((Number(buffs[item.field]) || 0) > nowMs) return;
+        if (perga < item.cost) {
+          showMsg(d.noPerga, 'err');
+          return;
+        }
+
+        await updatePlayer({ perga: perga - item.cost });
+        buffs[item.field] = nowMs + item.hours * HOUR_MS;
+
+        if (item.id === 'small_cube' || item.id === 'big_cube') {
+          buffs.fights = CUBE_MAX_FIGHTS;
           buffs.lastFightTickMs = nowMs;
-          await applyBuffStats(buffs, nowMs);
-          await persistBuffsToCloud(buffs);
-          showMsg(d.okDruid, 'ok');
         }
 
-        if (act === 'refill-fight') {
-          const maxFights = getMaxFights(buffs, nowMs);
-          if (perga < 5) return showMsg(d.noPerga, 'err');
-          await updatePlayer({ perga: perga - 5 });
-          buffs.fights = Math.min(maxFights, (Number(buffs.fights) || 0) + 1);
-          if (buffs.fights >= maxFights) buffs.lastFightTickMs = nowMs;
-          await applyBuffStats(buffs, nowMs);
-          await persistBuffsToCloud(buffs);
-          showMsg(d.okRefill, 'ok');
-        }
+        buffs = tickFights(buffs, nowMs);
+        await syncPlayerBattlesAndActiveFlag(buffs, nowMs);
+        await persistBuffsToCloud(buffs);
 
-        if (act === 'buff-str') {
-          if (perga < 10) return showMsg(d.noPerga, 'err');
-          await updatePlayer({ perga: perga - 10 });
-          buffs.strExpiresAt = nowMs + BUFF_DURATION_MS;
-          await applyBuffStats(buffs, nowMs);
-          await persistBuffsToCloud(buffs);
-          showMsg(d.okBuff, 'ok');
-        }
-
-        if (act === 'buff-def') {
-          if (perga < 10) return showMsg(d.noPerga, 'err');
-          await updatePlayer({ perga: perga - 10 });
-          buffs.defExpiresAt = nowMs + BUFF_DURATION_MS;
-          await applyBuffStats(buffs, nowMs);
-          await persistBuffsToCloud(buffs);
-          showMsg(d.okBuff, 'ok');
-        }
+        const title = item.title[lang] || item.title.ru;
+        showMsg(d.boughtOk(title, item.hours), 'ok');
       } finally {
         busy = false;
         renderAll();
       }
     });
 
+    await syncPlayerBattlesAndActiveFlag(buffs, Date.now());
     renderAll();
     setInterval(() => {
       if (!busy) renderAll();
