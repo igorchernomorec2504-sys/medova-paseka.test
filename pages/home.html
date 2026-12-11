@@ -1,1 +1,705 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Дом</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: calc(100vh - 86px);
+      background: #131c26;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      display: flex;
+      flex-direction: column;
+    }
+    .sec-head {
+      padding: 7px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6c445;
+      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
+      border-top: 1px solid #2d4157;
+      border-bottom: 1px solid #2d4157;
+    }
+    .summary-box {
+      padding: 10px 12px;
+      background: #182330;
+      border-bottom: 1px solid #223042;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    .summary-label {
+      color: #c5d4e8;
+    }
+    .summary-val {
+      font-weight: 700;
+      color: #ffd55a;
+    }
+    .banner-msg {
+      margin: 8px 12px 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+    }
+    .banner-msg.ok {
+      display: block;
+      background: rgba(46, 160, 67, 0.2);
+      border: 1px solid #3fb950;
+      color: #7ee787;
+    }
+    .banner-msg.err {
+      display: block;
+      background: rgba(229, 72, 77, 0.2);
+      border: 1px solid #e5484d;
+      color: #ff9aa2;
+    }
+    .build-list {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .build-card {
+      background: #182330;
+      border: 1px solid #2a3d52;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .build-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .build-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .build-lvl {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffd55a;
+      white-space: nowrap;
+    }
+    .build-desc {
+      font-size: 12px;
+      color: #b7c8de;
+    }
+    .build-stats {
+      font-size: 12px;
+      color: #d7e4f5;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .build-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #395370;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #eef3fa;
+      background: linear-gradient(180deg, #24384f 0%, #182636 100%);
+      text-align: center;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: #f6c445;
+      color: #ffd55a;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-collect {
+      background: linear-gradient(180deg, #2d5a36 0%, #1d3d24 100%);
+      border-color: #3fb950;
+      color: #e6ffed;
+    }
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      margin-top: auto;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      color: #eef3fa;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
+      border-top: 1px solid #2c4159;
+      border-bottom: 1px solid #0e151d;
+    }
+    .menu-item:hover {
+      background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
+      color: #ffd55a;
+    }
+    .menu-arrow {
+      color: #55a6ff;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="sec-head" id="sec-title">🏠 Дом пасечника</div>
+
+    <section class="summary-box">
+      <div class="summary-row">
+        <span class="summary-label" id="lbl-honey">🍯 Мёд:</span>
+        <span class="summary-val" id="val-honey">0</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label" id="lbl-perga">🥖 Перга:</span>
+        <span class="summary-val" id="val-perga">0</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label" id="lbl-slots">📦 Мест в хранилище:</span>
+        <span class="summary-val" id="val-slots">100</span>
+      </div>
+    </section>
+
+    <div class="banner-msg" id="banner-msg"></div>
+
+    <section class="build-list" id="build-list"></section>
+
+    <nav class="menu-stack">
+      <a class="menu-item" href="./hive.html">
+        <span id="m-hive">🐝 Улей и добыча</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./shop.html">
+        <span id="m-shop">🛒 Лавка ресурсов</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./druid.html">
+        <span id="m-druid">🌿 Друид</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./apiary.html">
+        <span id="m-apiary">🏡 Назад на пасеку</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="../game.html">
+        <span id="m-home">↩️ На главную</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+    </nav>
+  </div>
+
+  <script type="module">
+    import { supabase } from '../assets/supabase.js';
+    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
+
+    const HOUR_MS = 60 * 60 * 1000;
+    const MAX_GARDEN_LVL = 10;
+    const MAX_FENCE_LVL = 10;
+    const MAX_STORAGE_LVL = 10;
+
+    const I18N = {
+      ru: {
+        secTitle: '🏠 Дом пасечника',
+        lblHoney: '🍯 Мёд:',
+        lblPerga: '🥖 Перга:',
+        lblSlots: '📦 Мест в хранилище:',
+        storageTitle: '📦 Хранилище',
+        storageDesc: 'Чем лучше прокачано Хранилище, тем больше мест для вещей и снаряжения из лавки.',
+        storageCur: (slots) => `Этот уровень: ${slots} мест`,
+        storageNext: (slots) => `Следующий уровень: ${slots} мест`,
+        storageMax: 'Достигнут максимальный уровень хранилища.',
+        fenceTitle: '🪵 Забор пасеки',
+        fenceDesc: 'Укрепляет защиту героя и снижает потери при нападениях.',
+        fenceCur: (flat, pct) => `Этот уровень: +${flat} и +${pct}% защиты`,
+        fenceNext: (flat, pct) => `Следующий уровень: +${flat} и +${pct}% защиты`,
+        fenceMax: 'Забор прокачан до максимума (10/10).',
+        gardenTitle: '🌱 Огород',
+        gardenDesc: 'Регулярно приносит мёд на грядках. Накопление идёт до 24 часов.',
+        gardenRate: (rate, beds) => `Доход: ${rate} мёда/ч · Грядок: ${beds}`,
+        gardenStored: (amt, cap) => `Созрело на грядках: ${amt} / ${cap} мёда`,
+        gardenNext: (rate, beds) => `Следующий уровень: ${rate} мёда/ч · Грядок: ${beds}`,
+        gardenMax: 'Огород прокачан до максимума (10/10).',
+        chestTitle: '🧰 Медовая шкатулка',
+        chestDesc: 'Бережёт часть ресурсов при проигрыше на арене (на 240 часов).',
+        chestActive: (h, m) => `Активна ещё ${h}ч ${m}м (защита 25% добычи)`,
+        chestInactive: 'Не активна · Длительность: 240 часов',
+        btnUpgrade: (cost, unit) => `Улучшить (${cost} ${unit})`,
+        btnCollect: (amt) => `Собрать мёд (${amt})`,
+        btnCollectEmpty: 'Грядки пусты',
+        btnChest: 'Активировать (15 🥖)',
+        btnChestActive: 'Шкатулка активна',
+        notEnough: 'Недостаточно ресурсов!',
+        upgradedOk: (name, lvl) => `«${name}» улучшен до ${lvl} ур.!`,
+        collectedOk: (amt) => `Собрано с огорода ${amt} мёда!`,
+        chestOk: 'Медовая шкатулка активирована на 240 часов!',
+        mHive: '🐝 Улей и добыча',
+        mShop: '🛒 Лавка ресурсов',
+        mDruid: '🌿 Друид',
+        mApiary: '🏡 Назад на пасеку',
+        mHome: '↩️ На главную'
+      },
+      ua: {
+        secTitle: '🏠 Будинок пасічника',
+        lblHoney: '🍯 Мед:',
+        lblPerga: '🥖 Перга:',
+        lblSlots: '📦 Місць у сховищі:',
+        storageTitle: '📦 Сховище',
+        storageDesc: 'Що краще прокачане Сховище, то більше місць для речей і спорядження з лавки.',
+        storageCur: (slots) => `Цей рівень: ${slots} місць`,
+        storageNext: (slots) => `Наступний рівень: ${slots} місць`,
+        storageMax: 'Досягнуто максимального рівня сховища.',
+        fenceTitle: '🪵 Паркан пасіки',
+        fenceDesc: 'Підсилює захист героя та зменшує втрати під час нападів.',
+        fenceCur: (flat, pct) => `Цей рівень: +${flat} та +${pct}% захисту`,
+        fenceNext: (flat, pct) => `Наступний рівень: +${flat} та +${pct}% захисту`,
+        fenceMax: 'Паркан прокачано до максимуму (10/10).',
+        gardenTitle: '🌱 Город',
+        gardenDesc: 'Регулярно приносить мед на грядках. Накопичення триває до 24 годин.',
+        gardenRate: (rate, beds) => `Дохід: ${rate} меду/год · Грядок: ${beds}`,
+        gardenStored: (amt, cap) => `Дозріло на грядках: ${amt} / ${cap} меду`,
+        gardenNext: (rate, beds) => `Наступний рівень: ${rate} меду/год · Грядок: ${beds}`,
+        gardenMax: 'Город прокачано до максимуму (10/10).',
+        chestTitle: '🧰 Медова скринька',
+        chestDesc: 'Зберігає частину ресурсів при поразці на арені (на 240 годин).',
+        chestActive: (h, m) => `Активна ще ${h}год ${m}хв (захист 25% видобутку)`,
+        chestInactive: 'Не активна · Тривалість: 240 годин',
+        btnUpgrade: (cost, unit) => `Покращити (${cost} ${unit})`,
+        btnCollect: (amt) => `Зібрати мед (${amt})`,
+        btnCollectEmpty: 'Грядки порожні',
+        btnChest: 'Активувати (15 🥖)',
+        btnChestActive: 'Скринька активна',
+        notEnough: 'Недостатньо ресурсів!',
+        upgradedOk: (name, lvl) => `«${name}» покращено до ${lvl} рів.!`,
+        collectedOk: (amt) => `Зібрано з городу ${amt} меду!`,
+        chestOk: 'Медову скриньку активовано на 240 годин!',
+        mHive: '🐝 Вулик та видобуток',
+        mShop: '🛒 Лавка ресурсів',
+        mDruid: '🌿 Друїд',
+        mApiary: '🏡 Назад на пасіку',
+        mHome: '↩️ На головну'
+      }
+    };
+
+    let player = await initGamePage({ requireAuth: true });
+    if (!player) throw new Error('Unauthorized');
+
+    const stateKey = `bp_home_state_${player.id}`;
+    const baseDefKey = `bp_home_base_def_${player.id}`;
+
+    function defaultHomeState() {
+      return {
+        storageLvl: 1,
+        fenceLvl: 0,
+        gardenLvl: 1,
+        gardenLastCollectMs: Date.now(),
+        chestExpiresAt: 0
+      };
+    }
+
+    function normalizeHomeState(raw) {
+      const def = defaultHomeState();
+      if (!raw || typeof raw !== 'object') return def;
+      return {
+        storageLvl: Math.max(1, Math.min(MAX_STORAGE_LVL, Number(raw.storageLvl) || 1)),
+        fenceLvl: Math.max(0, Math.min(MAX_FENCE_LVL, Number(raw.fenceLvl) || 0)),
+        gardenLvl: Math.max(1, Math.min(MAX_GARDEN_LVL, Number(raw.gardenLvl) || 1)),
+        gardenLastCollectMs: Number(raw.gardenLastCollectMs) || Date.now(),
+        chestExpiresAt: Number(raw.chestExpiresAt) || 0
+      };
+    }
+
+    function loadLocalHome() {
+      try {
+        const raw = localStorage.getItem(stateKey);
+        if (!raw) return defaultHomeState();
+        return normalizeHomeState(JSON.parse(raw));
+      } catch (_) {
+        return defaultHomeState();
+      }
+    }
+
+    function saveLocalHome(st) {
+      try {
+        localStorage.setItem(stateKey, JSON.stringify(normalizeHomeState(st)));
+      } catch (_) {}
+    }
+
+    async function persistHomeToCloud(st) {
+      const clean = normalizeHomeState(st);
+      saveLocalHome(clean);
+      if (!player?.id) return;
+      try {
+        await supabase.from('player_history').insert({
+          player_id: player.id,
+          kind: 'home_state',
+          res_type: 'honey',
+          amount: clean.gardenLvl,
+          details: { home: clean, saved_at: Date.now() }
+        });
+      } catch (_) {}
+    }
+
+    async function loadHomeState() {
+      const localSt = loadLocalHome();
+      if (!player?.id) return localSt;
+      try {
+        const { data, error } = await supabase
+          .from('player_history')
+          .select('details, created_at')
+          .eq('player_id', player.id)
+          .eq('kind', 'home_state')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (!error && Array.isArray(data) && data.length > 0) {
+          const det =
+            typeof data[0].details === 'string'
+              ? JSON.parse(data[0].details)
+              : data[0].details;
+          if (det?.home) {
+            const cloudSt = normalizeHomeState(det.home);
+            saveLocalHome(cloudSt);
+            return cloudSt;
+          }
+        }
+      } catch (_) {}
+
+      await persistHomeToCloud(localSt);
+      return localSt;
+    }
+
+    function getStorageSlots(lvl) {
+      return 100 + (lvl - 1) * 10;
+    }
+
+    function getStorageCost(nextLvl) {
+      return 10 + (nextLvl - 2) * 10;
+    }
+
+    function getFenceBonus(lvl) {
+      const flat = lvl * 4;
+      const pct = lvl * 2;
+      return { flat, pct };
+    }
+
+    function getFenceCost(nextLvl) {
+      return 20 * nextLvl;
+    }
+
+    function getGardenBeds(lvl) {
+      return lvl >= 3 ? 2 : 1;
+    }
+
+    function getGardenRatePerHour(lvl) {
+      return lvl * 2;
+    }
+
+    function getGardenStored(st, nowMs = Date.now()) {
+      const rate = getGardenRatePerHour(st.gardenLvl);
+      const cap = rate * 24;
+      const hours = Math.min(24, Math.max(0, (nowMs - (st.gardenLastCollectMs || nowMs)) / HOUR_MS));
+      return Math.min(cap, Math.floor(hours * rate));
+    }
+
+    function getGardenCost(nextLvl) {
+      return 30 * nextLvl;
+    }
+
+    let homeState = await loadHomeState();
+    let busy = false;
+
+    function showMsg(text, type = 'ok') {
+      const el = document.getElementById('banner-msg');
+      el.textContent = text;
+      el.className = `banner-msg ${type}`;
+    }
+
+    async function updatePlayerRow(updates) {
+      const nextPlayer = { ...player, ...updates };
+      if (player?.id) {
+        const { data, error } = await supabase
+          .from('players')
+          .update(updates)
+          .eq('id', player.id)
+          .select('*')
+          .maybeSingle();
+        player = !error && data ? { ...nextPlayer, ...data } : nextPlayer;
+      } else {
+        player = nextPlayer;
+      }
+      try {
+        await mountHud(player, { requireAuth: true });
+      } catch (_) {}
+    }
+
+    async function applyFenceToPlayer(fenceLvl) {
+      let baseDef = Number(player.defense ?? player.armor ?? 10) || 10;
+      try {
+        const raw = localStorage.getItem(baseDefKey);
+        if (raw) {
+          baseDef = Number(raw) || baseDef;
+        } else {
+          localStorage.setItem(baseDefKey, String(baseDef));
+        }
+      } catch (_) {}
+
+      const { flat, pct } = getFenceBonus(fenceLvl);
+      const nextDef = Math.round((baseDef + flat) * (1 + pct / 100));
+      const updates = {};
+      if ('defense' in player) updates.defense = nextDef;
+      if ('armor' in player) updates.armor = nextDef;
+      if (Object.keys(updates).length > 0) {
+        await updatePlayerRow(updates);
+      }
+    }
+
+    function renderAll() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const nowMs = Date.now();
+      const honey = Number(player.honey) || 0;
+      const perga = Number(player.perga) || 0;
+
+      document.documentElement.lang = lang;
+      document.getElementById('sec-title').textContent = d.secTitle;
+      document.getElementById('lbl-honey').textContent = d.lblHoney;
+      document.getElementById('lbl-perga').textContent = d.lblPerga;
+      document.getElementById('lbl-slots').textContent = d.lblSlots;
+      document.getElementById('m-hive').textContent = d.mHive;
+      document.getElementById('m-shop').textContent = d.mShop;
+      document.getElementById('m-druid').textContent = d.mDruid;
+      document.getElementById('m-apiary').textContent = d.mApiary;
+      document.getElementById('m-home').textContent = d.mHome;
+
+      const slots = getStorageSlots(homeState.storageLvl);
+      document.getElementById('val-honey').textContent = String(honey);
+      document.getElementById('val-perga').textContent = String(perga);
+      document.getElementById('val-slots').textContent = String(slots);
+
+      const stMax = homeState.storageLvl >= MAX_STORAGE_LVL;
+      const stNextCost = getStorageCost(homeState.storageLvl + 1);
+
+      const fMax = homeState.fenceLvl >= MAX_FENCE_LVL;
+      const fCur = getFenceBonus(homeState.fenceLvl);
+      const fNext = getFenceBonus(homeState.fenceLvl + 1);
+      const fNextCost = getFenceCost(homeState.fenceLvl + 1);
+
+      const gMax = homeState.gardenLvl >= MAX_GARDEN_LVL;
+      const gRate = getGardenRatePerHour(homeState.gardenLvl);
+      const gBeds = getGardenBeds(homeState.gardenLvl);
+      const gCap = gRate * 24;
+      const gStored = getGardenStored(homeState, nowMs);
+      const gNextRate = getGardenRatePerHour(homeState.gardenLvl + 1);
+      const gNextBeds = getGardenBeds(homeState.gardenLvl + 1);
+      const gNextCost = getGardenCost(homeState.gardenLvl + 1);
+
+      const chestActive = homeState.chestExpiresAt > nowMs;
+      const chestLeftMin = Math.max(0, Math.floor((homeState.chestExpiresAt - nowMs) / 60000));
+      const chestH = Math.floor(chestLeftMin / 60);
+      const chestM = chestLeftMin % 60;
+
+      document.getElementById('build-list').innerHTML = `
+        <div class="build-card">
+          <div class="build-top">
+            <span class="build-title">${d.storageTitle}</span>
+            <span class="build-lvl">${homeState.storageLvl} / ${MAX_STORAGE_LVL}</span>
+          </div>
+          <div class="build-desc">${d.storageDesc}</div>
+          <div class="build-stats">
+            <span>${d.storageCur(slots)}</span>
+            <span>${stMax ? d.storageMax : d.storageNext(getStorageSlots(homeState.storageLvl + 1))}</span>
+          </div>
+          <div class="build-actions">
+            <button type="button" class="btn" data-act="upgrade-storage" ${busy || stMax || perga < stNextCost ? 'disabled' : ''}>
+              ${stMax ? d.storageMax : d.btnUpgrade(stNextCost, '🥖')}
+            </button>
+          </div>
+        </div>
+
+        <div class="build-card">
+          <div class="build-top">
+            <span class="build-title">${d.fenceTitle}</span>
+            <span class="build-lvl">${homeState.fenceLvl} / ${MAX_FENCE_LVL}</span>
+          </div>
+          <div class="build-desc">${d.fenceDesc}</div>
+          <div class="build-stats">
+            <span>${d.fenceCur(fCur.flat, fCur.pct)}</span>
+            <span>${fMax ? d.fenceMax : d.fenceNext(fNext.flat, fNext.pct)}</span>
+          </div>
+          <div class="build-actions">
+            <button type="button" class="btn" data-act="upgrade-fence" ${busy || fMax || honey < fNextCost ? 'disabled' : ''}>
+              ${fMax ? d.fenceMax : d.btnUpgrade(fNextCost, '🍯')}
+            </button>
+          </div>
+        </div>
+
+        <div class="build-card">
+          <div class="build-top">
+            <span class="build-title">${d.gardenTitle}</span>
+            <span class="build-lvl">${homeState.gardenLvl} / ${MAX_GARDEN_LVL}</span>
+          </div>
+          <div class="build-desc">${d.gardenDesc}</div>
+          <div class="build-stats">
+            <span>${d.gardenRate(gRate, gBeds)}</span>
+            <span>${d.gardenStored(gStored, gCap)}</span>
+            <span>${gMax ? d.gardenMax : d.gardenNext(gNextRate, gNextBeds)}</span>
+          </div>
+          <div class="build-actions">
+            <button type="button" class="btn btn-collect" data-act="collect-garden" ${busy || gStored <= 0 ? 'disabled' : ''}>
+              ${gStored > 0 ? d.btnCollect(gStored) : d.btnCollectEmpty}
+            </button>
+            <button type="button" class="btn" data-act="upgrade-garden" ${busy || gMax || honey < gNextCost ? 'disabled' : ''}>
+              ${gMax ? d.gardenMax : d.btnUpgrade(gNextCost, '🍯')}
+            </button>
+          </div>
+        </div>
+
+        <div class="build-card">
+          <div class="build-top">
+            <span class="build-title">${d.chestTitle}</span>
+            <span class="build-lvl">${chestActive ? '240ч' : '—'}</span>
+          </div>
+          <div class="build-desc">${d.chestDesc}</div>
+          <div class="build-stats">
+            <span>${chestActive ? d.chestActive(chestH, chestM) : d.chestInactive}</span>
+          </div>
+          <div class="build-actions">
+            <button type="button" class="btn" data-act="buy-chest" ${busy || chestActive || perga < 15 ? 'disabled' : ''}>
+              ${chestActive ? d.btnChestActive : d.btnChest}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    document.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn || busy) return;
+      const act = btn.getAttribute('data-act');
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      busy = true;
+      renderAll();
+      try {
+        if (act === 'upgrade-storage') {
+          const cost = getStorageCost(homeState.storageLvl + 1);
+          const perga = Number(player.perga) || 0;
+          if (perga < cost) return showMsg(d.notEnough, 'err');
+          await updatePlayerRow({ perga: perga - cost });
+          homeState.storageLvl += 1;
+          await persistHomeToCloud(homeState);
+          showMsg(d.upgradedOk(d.storageTitle, homeState.storageLvl), 'ok');
+        }
+
+        if (act === 'upgrade-fence') {
+          const cost = getFenceCost(homeState.fenceLvl + 1);
+          const honey = Number(player.honey) || 0;
+          if (honey < cost) return showMsg(d.notEnough, 'err');
+          await updatePlayerRow({ honey: honey - cost });
+          homeState.fenceLvl += 1;
+          await applyFenceToPlayer(homeState.fenceLvl);
+          await persistHomeToCloud(homeState);
+          showMsg(d.upgradedOk(d.fenceTitle, homeState.fenceLvl), 'ok');
+        }
+
+        if (act === 'collect-garden') {
+          const nowMs = Date.now();
+          const amt = getGardenStored(homeState, nowMs);
+          if (amt <= 0) return;
+          const nextHoney = (Number(player.honey) || 0) + amt;
+          await updatePlayerRow({ honey: nextHoney });
+          homeState.gardenLastCollectMs = nowMs;
+          await persistHomeToCloud(homeState);
+          try {
+            await supabase.from('player_history').insert({
+              player_id: player.id,
+              kind: 'resource',
+              res_type: 'honey',
+              amount: amt,
+              details: { source: 'home_garden', level: homeState.gardenLvl }
+            });
+          } catch (_) {}
+          showMsg(d.collectedOk(amt), 'ok');
+        }
+
+        if (act === 'upgrade-garden') {
+          const cost = getGardenCost(homeState.gardenLvl + 1);
+          const honey = Number(player.honey) || 0;
+          if (honey < cost) return showMsg(d.notEnough, 'err');
+          const nowMs = Date.now();
+          const pending = getGardenStored(homeState, nowMs);
+          await updatePlayerRow({
+            honey: honey - cost + pending
+          });
+          homeState.gardenLvl += 1;
+          homeState.gardenLastCollectMs = nowMs;
+          await persistHomeToCloud(homeState);
+          showMsg(d.upgradedOk(d.gardenTitle, homeState.gardenLvl), 'ok');
+        }
+
+        if (act === 'buy-chest') {
+          const perga = Number(player.perga) || 0;
+          if (perga < 15) return showMsg(d.notEnough, 'err');
+          await updatePlayerRow({ perga: perga - 15 });
+          homeState.chestExpiresAt = Date.now() + 240 * HOUR_MS;
+          await persistHomeToCloud(homeState);
+          showMsg(d.chestOk, 'ok');
+        }
+      } finally {
+        busy = false;
+        renderAll();
+      }
+    });
+
+    renderAll();
+    setInterval(() => {
+      if (!busy) renderAll();
+    }, 30000);
+  </script>
+</body>
+</html>
 
