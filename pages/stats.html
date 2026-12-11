@@ -237,6 +237,7 @@
     if (!player) throw new Error('Unauthorized');
 
     const hpAnchorKey = `bp_hp_regen_anchor_${player.id}`;
+    let hpSyncInFlight = false;
 
     function getHpMax() {
       return Math.max(1, Number(player.hp_max ?? 50));
@@ -295,12 +296,13 @@
     }
 
     async function syncHpRegen(nowMs = Date.now()) {
+      if (hpSyncInFlight) return false;
+
       const hpMax = getHpMax();
       let hpCur = getHpCurrent();
 
       if (hpCur >= hpMax) {
-        hpCur = hpMax;
-        player = { ...player, hp_current: hpCur };
+        player = { ...player, hp_current: hpMax };
         clearAnchorMs();
         updateHpDisplay();
         return false;
@@ -312,42 +314,61 @@
         return false;
       }
 
-      const stepHeal = getHealStepAmount();
-      let healedAny = false;
-
-      while (hpCur < hpMax && nowMs - anchor >= HP_REGEN_INTERVAL_MS) {
-        hpCur = Math.min(hpMax, hpCur + stepHeal);
-        anchor += HP_REGEN_INTERVAL_MS;
-        healedAny = true;
-      }
-
-      if (!healedAny) {
-        updateHpDisplay();
-        return false;
-      }
-
-      if (hpCur >= hpMax) {
-        hpCur = hpMax;
-        clearAnchorMs();
-      } else {
-        setAnchorMs(anchor);
-      }
-
-      const { data: updated } = await supabase
-        .from('players')
-        .update({ hp_current: hpCur })
-        .eq('id', player.id)
-        .select('*')
-        .single();
-
-      player = updated ? updated : { ...player, hp_current: hpCur };
-      updateHpDisplay();
-
+      hpSyncInFlight = true;
       try {
-        await mountHud(player, { requireAuth: true });
-      } catch (_) {}
+        const stepHeal = getHealStepAmount();
+        let nextHp = hpCur;
+        let nextAnchor = anchor;
 
-      return true;
+        while (nextHp < hpMax && nowMs - nextAnchor >= HP_REGEN_INTERVAL_MS) {
+          nextHp = Math.min(hpMax, nextHp + stepHeal);
+          nextAnchor += HP_REGEN_INTERVAL_MS;
+        }
+
+        if (nextHp === hpCur) {
+          updateHpDisplay();
+          return false;
+        }
+
+        const { data: updated, error } = await supabase
+          .from('players')
+          .update({ hp_current: nextHp })
+          .eq('id', player.id)
+          .select('*')
+          .single();
+
+        if (error) {
+          console.warn('HP regen update error:', error.message);
+          setAnchorMs(nowMs);
+          updateHpDisplay();
+          return false;
+        }
+
+        const confirmedHp = Math.max(
+          0,
+          Math.min(hpMax, Number(updated?.hp_current ?? nextHp))
+        );
+
+        player = updated
+          ? { ...player, ...updated, hp_current: confirmedHp }
+          : { ...player, hp_current: confirmedHp };
+
+        if (confirmedHp >= hpMax) {
+          clearAnchorMs();
+        } else {
+          setAnchorMs(nextAnchor);
+        }
+
+        updateHpDisplay();
+
+        try {
+          await mountHud(player, { requireAuth: true });
+        } catch (_) {}
+
+        return true;
+      } finally {
+        hpSyncInFlight = false;
+      }
     }
 
     function parseDetails(raw) {
