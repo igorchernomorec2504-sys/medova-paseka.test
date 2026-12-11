@@ -112,7 +112,28 @@
     <div class="sec-head" id="sec-head">🏡 Пасека</div>
     <div class="apiary-sub" id="apiary-sub">Хозяйство, добыча ресурсов и торговля</div>
 
-    <nav class="nav-list" id="paseka-menu"></nav>
+    <nav class="nav-list" id="paseka-menu">
+      <a class="nav-row" href="./hive.html">
+        <span class="nav-left"><span>🍯</span><span>Улей и добыча</span></span>
+        <span class="nav-arrow">&gt;&gt;</span>
+      </a>
+      <a class="nav-row" href="./shop.html">
+        <span class="nav-left"><span>🛒</span><span>Лавка ресурсов</span></span>
+        <span class="nav-arrow">&gt;&gt;</span>
+      </a>
+      <a class="nav-row" href="./lavka.html">
+        <span class="nav-left"><span>🎩</span><span>Лавка</span></span>
+        <span class="nav-arrow">&gt;&gt;</span>
+      </a>
+      <a class="nav-row" href="./home.html">
+        <span class="nav-left"><span>🏠</span><span>Дом</span></span>
+        <span class="nav-arrow">&gt;&gt;</span>
+      </a>
+      <a class="nav-row" href="./druid.html">
+        <span class="nav-left"><span>🌿</span><span>Друид</span></span>
+        <span class="nav-arrow">&gt;&gt;</span>
+      </a>
+    </nav>
 
     <nav class="bottom-quick-bar" id="bottom-quick-bar">
       <a class="bottom-quick-link" href="../game.html" id="q-home">↩️ Главная</a>
@@ -152,34 +173,29 @@
       }
     };
 
-    const player = await initGamePage({ requireAuth: true });
-    if (!player) throw new Error('Unauthorized');
-
-    async function renderPaseka() {
-      const lang = getLang();
-      const d = I18N[lang] || I18N.ru;
-
-      document.documentElement.lang = lang;
-      document.getElementById('sec-head').textContent = d.secHead;
-      document.getElementById('apiary-sub').textContent = d.sub;
-      document.getElementById('q-home').textContent = d.qHome;
-      document.getElementById('q-mail').textContent = d.qMail;
-
-      await mountHud(player, { requireAuth: true });
-
-      document.getElementById('paseka-menu').innerHTML = d.items
-        .map(
-          (item) => `
-            <a class="nav-row" href="${item.href}">
-              <span class="nav-left"><span>${item.icon}</span><span>${item.label}</span></span>
-              <span class="nav-arrow">&gt;&gt;</span>
-            </a>
-          `
-        )
-        .join('');
-    }
-
-    await renderPaseka();
+    try {
+      const player = await initGamePage({ requireAuth: true });
+      if (player) {
+        const lang = getLang();
+        const d = I18N[lang] || I18N.ru;
+        document.documentElement.lang = lang;
+        document.getElementById('sec-head').textContent = d.secHead;
+        document.getElementById('apiary-sub').textContent = d.sub;
+        document.getElementById('q-home').textContent = d.qHome;
+        document.getElementById('q-mail').textContent = d.qMail;
+        await mountHud(player, { requireAuth: true });
+        document.getElementById('paseka-menu').innerHTML = d.items
+          .map(
+            (item) => `
+              <a class="nav-row" href="${item.href}">
+                <span class="nav-left"><span>${item.icon}</span><span>${item.label}</span></span>
+                <span class="nav-arrow">&gt;&gt;</span>
+              </a>
+            `
+          )
+          .join('');
+      }
+    } catch (_) {}
   </script>
 </body>
 </html>
