@@ -143,11 +143,49 @@ export function calculateLevelState(expInput = 0, lang = 'ru') {
   };
 }
 
+export function resolveEffectiveLevel(player) {
+  const expVal = Number(player?.exp ?? player?.xp ?? 0);
+  const expState = calculateLevelState(expVal, 'ru');
+  const dbLvl = Number(player?.level ?? 0);
+  if (Number.isFinite(dbLvl) && dbLvl > 0) {
+    return Math.max(dbLvl, expState.level);
+  }
+  return Math.max(1, expState.level);
+}
+
+export async function syncPlayerLevel(player) {
+  if (!player) return player;
+  const computedLevel = calculateLevelState(player.exp ?? player.xp ?? 0, 'ru').level;
+  const currentDbLevel = Number(player.level ?? 0);
+
+  if (currentDbLevel === computedLevel) {
+    return player;
+  }
+
+  let updatedPlayer = { ...player, level: computedLevel };
+
+  if (player.id) {
+    const { data, error } = await supabase
+      .from('players')
+      .update({ level: computedLevel })
+      .eq('id', player.id)
+      .select('*')
+      .single();
+
+    if (!error && data) {
+      updatedPlayer = data;
+    }
+  }
+
+  return updatedPlayer;
+}
+
 export async function awardPlayerExp(player, gainedExp, options = {}) {
   const { grantLevelRewards = true } = options;
   const addExp = Math.max(0, Number(gainedExp) || 0);
-  const beforeState = calculateLevelState(player?.exp ?? 0);
-  const nextExp = (Number(player?.exp) || 0) + addExp;
+  const currentExp = Math.max(0, Number(player?.exp ?? player?.xp ?? 0));
+  const beforeState = calculateLevelState(currentExp);
+  const nextExp = currentExp + addExp;
   const afterState = calculateLevelState(nextExp);
   const levelsGained = Math.max(0, afterState.level - beforeState.level);
 
@@ -168,6 +206,7 @@ export async function awardPlayerExp(player, gainedExp, options = {}) {
 
   const updates = {
     exp: nextExp,
+    level: afterState.level,
     honey: (Number(player?.honey) || 0) + bonusHoney,
     pollen: (Number(player?.pollen) || 0) + bonusPollen,
     perga: (Number(player?.perga) || 0) + bonusPerga,
