@@ -428,7 +428,7 @@ export async function mountHud(player, options = {}) {
   }
 
   const nowInit = Date.now();
-  let battleCfg = getBattleConfig(player, nowInit, activeBuffs);
+  const battleCfg = getBattleConfig(player, nowInit, activeBuffs);
   let maxBattles = battleCfg.maxBattles;
   let regenStepMs = battleCfg.regenStepMs;
 
@@ -443,13 +443,6 @@ export async function mountHud(player, options = {}) {
     const buffFights = Number(activeBuffs?.fights);
     if (Number.isFinite(buffFights) && buffFights > battlesLeft) {
       battlesLeft = Math.min(maxBattles, buffFights);
-      regenChanged = true;
-    } else if (
-      battlesLeft === DEFAULT_MAX_BATTLES &&
-      maxBattles === DRUID_MAX_BATTLES &&
-      rawBattles === DEFAULT_MAX_BATTLES
-    ) {
-      battlesLeft = DRUID_MAX_BATTLES;
       regenChanged = true;
     }
   }
@@ -480,9 +473,15 @@ export async function mountHud(player, options = {}) {
     }
   }
 
+  if (player) {
+    player = {
+      ...player,
+      battles_left: battlesLeft,
+      battles_reset_at: resetMs ? new Date(resetMs).toISOString() : null
+    };
+  }
+
   if (player && regenChanged) {
-    player.battles_left = battlesLeft;
-    player.battles_reset_at = resetMs ? new Date(resetMs).toISOString() : null;
     supabase
       .from('players')
       .update({
@@ -551,13 +550,9 @@ export async function mountHud(player, options = {}) {
     activeBuffs = getLocalDruidBuffs(player?.id) || activeBuffs;
     const nextCfg = getBattleConfig(player, now, activeBuffs);
     if (nextCfg.maxBattles !== maxBattles || nextCfg.regenStepMs !== regenStepMs) {
-      const prevMax = maxBattles;
       maxBattles = nextCfg.maxBattles;
       regenStepMs = nextCfg.regenStepMs;
       if (battlesLeft > maxBattles) battlesLeft = maxBattles;
-      if (prevMax === DEFAULT_MAX_BATTLES && maxBattles === DRUID_MAX_BATTLES && battlesLeft === DEFAULT_MAX_BATTLES) {
-        battlesLeft = DRUID_MAX_BATTLES;
-      }
       if (battlesLeft < maxBattles && !resetMs) {
         resetMs = now + regenStepMs;
       }
