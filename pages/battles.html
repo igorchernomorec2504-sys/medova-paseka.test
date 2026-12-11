@@ -1088,11 +1088,16 @@
         title: opp.name,
         details: {
           won: duel.won,
+          myName: myNameSafe,
+          oppName: opp.name,
           myDmg: duel.myTotalDmg,
           oppDmg: duel.oppTotalDmg,
+          myHp: duel.finalMyHp,
+          oppHp: duel.oppHp,
           xpGain: xpDelta,
           rewardRu: summaryLines.join(' · '),
-          rewardUa: summaryLines.join(' · ')
+          rewardUa: summaryLines.join(' · '),
+          rounds: duel.rounds
         }
       });
 
