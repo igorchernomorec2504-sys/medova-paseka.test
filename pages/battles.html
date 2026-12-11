@@ -205,6 +205,7 @@
       margin-bottom: 10px;
       font-size: 13px;
       font-weight: 700;
+      font-variant-numeric: tabular-nums;
     }
     .stat-line {
       display: grid;
@@ -220,10 +221,15 @@
     .stat-right {
       text-align: left;
       padding-left: 12px;
-      color: #f0f5fc;
+      color: #ffd55a;
     }
     .stat-ico {
       font-size: 15px;
+    }
+    .duel-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
     .btn-attack {
       width: 100%;
@@ -242,6 +248,21 @@
     .btn-attack:disabled {
       opacity: 0.5;
       cursor: default;
+    }
+    .btn-secondary {
+      width: 100%;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid #395370;
+      background: linear-gradient(180deg, #203247 0%, #14202e 100%);
+      color: #e6effa;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary:hover {
+      border-color: #f6c445;
+      color: #ffd55a;
     }
     .duel-desc {
       margin-top: 8px;
@@ -312,7 +333,7 @@
       border-bottom: 1px solid #273b52;
     }
     .outcome-verdict {
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 700;
       margin-bottom: 3px;
     }
@@ -426,16 +447,16 @@
     </div>
 
     <div class="regen-bar">
-      <span id="lbl-regen-status">⚔️ Бои: 6/6</span>
+      <span id="lbl-regen-status">⚔️ Бои: 3/3</span>
       <span class="regen-timer" id="val-regen-timer">Полный запас</span>
     </div>
 
-    <div id="arena-view">
+    <div id="list-view">
       <div class="sec-head" id="sec-head">Арена</div>
-      <div class="sub-caption" id="sub-cap">А на что способен ты?</div>
+      <div class="sub-caption" id="sub-cap">Выберите соперника и уровень</div>
 
       <div class="search-pill">
-        <span id="lbl-search">Поиск</span>
+        <span id="lbl-search">Выбран уровень</span>
         <span>⚪</span>
         <span id="val-search-lvl">1</span>
       </div>
@@ -443,49 +464,52 @@
       <div class="lvl-block-title" id="lbl-by-lvl">По уровню</div>
       <div class="lvl-row" id="lvl-buttons"></div>
 
-      <div id="duel-slot"></div>
-
       <div class="row-stack">
-        <button type="button" class="arena-row-btn" data-mode="equal">
+        <button type="button" class="arena-row-btn" data-select-mode="equal">
           <span class="arena-row-left"><span>🏅</span><span id="row-equal">Ровня</span></span>
-          <span class="arena-row-tag" id="tag-equal"></span>
+          <span class="arena-row-tag" id="tag-equal">Выбрать &gt;&gt;</span>
         </button>
-        <button type="button" class="arena-row-btn" data-mode="younger">
+        <button type="button" class="arena-row-btn" data-select-mode="younger">
           <span class="arena-row-left"><span>🔻</span><span id="row-younger">Младшие</span></span>
-          <span class="arena-row-tag" id="tag-younger"></span>
+          <span class="arena-row-tag" id="tag-younger">Выбрать &gt;&gt;</span>
         </button>
-        <button type="button" class="arena-row-btn" data-mode="older">
+        <button type="button" class="arena-row-btn" data-select-mode="older">
           <span class="arena-row-left"><span>🔺</span><span id="row-older">Старшие</span></span>
-          <span class="arena-row-tag" id="tag-older"></span>
+          <span class="arena-row-tag" id="tag-older">Выбрать &gt;&gt;</span>
         </button>
-        <button type="button" class="arena-row-btn" data-mode="merc_wasp">
+        <button type="button" class="arena-row-btn" data-select-mode="merc_wasp">
           <span class="arena-row-left"><span class="merc-chip">🐝 Оса</span></span>
-          <span class="merc-chip">🍯 Мёд</span>
+          <span class="merc-chip">🍯 Мёд · Выбрать</span>
         </button>
-        <button type="button" class="arena-row-btn" data-mode="merc_hornet">
+        <button type="button" class="arena-row-btn" data-select-mode="merc_hornet">
           <span class="arena-row-left"><span class="merc-chip">🐝 Шершень</span></span>
-          <span class="merc-chip">🌼 Пыльца</span>
+          <span class="merc-chip">🌼 Пыльца · Выбрать</span>
         </button>
-        <button type="button" class="arena-row-btn" data-mode="merc_beetle">
+        <button type="button" class="arena-row-btn" data-select-mode="merc_beetle">
           <span class="arena-row-left"><span class="merc-chip">🪲 Жук</span></span>
-          <span class="merc-chip">🥖 Перга</span>
+          <span class="merc-chip">🥖 Перга · Выбрать</span>
         </button>
       </div>
+    </div>
+
+    <div id="duel-view" class="hidden">
+      <div class="sec-head" id="duel-head">Схватка</div>
+      <div id="duel-slot"></div>
     </div>
 
     <div id="result-view" class="hidden">
       <div id="result-slot"></div>
       <div class="action-stack">
+        <button type="button" class="action-btn" id="btn-toggle-details">
+          <span id="lbl-toggle-details">📋 Детали боя</span>
+          <span class="menu-arrow">&gt;&gt;</span>
+        </button>
         <button type="button" class="action-btn" id="btn-next-fight">
           <span id="lbl-next">⚔️ Следующий</span>
           <span class="menu-arrow">&gt;&gt;</span>
         </button>
         <button type="button" class="action-btn" id="btn-back-arena">
-          <span id="lbl-back-arena">🛡️ Арена</span>
-          <span class="menu-arrow">&gt;&gt;</span>
-        </button>
-        <button type="button" class="action-btn" id="btn-toggle-details">
-          <span id="lbl-toggle-details">📋 Детали</span>
+          <span id="lbl-back-arena">🛡️ К списку соперников</span>
           <span class="menu-arrow">&gt;&gt;</span>
         </button>
       </div>
@@ -512,36 +536,40 @@
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
     import { calculateLevelState } from '../assets/levels.js';
 
-    const MAX_BATTLES = 6;
-    const REGEN_STEP_MS = 6 * 60 * 1000; // 1 бой = 6 минут (6 * 6 = 36 минут на 6 боёв)
+    const DEFAULT_MAX_BATTLES = 3;
+    const DRUID_MAX_BATTLES = 6;
+    const DEFAULT_REGEN_MS = 12 * 60 * 1000;
+    const DRUID_REGEN_MS = 6 * 60 * 1000;
     const STRIKES_PER_SIDE = 3;
 
     const I18N = {
       ru: {
         secHead: 'Арена',
-        subCap: 'А на что способен ты?',
-        search: 'Поиск',
+        subCap: 'Выберите соперника и уровень',
+        search: 'Выбран уровень',
         byLvl: 'По уровню',
         equal: 'Ровня',
         younger: 'Младшие',
         older: 'Старшие',
-        attackBtn: 'Напасть',
+        attackBtn: '⚔️ Напасть',
+        nextOpponentBtn: '🔄 Следующий соперник',
+        backListBtn: '↩️ К списку соперников',
         nextBtn: '⚔️ Следующий',
-        backArenaBtn: '🛡️ Арена',
-        detailsBtn: '📋 Детали',
-        winTitle: 'Ты победил',
-        lossTitle: 'Ты проиграл',
+        backArenaBtn: '🛡️ К списку соперников',
+        detailsBtn: '📋 Детали боя',
+        winTitle: 'Победа',
+        lossTitle: 'Поражение',
         reasonDmg: 'Причина — Победитель нанёс больше урона',
         reasonNoHp: 'Причина — У проигравшего не осталось здоровья',
-        rewardLbl: 'Награда:',
-        lossLbl: 'Потеря:',
+        rewardLbl: 'Выиграл:',
+        lossLbl: 'Потерял:',
         dmgLbl: 'Нанесённый урон:',
         hpLbl: 'Осталось здоровья:',
-        detailsLbl: 'ДЕТАЛИ',
+        detailsLbl: 'ДЕТАЛИ БОЯ (3 УДАРА С КАЖДОЙ СТОРОНЫ)',
         roundLbl: 'Раунд',
         honeyWord: 'мёда',
         pollenWord: 'пыльцы',
-        noBattles: 'Попытки боя закончились. Ждём восстановления (6 мин / бой).',
+        noBattles: 'Попытки боя закончились. Ждём восстановления.',
         noPlayers: 'Соперников выбранного уровня пока нет.',
         fullBattles: 'Полный запас',
         nextBattleIn: '+1 бой через',
@@ -549,37 +577,39 @@
         mHome: '🏠 Главная',
         mHero: '👑 Герой',
         waspName: 'Оса',
-        waspDesc: 'Слабый соперник. Шанс победы около 90%. В награду — мёд.',
+        waspDesc: 'Слабый соперник. В награду — мёд.',
         hornetName: 'Шершень',
-        hornetDesc: 'Соперник на уровне сил. Шанс победы около 65%. В награду — пыльца и мёд.',
+        hornetDesc: 'Соперник на уровне сил. В награду — пыльца и мёд.',
         beetleName: 'Жук',
-        beetleDesc: 'Сильный соперник. Шанс победы 50/50. В награду — перга и мёд.'
+        beetleDesc: 'Сильный соперник. В награду — перга и мёд.'
       },
       ua: {
         secHead: 'Арена',
-        subCap: 'А на що здатен ти?',
-        search: 'Пошук',
+        subCap: 'Оберіть суперника та рівень',
+        search: 'Обрано рівень',
         byLvl: 'За рівнем',
         equal: 'Рівня',
         younger: 'Молодші',
         older: 'Старші',
-        attackBtn: 'Напасти',
+        attackBtn: '⚔️ Напасти',
+        nextOpponentBtn: '🔄 Наступний суперник',
+        backListBtn: '↩️ До списку суперників',
         nextBtn: '⚔️ Наступний',
-        backArenaBtn: '🛡️ Арена',
-        detailsBtn: '📋 Деталі',
-        winTitle: 'Ти переміг',
-        lossTitle: 'Ти програв',
+        backArenaBtn: '🛡️ До списку суперників',
+        detailsBtn: '📋 Деталі бою',
+        winTitle: 'Перемога',
+        lossTitle: 'Поразка',
         reasonDmg: 'Причина — Переможець завдав більше шкоди',
         reasonNoHp: 'Причина — У того, хто програв, не залишилось здоров’я',
-        rewardLbl: 'Нагорода:',
-        lossLbl: 'Втрата:',
+        rewardLbl: 'Виграв:',
+        lossLbl: 'Втратив:',
         dmgLbl: 'Завдана шкода:',
         hpLbl: 'Залишилось здоров’я:',
-        detailsLbl: 'ДЕТАЛІ',
+        detailsLbl: 'ДЕТАЛІ БОЮ (3 УДАРИ З КОЖНОГО БОКУ)',
         roundLbl: 'Раунд',
         honeyWord: 'меду',
         pollenWord: 'пилку',
-        noBattles: 'Спроби бою закінчились. Чекаємо відновлення (6 хв / бій).',
+        noBattles: 'Спроби бою закінчились. Чекаємо відновлення.',
         noPlayers: 'Суперників обраного рівня поки немає.',
         fullBattles: 'Повний запас',
         nextBattleIn: '+1 бій через',
@@ -587,16 +617,38 @@
         mHome: '🏠 Головна',
         mHero: '👑 Герой',
         waspName: 'Оса',
-        waspDesc: 'Слабкий суперник. Шанс перемоги близько 90%. У нагороду — мед.',
+        waspDesc: 'Слабкий суперник. У нагороду — мед.',
         hornetName: 'Шершень',
-        hornetDesc: 'Суперник на рівні сил. Шанс перемоги близько 65%. У нагороду — пилок і мед.',
+        hornetDesc: 'Суперник на рівні сил. У нагороду — пилок і мед.',
         beetleName: 'Жук',
-        beetleDesc: 'Сильний суперник. Шанс перемоги 50/50. У нагороду — перга і мед.'
+        beetleDesc: 'Сильний суперник. У нагороду — перга і мед.'
       }
     };
 
     let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
+
+    function isDruidActive(nowMs = Date.now()) {
+      if (player?.druid_active === true) return true;
+      if (player?.druid_expires_at && new Date(player.druid_expires_at).getTime() > nowMs) return true;
+      try {
+        const raw = localStorage.getItem(`bp_druid_buffs_${player.id}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if ((Number(parsed?.druidExpiresAt) || 0) > nowMs) return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function getBattleLimits(nowMs = Date.now()) {
+      const active = isDruidActive(nowMs);
+      return {
+        active,
+        maxBattles: active ? DRUID_MAX_BATTLES : DEFAULT_MAX_BATTLES,
+        regenMs: active ? DRUID_REGEN_MS : DEFAULT_REGEN_MS
+      };
+    }
 
     function resolvePlayerLevel(p) {
       const expLvl = calculateLevelState(Number(p?.exp ?? p?.xp ?? 0), 'ru').level;
@@ -610,16 +662,22 @@
     const heroLvl = resolvePlayerLevel(player);
     let selectedLvl = heroLvl;
     let currentMode = 'merc_wasp';
-    let battlesLeft = Math.max(0, Math.min(MAX_BATTLES, Number(player.battles_left ?? MAX_BATTLES)));
+
+    const initLimits = getBattleLimits(Date.now());
+    let battlesLeft = Math.max(
+      0,
+      Math.min(initLimits.maxBattles, Number(player.battles_left ?? initLimits.maxBattles))
+    );
     let nextRegenAt = player.battles_reset_at ? new Date(player.battles_reset_at).getTime() : null;
     if (nextRegenAt && !Number.isFinite(nextRegenAt)) nextRegenAt = null;
 
-    let viewMode = 'arena';
-    let showDetails = true;
+    let viewMode = 'list'; // 'list' | 'duel' | 'result'
+    let showDetails = false; // скрыты до нажатия кнопки "Детали боя"
     let lastBattle = null;
     let playerAvatarUrl = '';
     let pvpPool = [];
     let pvpIndex = 0;
+    let rolledOpponent = null;
     let myNameSafe = 'Герой';
 
     const arenaImg = document.getElementById('arena-img');
@@ -653,710 +711,16 @@
     }
 
     async function syncBattleRegen(nowMs = Date.now(), persistIfChanged = false) {
+      const { maxBattles, regenMs } = getBattleLimits(nowMs);
       let changed = false;
 
-      if (battlesLeft >= MAX_BATTLES) {
-        battlesLeft = MAX_BATTLES;
+      if (battlesLeft > maxBattles) {
+        battlesLeft = maxBattles;
+        changed = true;
+      }
+
+      if (battlesLeft >= maxBattles) {
+        battlesLeft = maxBattles;
         if (nextRegenAt !== null) {
           nextRegenAt = null;
-          changed = true;
-        }
-      } else {
-        if (!nextRegenAt) {
-          nextRegenAt = nowMs + REGEN_STEP_MS;
-          changed = true;
-        }
-
-        while (battlesLeft < MAX_BATTLES && nextRegenAt && nowMs >= nextRegenAt) {
-          battlesLeft += 1;
-          changed = true;
-          if (battlesLeft >= MAX_BATTLES) {
-            battlesLeft = MAX_BATTLES;
-            nextRegenAt = null;
-            break;
-          }
-          nextRegenAt += REGEN_STEP_MS;
-        }
-      }
-
-      player = {
-        ...player,
-        battles_left: battlesLeft,
-        battles_reset_at: nextRegenAt ? new Date(nextRegenAt).toISOString() : null
-      };
-
-      if (changed && persistIfChanged) {
-        await supabase
-          .from('players')
-          .update({
-            battles_left: battlesLeft,
-            battles_reset_at: nextRegenAt ? new Date(nextRegenAt).toISOString() : null
-          })
-          .eq('id', player.id);
-      }
-
-      return changed;
-    }
-
-    function updateRegenHudText() {
-      const lang = getLang();
-      const d = I18N[lang] || I18N.ru;
-      const statusEl = document.getElementById('lbl-regen-status');
-      const timerEl = document.getElementById('val-regen-timer');
-      if (!statusEl || !timerEl) return;
-
-      statusEl.textContent = `⚔️ ${lang === 'ua' ? 'Бої' : 'Бои'}: ${battlesLeft}/${MAX_BATTLES}`;
-      if (battlesLeft >= MAX_BATTLES || !nextRegenAt) {
-        timerEl.textContent = d.fullBattles;
-      } else {
-        const rem = Math.max(0, nextRegenAt - Date.now());
-        timerEl.textContent = `${d.nextBattleIn} ${formatMmSs(rem)}`;
-      }
-    }
-
-    function getHeroStats(p) {
-      const lvl = resolvePlayerLevel(p);
-      const baseStr = Math.max(5, numVal(p, ['strength', 'attack', 'atk', 'str'], 10));
-      const baseDef = Math.max(2, numVal(p, ['defense', 'defence', 'armor', 'def', 'power'], 5));
-      const baseAgi = Math.max(3, numVal(p, ['speed', 'agility', 'dexterity', 'agi'], 5));
-      const hpMax = Math.max(50, numVal(p, ['hp_max', 'max_hp'], 50 + lvl * 25));
-      const hpCur = Math.max(1, Math.min(hpMax, numVal(p, ['hp_current', 'current_hp', 'hp'], hpMax)));
-
-      const equipBonus = { str: 0, def: 0, agi: 0, hp: 0 };
-      return {
-        lvl,
-        str: baseStr + equipBonus.str,
-        def: baseDef + equipBonus.def,
-        agi: baseAgi + equipBonus.agi,
-        hpCur: Math.max(1, hpCur + equipBonus.hp),
-        hpMax: hpMax + equipBonus.hp
-      };
-    }
-
-    async function loadPlayerAvatar() {
-      const direct = player.avatar_url || player.photo_url || player.avatar || '';
-      if (direct) {
-        playerAvatarUrl = String(direct);
-        return;
-      }
-      try {
-        const { data } = await supabase
-          .from('player_avatars')
-          .select('avatar_url, url, image_url')
-          .eq('player_id', player.id)
-          .limit(1)
-          .maybeSingle();
-        if (data) {
-          playerAvatarUrl = String(data.avatar_url || data.url || data.image_url || '');
-        }
-      } catch (_) {}
-    }
-
-    async function consumeTopBattle() {
-      await syncBattleRegen(Date.now(), false);
-      const nowMs = Date.now();
-      const nextLeft = Math.max(0, battlesLeft - 1);
-      battlesLeft = nextLeft;
-
-      if (battlesLeft < MAX_BATTLES && !nextRegenAt) {
-        nextRegenAt = nowMs + REGEN_STEP_MS;
-      } else if (battlesLeft >= MAX_BATTLES) {
-        nextRegenAt = null;
-      }
-
-      const resetIso = nextRegenAt ? new Date(nextRegenAt).toISOString() : null;
-      const { data: updatedPlayer } = await supabase
-        .from('players')
-        .update({
-          battles_left: battlesLeft,
-          battles_reset_at: resetIso
-        })
-        .eq('id', player.id)
-        .select('*')
-        .single();
-
-      player = updatedPlayer
-        ? updatedPlayer
-        : { ...player, battles_left: battlesLeft, battles_reset_at: resetIso };
-
-      updateRegenHudText();
-      try {
-        await mountHud(player, { requireAuth: true });
-      } catch (_) {}
-    }
-
-    async function addFame() {
-      const { data } = await supabase
-        .from('player_quests')
-        .select('progress')
-        .eq('player_id', player.id)
-        .eq('quest_key', 'stat:fame')
-        .maybeSingle();
-      const nextFame = Number(data?.progress ?? 0) + 1;
-      await supabase.from('player_quests').upsert(
-        {
-          player_id: player.id,
-          quest_key: 'stat:fame',
-          progress: nextFame,
-          target: 999999,
-          claimed: false,
-          updated_at: new Date().toISOString()
-        },
-        { onConflict: 'player_id,quest_key' }
-      );
-    }
-
-    async function saveHistory({ kind, resType = null, amount = 0, title, details = null }) {
-      await supabase.from('player_history').insert({
-        player_id: player.id,
-        kind,
-        res_type: resType,
-        amount,
-        title,
-        details: typeof details === 'string' ? details : JSON.stringify(details || {})
-      });
-    }
-
-    function getCurrentOpponentSpec(lang) {
-      const d = I18N[lang] || I18N.ru;
-      const me = getHeroStats(player);
-
-      if (currentMode === 'merc_wasp') {
-        return {
-          kind: 'merc',
-          mercType: 'wasp',
-          name: d.waspName,
-          lvl: selectedLvl,
-          desc: d.waspDesc,
-          placeholderGlyph: '🐝',
-          placeholderSub: 'Оса',
-          winTargetChance: 0.9,
-          str: Math.max(1, Math.round(me.str * 0.75)),
-          def: Math.max(0, Math.round(me.def * 0.75)),
-          agi: Math.max(1, Math.round(me.agi * 0.75)),
-          hpMax: Math.max(30, Math.round(me.hpMax * 0.8))
-        };
-      }
-
-      if (currentMode === 'merc_hornet') {
-        return {
-          kind: 'merc',
-          mercType: 'hornet',
-          name: d.hornetName,
-          lvl: selectedLvl,
-          desc: d.hornetDesc,
-          placeholderGlyph: '🐝',
-          placeholderSub: 'Шершень',
-          winTargetChance: 0.65,
-          str: Math.max(1, Math.round(me.str * 0.98)),
-          def: Math.max(0, Math.round(me.def * 0.98)),
-          agi: Math.max(1, Math.round(me.agi * 0.98)),
-          hpMax: Math.max(40, Math.round(me.hpMax * 1.0))
-        };
-      }
-
-      if (currentMode === 'merc_beetle') {
-        return {
-          kind: 'merc',
-          mercType: 'beetle',
-          name: d.beetleName,
-          lvl: selectedLvl,
-          desc: d.beetleDesc,
-          placeholderGlyph: '🪲',
-          placeholderSub: 'Жук',
-          winTargetChance: 0.5,
-          str: Math.max(1, Math.round(me.str * 1.03)),
-          def: Math.max(0, Math.round(me.def * 1.03)),
-          agi: Math.max(1, Math.round(me.agi * 1.03)),
-          hpMax: Math.max(50, Math.round(me.hpMax * 1.08))
-        };
-      }
-
-      if (pvpPool.length > 0) {
-        const op = pvpPool[pvpIndex % pvpPool.length];
-        const opStats = getHeroStats(op);
-        const opName = op.nickname || op.username || `Игрок #${op.player_num || ''}`;
-        return {
-          kind: 'pvp',
-          mercType: null,
-          name: opName,
-          lvl: opStats.lvl,
-          desc: `${lang === 'ua' ? 'Суперник рівня' : 'Соперник уровня'} ${opStats.lvl}`,
-          avatarUrl: op.avatar_url || op.photo_url || op.avatar || '',
-          placeholderGlyph: '🛡️',
-          placeholderSub: `Ур. ${opStats.lvl}`,
-          winTargetChance: null,
-          str: opStats.str,
-          def: opStats.def,
-          agi: opStats.agi,
-          hpMax: opStats.hpMax
-        };
-      }
-
-      return null;
-    }
-
-    function runThreeStrikeExchange(me, opp, winTargetChance, lang) {
-      const d = I18N[lang] || I18N.ru;
-      const rounds = [];
-      let myTotalDmg = 0;
-      let oppTotalDmg = 0;
-      let myHp = Math.max(1, me.hpCur);
-      let oppHp = Math.max(10, opp.hpMax);
-
-      for (let r = 1; r <= STRIKES_PER_SIDE; r++) {
-        const myPower = Math.max(2, Math.round(me.str * (0.85 + Math.random() * 0.35)));
-        const myDmg = Math.max(1, myPower - Math.round(opp.def * 0.25));
-        myTotalDmg += myDmg;
-        oppHp = Math.max(0, oppHp - myDmg);
-
-        const oppPower = Math.max(2, Math.round(opp.str * (0.85 + Math.random() * 0.35)));
-        const oppDmg = Math.max(1, oppPower - Math.round(me.def * 0.25));
-        oppTotalDmg += oppDmg;
-        myHp = Math.max(1, myHp - oppDmg);
-
-        rounds.push({
-          roundNum: r,
-          meText:
-            lang === 'ua'
-              ? `${myNameSafe} ударив із силою ${myPower} і завдав ${myDmg} шкоди`
-              : `${myNameSafe} ударил с силой ${myPower} и нанёс ${myDmg} урона`,
-          oppText:
-            lang === 'ua'
-              ? `${opp.name} ударив із силою ${oppPower} і завдав ${oppDmg} шкоди`
-              : `${opp.name} ударил с силой ${oppPower} и нанёс ${oppDmg} урона`
-        });
-      }
-
-      let won = false;
-      if (typeof winTargetChance === 'number') {
-        won = Math.random() < winTargetChance;
-      } else {
-        won =
-          myTotalDmg > oppTotalDmg
-            ? true
-            : myTotalDmg < oppTotalDmg
-              ? false
-              : Math.random() < 0.5;
-      }
-
-      if (won && myTotalDmg <= oppTotalDmg) {
-        myTotalDmg += oppTotalDmg - myTotalDmg + Math.max(3, Math.round(me.str * 0.25));
-      } else if (!won && myTotalDmg >= oppTotalDmg) {
-        oppTotalDmg += myTotalDmg - oppTotalDmg + Math.max(3, Math.round(opp.str * 0.25));
-      }
-
-      const finalMyHp = Math.max(1, myHp);
-      const reason = won
-        ? d.reasonDmg
-        : finalMyHp === 1 && Math.random() < 0.45
-          ? d.reasonNoHp
-          : d.reasonDmg;
-
-      return {
-        won,
-        reason,
-        myTotalDmg,
-        oppTotalDmg,
-        finalMyHp,
-        oppHp,
-        rounds
-      };
-    }
-
-    async function handleAttack() {
-      await syncBattleRegen(Date.now(), true);
-      if (battlesLeft <= 0) {
-        await renderAll();
-        return;
-      }
-
-      const lang = getLang();
-      const d = I18N[lang] || I18N.ru;
-      const me = getHeroStats(player);
-      myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
-
-      const opp = getCurrentOpponentSpec(lang);
-      if (!opp) return;
-
-      await consumeTopBattle();
-
-      const duel = runThreeStrikeExchange(me, opp, opp.winTargetChance, lang);
-
-      const curHoney = Math.max(0, Math.floor(Number(player.honey ?? 0)));
-      const curPollen = Math.max(0, Math.floor(Number(player.pollen ?? 0)));
-      const curPerga = Math.max(0, Math.floor(Number(player.perga ?? 0)));
-      const curExp = Math.max(0, Math.floor(Number(player.exp ?? player.xp ?? 0)));
-
-      let honeyDelta = 0;
-      let pollenDelta = 0;
-      let pergaDelta = 0;
-      let xpDelta = 0;
-      let fameDelta = 0;
-
-      if (duel.won) {
-        if (opp.mercType === 'wasp') {
-          honeyDelta = 3;
-        } else if (opp.mercType === 'hornet') {
-          honeyDelta = 5;
-          pollenDelta = 1;
-        } else if (opp.mercType === 'beetle') {
-          honeyDelta = 10;
-          pergaDelta = 1;
-        } else {
-          honeyDelta = Math.max(2, Math.round(curHoney * 0.1) + 2);
-          pollenDelta = Math.random() < 0.5 ? 1 : 0;
-        }
-
-        if (opp.lvl > me.lvl) {
-          xpDelta = 2;
-        } else if (opp.lvl === me.lvl) {
-          xpDelta = 1;
-          fameDelta = 1;
-        } else {
-          xpDelta = 1;
-        }
-      } else {
-        honeyDelta = -Math.floor(curHoney * 0.01);
-        pollenDelta = -Math.floor(curPollen * 0.01);
-      }
-
-      const nextHoney = Math.max(0, curHoney + honeyDelta);
-      const nextPollen = Math.max(0, curPollen + pollenDelta);
-      const nextPerga = Math.max(0, curPerga + pergaDelta);
-      const nextExp = Math.max(0, curExp + xpDelta);
-
-      const { data: updated } = await supabase
-        .from('players')
-        .update({
-          hp_current: duel.finalMyHp,
-          honey: nextHoney,
-          pollen: nextPollen,
-          perga: nextPerga,
-          exp: nextExp,
-          battles_left: battlesLeft,
-          battles_reset_at: nextRegenAt ? new Date(nextRegenAt).toISOString() : null
-        })
-        .eq('id', player.id)
-        .select('*')
-        .single();
-
-      if (updated) player = updated;
-      if (fameDelta > 0) await addFame();
-
-      const summaryLines = [];
-      if (duel.won) {
-        if (xpDelta > 0) summaryLines.push(`+${xpDelta} XP`);
-        if (fameDelta > 0) summaryLines.push(`+1 ${lang === 'ua' ? 'слава' : 'слава'}`);
-        if (honeyDelta > 0) summaryLines.push(`🍯 ${honeyDelta} ${d.honeyWord}`);
-        if (pollenDelta > 0) summaryLines.push(`🌼 ${pollenDelta} ${d.pollenWord}`);
-        if (pergaDelta > 0) summaryLines.push(`🥖 ${pergaDelta}`);
-      } else {
-        summaryLines.push(
-          `🍯 ${Math.abs(honeyDelta)} ${d.honeyWord}, 🌼 ${Math.abs(pollenDelta)} ${d.pollenWord}`
-        );
-      }
-
-      if (honeyDelta !== 0) {
-        await saveHistory({
-          kind: 'resource',
-          resType: 'honey',
-          amount: honeyDelta,
-          title: opp.name
-        });
-      }
-      if (pollenDelta !== 0) {
-        await saveHistory({
-          kind: 'resource',
-          resType: 'pollen',
-          amount: pollenDelta,
-          title: opp.name
-        });
-      }
-      if (pergaDelta > 0) {
-        await saveHistory({
-          kind: 'resource',
-          resType: 'perga',
-          amount: pergaDelta,
-          title: opp.name
-        });
-      }
-
-      await saveHistory({
-        kind: 'battle',
-        amount: honeyDelta,
-        title: opp.name,
-        details: {
-          won: duel.won,
-          myName: myNameSafe,
-          oppName: opp.name,
-          myDmg: duel.myTotalDmg,
-          oppDmg: duel.oppTotalDmg,
-          myHp: duel.finalMyHp,
-          oppHp: duel.oppHp,
-          xpGain: xpDelta,
-          rewardRu: summaryLines.join(' · '),
-          rewardUa: summaryLines.join(' · '),
-          rounds: duel.rounds
-        }
-      });
-
-      lastBattle = {
-        won: duel.won,
-        title: duel.won ? d.winTitle : d.lossTitle,
-        reason: duel.reason,
-        isWin: duel.won,
-        summaryText: summaryLines.join(' · ') || '0',
-        myName: myNameSafe,
-        oppName: opp.name,
-        myDmg: duel.myTotalDmg,
-        oppDmg: duel.oppTotalDmg,
-        myHp: duel.finalMyHp,
-        oppHp: duel.oppHp,
-        rounds: duel.rounds
-      };
-
-      viewMode = 'result';
-      await renderAll();
-    }
-
-    async function refreshPvpPool() {
-      if (currentMode !== 'equal' && currentMode !== 'younger' && currentMode !== 'older') {
-        pvpPool = [];
-        pvpIndex = 0;
-        return;
-      }
-      const { data } = await supabase
-        .from('players')
-        .select('*')
-        .neq('id', player.id)
-        .limit(30);
-
-      pvpPool = (data || []).filter((op) => {
-        const opLvl = resolvePlayerLevel(op);
-        if (currentMode === 'equal') return opLvl === selectedLvl;
-        if (currentMode === 'younger') return opLvl < heroLvl;
-        if (currentMode === 'older') return opLvl > heroLvl;
-        return true;
-      });
-      pvpIndex = 0;
-    }
-
-    function renderLevelStrip() {
-      const start = Math.max(1, heroLvl - 2);
-      const levels = [start, start + 1, start + 2, start + 3, start + 4];
-      const box = document.getElementById('lvl-buttons');
-      box.innerHTML = levels
-        .map((lv) => {
-          const cls = [
-            'lvl-btn',
-            lv === heroLvl ? 'is-hero' : '',
-            lv === selectedLvl ? 'active' : ''
-          ]
-            .filter(Boolean)
-            .join(' ');
-          return `<button type="button" class="${cls}" data-lvl="${lv}">${lv}</button>`;
-        })
-        .join('');
-
-      box.querySelectorAll('.lvl-btn').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          selectedLvl = Number(btn.dataset.lvl);
-          await refreshPvpPool();
-          await renderAll();
-        });
-      });
-    }
-
-    function renderPortrait(url, glyph, subLabel) {
-      if (url) {
-        return `
-          <div class="portrait-card">
-            <img src="${esc(url)}" alt="${esc(subLabel)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-            <div class="portrait-placeholder" style="display:none;">
-              <span>${esc(glyph)}</span>
-              <small>${esc(subLabel)}</small>
-            </div>
-          </div>
-        `;
-      }
-      return `
-        <div class="portrait-card">
-          <div class="portrait-placeholder">
-            <span>${esc(glyph)}</span>
-            <small>${esc(subLabel)}</small>
-          </div>
-        </div>
-      `;
-    }
-
-    async function renderAll() {
-      const lang = getLang();
-      const d = I18N[lang] || I18N.ru;
-      const me = getHeroStats(player);
-      myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
-
-      document.documentElement.lang = lang;
-      document.getElementById('sec-head').textContent = d.secHead;
-      document.getElementById('sub-cap').textContent = d.subCap;
-      document.getElementById('lbl-search').textContent = d.search;
-      document.getElementById('val-search-lvl').textContent = String(selectedLvl);
-      document.getElementById('lbl-by-lvl').textContent = d.byLvl;
-
-      document.getElementById('row-equal').textContent = d.equal;
-      document.getElementById('row-younger').textContent = d.younger;
-      document.getElementById('row-older').textContent = d.older;
-
-      document.getElementById('tag-equal').textContent = `${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`;
-      document.getElementById('tag-younger').textContent = `< ${heroLvl}`;
-      document.getElementById('tag-older').textContent = `> ${heroLvl}`;
-
-      document.getElementById('lbl-next').textContent = d.nextBtn;
-      document.getElementById('lbl-back-arena').textContent = d.backArenaBtn;
-      document.getElementById('lbl-toggle-details').textContent = d.detailsBtn;
-
-      document.getElementById('m-hist').textContent = d.mHist;
-      document.getElementById('m-home').textContent = d.mHome;
-      document.getElementById('m-hero').textContent = d.mHero;
-
-      updateRegenHudText();
-      try {
-        await mountHud(player, { requireAuth: true });
-      } catch (_) {}
-
-      const arenaView = document.getElementById('arena-view');
-      const resultView = document.getElementById('result-view');
-
-      if (viewMode === 'result' && lastBattle) {
-        arenaView.classList.add('hidden');
-        resultView.classList.remove('hidden');
-
-        const nextBtn = document.getElementById('btn-next-fight');
-        nextBtn.disabled = battlesLeft <= 0;
-
-        const detailsHtml = showDetails
-          ? `
-            <div class="details-box">
-              <div class="result-head" style="margin-bottom:2px;">${esc(d.detailsLbl)}</div>
-              ${lastBattle.rounds
-                .map(
-                  (rd) => `
-                    <div class="round-card">
-                      <div class="round-title">${esc(d.roundLbl)} ${rd.roundNum}</div>
-                      <div class="round-me">${esc(rd.meText)}</div>
-                      <div class="round-opp">${esc(rd.oppText)}</div>
-                    </div>
-                  `
-                )
-                .join('')}
-            </div>
-          `
-          : '';
-
-        document.getElementById('result-slot').innerHTML = `
-          <div class="result-wrap">
-            <div class="result-head">ИТОГ БОЯ</div>
-            <div class="outcome-verdict ${lastBattle.isWin ? 'win' : 'loss'}">${esc(lastBattle.title)}</div>
-            <div class="outcome-sub">${esc(lastBattle.reason)}</div>
-
-            <div class="outcome-block-title">${esc(lastBattle.isWin ? d.rewardLbl : d.lossLbl)}</div>
-            <div class="outcome-line">${esc(lastBattle.summaryText)}</div>
-
-            <div class="outcome-block-title">${esc(d.dmgLbl)}</div>
-            <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myDmg}</div>
-            <div class="outcome-line">${esc(lastBattle.oppName)}: ${lastBattle.oppDmg}</div>
-
-            <div class="outcome-block-title">${esc(d.hpLbl)}</div>
-            <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myHp}</div>
-            <div class="outcome-line">${esc(lastBattle.oppName)}: ${lastBattle.oppHp}</div>
-
-            ${detailsHtml}
-          </div>
-        `;
-        return;
-      }
-
-      viewMode = 'arena';
-      arenaView.classList.remove('hidden');
-      resultView.classList.add('hidden');
-
-      renderLevelStrip();
-
-      const opp = getCurrentOpponentSpec(lang);
-      const duelSlot = document.getElementById('duel-slot');
-
-      if (!opp) {
-        duelSlot.innerHTML = `<div class="duel-box"><div>${esc(d.noPlayers)}</div></div>`;
-      } else {
-        const oppAvatar = opp.kind === 'pvp' ? opp.avatarUrl : '';
-        duelSlot.innerHTML = `
-          <div class="duel-box">
-            <div class="duel-names">
-              <span>${esc(myNameSafe)}</span>
-              <span class="duel-vs">VS</span>
-              <span>${esc(opp.name)}</span>
-            </div>
-            <div class="duel-portraits">
-              ${renderPortrait(playerAvatarUrl, '🐝', myNameSafe)}
-              <span class="duel-vs">⚔️</span>
-              ${renderPortrait(oppAvatar, opp.placeholderGlyph, opp.placeholderSub)}
-            </div>
-            <div class="stats-table">
-              <div class="stat-line"><span class="stat-left">${me.str}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.str}</span></div>
-              <div class="stat-line"><span class="stat-left">${me.def}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.def}</span></div>
-              <div class="stat-line"><span class="stat-left">${me.agi}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.agi}</span></div>
-              <div class="stat-line"><span class="stat-left">${me.hpCur}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.hpMax}</span></div>
-            </div>
-            <button type="button" class="btn-attack" id="btn-attack" ${battlesLeft <= 0 ? 'disabled' : ''}>${esc(d.attackBtn)}</button>
-            ${battlesLeft <= 0 ? `<div class="duel-desc">${esc(d.noBattles)}</div>` : `<div class="duel-desc">${esc(opp.desc)}</div>`}
-          </div>
-        `;
-        document.getElementById('btn-attack')?.addEventListener('click', handleAttack);
-      }
-    }
-
-    document.querySelectorAll('[data-mode]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        currentMode = btn.dataset.mode;
-        viewMode = 'arena';
-        await refreshPvpPool();
-        await renderAll();
-      });
-    });
-
-    document.getElementById('btn-back-arena')?.addEventListener('click', async () => {
-      viewMode = 'arena';
-      await renderAll();
-    });
-
-    document.getElementById('btn-toggle-details')?.addEventListener('click', async () => {
-      showDetails = !showDetails;
-      await renderAll();
-    });
-
-    document.getElementById('btn-next-fight')?.addEventListener('click', async () => {
-      if (pvpPool.length > 1) {
-        pvpIndex = (pvpIndex + 1) % pvpPool.length;
-      }
-      if (battlesLeft > 0) {
-        await handleAttack();
-      } else {
-        viewMode = 'arena';
-        await renderAll();
-      }
-    });
-
-    setInterval(async () => {
-      const gained = await syncBattleRegen(Date.now(), true);
-      updateRegenHudText();
-      if (gained) {
-        await renderAll();
-      }
-    }, 1000);
-
-    await syncBattleRegen(Date.now(), true);
-    await loadPlayerAvatar();
-    await renderAll();
-  </script>
-</body>
-</html>
+          changed
