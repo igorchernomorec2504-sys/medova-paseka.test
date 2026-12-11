@@ -2,6 +2,8 @@ import { supabase, getCurrentPlayer, setOnlineStatus } from './supabase.js';
 import { calculateLevelState } from './levels.js';
 
 const LANG_KEY = 'bp_lang';
+const MAX_BATTLES = 6;
+const REGEN_STEP_MS = 6 * 60 * 1000;
 
 const DICT = {
   ru: {
@@ -17,8 +19,7 @@ const DICT = {
     pollen: 'Пыльца',
     perga: 'Перга',
     battles: 'Бои',
-    clock: 'Время',
-    stats: 'Параметры'
+    clock: 'Время'
   },
   ua: {
     gameTitle: '🐝 Бджолині Війни 🐝',
@@ -33,8 +34,7 @@ const DICT = {
     pollen: 'Пилок',
     perga: 'Перга',
     battles: 'Бої',
-    clock: 'Час',
-    stats: 'Параметри'
+    clock: 'Час'
   }
 };
 
@@ -62,6 +62,13 @@ export function formatDuration(ms) {
   const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
   const s = String(totalSec % 60).padStart(2, '0');
   return `${h}:${m}:${s}`;
+}
+
+function formatRegenCountdown(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const s = String(totalSec % 60).padStart(2, '0');
+  return `${m}:${s}`;
 }
 
 export function formatClock(date = new Date()) {
@@ -94,18 +101,18 @@ function ensureHudStyles() {
       border-bottom: 1px solid #2f3b4e;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
       font-family: Arial, Helvetica, sans-serif;
-      color: #d9e2ef;
+      color: #e4ecf7;
       box-sizing: border-box;
     }
     .bp-hud-banner {
       text-align: center;
-      padding: 7px 10px 5px;
+      padding: 8px 10px 6px;
       background: linear-gradient(180deg, #253246 0%, #1c2432 100%);
       border-bottom: 1px solid #283447;
     }
     .bp-hud-title-link {
       display: inline-block;
-      font-size: 15px;
+      font-size: 17px;
       font-weight: 700;
       color: #f6c445;
       text-decoration: none;
@@ -116,30 +123,37 @@ function ensureHudStyles() {
       text-decoration: underline;
     }
     .bp-hud-sub {
-      font-size: 11px;
-      color: #9fb0c7;
-      margin-top: 1px;
+      font-size: 13px;
+      color: #a9bacf;
+      margin-top: 2px;
     }
     .bp-hud-body {
-      padding: 6px 8px;
-      font-size: 11px;
+      padding: 8px 10px;
+      font-size: 13px;
     }
     .bp-hud-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 7px;
+      gap: 9px;
     }
     .bp-hud-row + .bp-hud-row {
-      margin-top: 4px;
-      color: #9fb0c7;
+      margin-top: 6px;
+      color: #b4c4d8;
+      font-size: 13px;
     }
     .bp-hud-item {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
       white-space: nowrap;
+      font-weight: 600;
+    }
+    .bp-hud-regen {
+      color: #ffd55a;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
     }
     .bp-hud-nick {
       font-weight: 700;
@@ -159,8 +173,8 @@ function ensureHudStyles() {
       background: #e5484d;
       color: #fff;
       border-radius: 999px;
-      padding: 0 4px;
-      font-size: 10px;
+      padding: 0 5px;
+      font-size: 11px;
       font-weight: 700;
       margin-left: 2px;
     }
@@ -180,10 +194,10 @@ function ensureHudStyles() {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 9px 12px;
+      padding: 10px 12px;
       color: #eef3fa;
       text-decoration: none;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
       background: linear-gradient(180deg, #1f3044 0%, #141e2b 100%);
       border-bottom: 1px solid #233246;
@@ -296,14 +310,59 @@ export async function mountHud(player, options = {}) {
     document.body.prepend(hudEl);
   }
 
+  let battlesLeft = Math.max(0, Math.min(MAX_BATTLES, Number(player?.battles_left ?? MAX_BATTLES)));
+  let resetMs = player?.battles_reset_at ? new Date(player.battles_reset_at).getTime() : null;
+  if (resetMs && !Number.isFinite(resetMs)) resetMs = null;
+
+  const nowInit = Date.now();
+  let regenChanged = false;
+  if (battlesLeft >= MAX_BATTLES) {
+    battlesLeft = MAX_BATTLES;
+    if (resetMs !== null) {
+      resetMs = null;
+      regenChanged = true;
+    }
+  } else {
+    if (!resetMs) {
+      resetMs = nowInit + REGEN_STEP_MS;
+      regenChanged = true;
+    }
+    while (battlesLeft < MAX_BATTLES && resetMs && nowInit >= resetMs) {
+      battlesLeft += 1;
+      regenChanged = true;
+      if (battlesLeft >= MAX_BATTLES) {
+        battlesLeft = MAX_BATTLES;
+        resetMs = null;
+        break;
+      }
+      resetMs += REGEN_STEP_MS;
+    }
+  }
+
+  if (player && regenChanged) {
+    player.battles_left = battlesLeft;
+    player.battles_reset_at = resetMs ? new Date(resetMs).toISOString() : null;
+    supabase
+      .from('players')
+      .update({
+        battles_left: battlesLeft,
+        battles_reset_at: player.battles_reset_at
+      })
+      .eq('id', player.id)
+      .then(() => {});
+  }
+
   const levelState = calculateLevelState(player?.exp ?? 0, lang);
   const nick = player?.nickname || 'Игрок';
   const hpText = `${player?.hp_current ?? 50}/${player?.hp_max ?? 50}`;
   const honey = player?.honey ?? 0;
   const pollen = player?.pollen ?? 0;
   const perga = player?.perga ?? 0;
-  const battlesLeft = player?.battles_left ?? 6;
-  const statsText = `${player?.strength ?? 5}/${player?.power ?? 5}/${player?.speed ?? 5}`;
+
+  const regenText =
+    battlesLeft < MAX_BATTLES && resetMs
+      ? formatRegenCountdown(resetMs - Date.now())
+      : '';
 
   hudEl.innerHTML = `
     <div class="bp-hud-banner">
@@ -321,11 +380,10 @@ export async function mountHud(player, options = {}) {
         <span class="bp-hud-item" title="${t('honey')}">🍯 <span>${honey}</span></span>
         <span class="bp-hud-item" title="${t('pollen')}">🌼 <span>${pollen}</span></span>
         <span class="bp-hud-item" title="${t('perga')}">🥖 <span>${perga}</span></span>
-        <span class="bp-hud-item" title="${t('battles')}">⚔️ <span>${battlesLeft}/6</span></span>
+        <span class="bp-hud-item" title="${t('battles')}">⚔️ <span id="bp-hud-battles">${battlesLeft}/${MAX_BATTLES}</span><span id="bp-hud-regen" class="bp-hud-regen">${regenText ? ` (${regenText})` : ''}</span></span>
       </div>
       <div class="bp-hud-row">
         <span class="bp-hud-item" title="${t('clock')}">🕒 <span id="bp-hud-clock">${formatClock(new Date())}</span></span>
-        <span class="bp-hud-item" title="${t('stats')}">🛡️ <span>${statsText}</span></span>
       </div>
     </div>
   `;
@@ -333,12 +391,55 @@ export async function mountHud(player, options = {}) {
   mountBottomNav({ hide: hideBottomNav, exclude: excludeBottomNav });
 
   const clockEl = document.getElementById('bp-hud-clock');
+  const battlesEl = document.getElementById('bp-hud-battles');
+  const regenEl = document.getElementById('bp-hud-regen');
+
   if (window.__bpHudClockInterval) {
     clearInterval(window.__bpHudClockInterval);
   }
   window.__bpHudClockInterval = setInterval(() => {
+    const now = Date.now();
     if (clockEl) {
-      clockEl.textContent = formatClock(new Date());
+      clockEl.textContent = formatClock(new Date(now));
+    }
+
+    if (battlesLeft < MAX_BATTLES && resetMs) {
+      let ticked = false;
+      while (battlesLeft < MAX_BATTLES && resetMs && now >= resetMs) {
+        battlesLeft += 1;
+        ticked = true;
+        if (battlesLeft >= MAX_BATTLES) {
+          battlesLeft = MAX_BATTLES;
+          resetMs = null;
+          break;
+        }
+        resetMs += REGEN_STEP_MS;
+      }
+
+      if (ticked && player) {
+        player.battles_left = battlesLeft;
+        player.battles_reset_at = resetMs ? new Date(resetMs).toISOString() : null;
+        if (battlesEl) {
+          battlesEl.textContent = `${battlesLeft}/${MAX_BATTLES}`;
+        }
+        supabase
+          .from('players')
+          .update({
+            battles_left: battlesLeft,
+            battles_reset_at: player.battles_reset_at
+          })
+          .eq('id', player.id)
+          .then(() => {});
+      }
+
+      if (regenEl) {
+        regenEl.textContent =
+          battlesLeft < MAX_BATTLES && resetMs
+            ? ` (${formatRegenCountdown(resetMs - now)})`
+            : '';
+      }
+    } else if (regenEl) {
+      regenEl.textContent = '';
     }
   }, 1000);
 
