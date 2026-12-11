@@ -22,26 +22,37 @@
       max-width: 480px;
       margin: 0 auto;
       min-height: calc(100vh - 86px);
-      background: #131c26;
+      background: #0f1b29;
       border-left: 1px solid #263545;
       border-right: 1px solid #263545;
       display: flex;
       flex-direction: column;
     }
-    .sec-head {
-      padding: 7px 12px;
+    .top-brand {
+      padding: 8px 12px 4px;
       text-align: center;
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 1px;
       color: #f6c445;
-      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
-      border-top: 1px solid #2d4157;
-      border-bottom: 1px solid #2d4157;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      background: linear-gradient(180deg, #1a2d42 0%, #101d2c 100%);
+    }
+    .sec-head {
+      padding: 6px 12px 8px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #7cc4ff;
+      background: linear-gradient(90deg, rgba(22,42,66,0.2) 0%, rgba(44,82,126,0.65) 50%, rgba(22,42,66,0.2) 100%);
+      border-top: 1px solid #294563;
+      border-bottom: 1px solid #294563;
     }
     .wallet-bar {
-      padding: 9px 12px;
-      background: #182330;
-      border-bottom: 1px solid #223042;
+      padding: 8px 12px;
+      background: #152538;
+      border-bottom: 1px solid #233a54;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -51,14 +62,6 @@
     }
     .wallet-item {
       color: #ffd55a;
-    }
-    .cat-intro {
-      padding: 8px 12px;
-      text-align: center;
-      font-size: 12px;
-      color: #c5d4e8;
-      background: #15202c;
-      border-bottom: 1px solid #223042;
     }
     .banner-msg {
       margin: 8px 12px 0;
@@ -70,13 +73,13 @@
     }
     .banner-msg.ok {
       display: block;
-      background: rgba(46, 160, 67, 0.2);
+      background: rgba(46, 160, 67, 0.22);
       border: 1px solid #3fb950;
       color: #7ee787;
     }
     .banner-msg.err {
       display: block;
-      background: rgba(229, 72, 77, 0.2);
+      background: rgba(229, 72, 77, 0.22);
       border: 1px solid #e5484d;
       color: #ff9aa2;
     }
@@ -88,12 +91,12 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 12px;
-      background: linear-gradient(180deg, #1b2a3c 0%, #141f2c 100%);
-      border-top: 1px solid #273a50;
-      border-bottom: 1px solid #0d141c;
-      color: #eef3fa;
-      font-size: 13px;
+      padding: 11px 14px;
+      background: linear-gradient(180deg, #172a40 0%, #101e2e 100%);
+      border-top: 1px solid #243e5c;
+      border-bottom: 1px solid #09111a;
+      color: #f3f7fc;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       width: 100%;
@@ -101,17 +104,23 @@
       border-left: none;
       border-right: none;
     }
-    .cat-row:hover {
-      background: linear-gradient(180deg, #23364d 0%, #192738 100%);
+    .cat-row:hover,
+    .cat-row:active {
+      background: linear-gradient(180deg, #213c5c 0%, #162940 100%);
       color: #ffd55a;
     }
     .cat-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+    }
+    .cat-icon {
+      font-size: 16px;
+      width: 22px;
+      text-align: center;
     }
     .cat-arrow {
-      color: #55a6ff;
+      color: #6ab4ff;
       font-weight: 700;
     }
     .items-wrap {
@@ -122,49 +131,49 @@
     }
     .back-cat-btn {
       width: 100%;
-      padding: 8px 10px;
+      padding: 9px 10px;
       border-radius: 6px;
-      border: 1px solid #395370;
-      background: linear-gradient(180deg, #22354b 0%, #162332 100%);
+      border: 1px solid #3c5d82;
+      background: linear-gradient(180deg, #233b57 0%, #152538 100%);
       color: #ffd55a;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
     .item-card {
-      background: #182330;
-      border: 1px solid #2a3d52;
+      background: #152538;
+      border: 1px solid #2a4563;
       border-radius: 8px;
       padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
     }
     .item-title {
       font-size: 14px;
       font-weight: 700;
       color: #7cc4ff;
+      margin-bottom: 2px;
     }
     .item-line {
       font-size: 12px;
-      color: #dce7f5;
+      color: #e2ecf8;
       font-variant-numeric: tabular-nums;
     }
     .item-line.muted {
-      color: #9cb2cc;
+      color: #9cb4cf;
     }
     .item-actions {
       margin-top: 6px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
     .btn-buy {
-      padding: 7px 18px;
+      padding: 7px 20px;
       border-radius: 6px;
-      border: 1px solid #4c74a3;
-      background: linear-gradient(180deg, #2b496b 0%, #192b40 100%);
+      border: 1px solid #527fb3;
+      background: linear-gradient(180deg, #2f537d 0%, #1a304a 100%);
       color: #ffffff;
       font-size: 12px;
       font-weight: 700;
@@ -192,202 +201,222 @@
       text-decoration: none;
       font-size: 13px;
       font-weight: 700;
-      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
-      border-top: 1px solid #2c4159;
-      border-bottom: 1px solid #0e151d;
+      background: linear-gradient(180deg, #1d324a 0%, #132132 100%);
+      border-top: 1px solid #2b4666;
+      border-bottom: 1px solid #0a121c;
     }
     .menu-item:hover {
-      background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
+      background: linear-gradient(180deg, #274261 0%, #1a2d44 100%);
       color: #ffd55a;
     }
     .menu-arrow {
-      color: #55a6ff;
+      color: #6ab4ff;
       font-weight: 700;
-      letter-spacing: -1px;
     }
   </style>
 </head>
 <body>
   <div class="page-shell">
+    <div class="top-brand" id="brand-title">🐝 ПЧЕЛИНЫЕ ВОЙНЫ</div>
     <div class="sec-head" id="sec-title">ЛАВКА</div>
 
     <section class="wallet-bar">
       <span class="wallet-item" id="w-lvl">⭐ Ур. 1</span>
       <span class="wallet-item" id="w-honey">🍯 0</span>
-      <span class="wallet-item" id="w-slots">📦 0 / 100</span>
+      <span class="wallet-item" id="w-slots">📦 0 / 10</span>
     </section>
 
     <div class="banner-msg" id="banner-msg"></div>
 
     <div id="view-categories">
-      <div class="cat-intro" id="cat-intro">Выберите раздел лавки, чтобы подобрать снаряжение по уровню</div>
       <div class="cat-list" id="cat-list"></div>
     </div>
 
     <div id="view-items" style="display: none;">
       <div class="sec-head" id="cat-head">ОРУЖИЕ</div>
-      <div class="cat-intro" id="cat-sub">
-        В лавке можно приобрести снаряжение по уровню. Не забывайте обновлять его с ростом уровня!
-      </div>
       <div class="items-wrap" id="items-wrap"></div>
     </div>
 
     <nav class="menu-stack">
-      <a class="menu-item" href="./home.html">
-        <span id="m-home-house">🏠 Дом (хранилище и огород)</span>
+      <a class="menu-item" href="./pasika.html">
+        <span id="m-pasika">🏡 Пасека</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="./shop.html">
-        <span id="m-shop">🛒 Лавка ресурсов</span>
+      <a class="menu-item" href="./home.html">
+        <span id="m-home-house">🏠 Дом</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
       <a class="menu-item" href="./druid.html">
         <span id="m-druid">🌿 Друид</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="./apiary.html">
-        <span id="m-apiary">🏡 Назад на пасеку</span>
-        <span class="menu-arrow">&gt;&gt;</span>
-      </a>
       <a class="menu-item" href="../game.html">
-        <span id="m-home">↩️ На главную</span>
+        <span id="m-home">↩️ Главная</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
     </nav>
   </div>
 
   <script type="module">
-    import { supabase } from '../assets/supabase.js';
-    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
-    import { resolveEffectiveLevel } from '../assets/levels.js';
-
     const CATEGORIES = [
+      { id: 'potions', icon: '🧪', nameRu: 'Зелья', nameUa: 'Зілля' },
+      { id: 'scrolls', icon: '📜', nameRu: 'Свитки', nameUa: 'Сувої' },
       { id: 'weapons', icon: '🗡️', nameRu: 'Оружие', nameUa: 'Зброя' },
       { id: 'armor', icon: '🦺', nameRu: 'Доспехи', nameUa: 'Обладунки' },
       { id: 'helmets', icon: '⛑️', nameRu: 'Шлемы', nameUa: 'Шоломи' },
       { id: 'shields', icon: '🛡️', nameRu: 'Щиты', nameUa: 'Щити' },
       { id: 'gloves', icon: '🧤', nameRu: 'Перчатки', nameUa: 'Рукавиці' },
-      { id: 'boots', icon: '👢', nameRu: 'Поножи и сапоги', nameUa: 'Поножі та чоботи' },
-      { id: 'wings', icon: '🪽', nameRu: 'Крылья и шлейки', nameUa: 'Крила та шлейки' },
-      { id: 'potions', icon: '🧪', nameRu: 'Зелья', nameUa: 'Зілля' },
-      { id: 'scrolls', icon: '📜', nameRu: 'Свитки', nameUa: 'Сувої' },
+      { id: 'legs', icon: '🩳', nameRu: 'Поножи', nameUa: 'Поножі' },
+      { id: 'wings', icon: '🪽', nameRu: 'Шлейки', nameUa: 'Шлейки' },
+      { id: 'gifts', icon: '🎁', nameRu: 'Подарки', nameUa: 'Подарунки' },
+      { id: 'curses', icon: '💀', nameRu: 'Проклятия', nameUa: 'Прокляття' },
       { id: 'amulets', icon: '📿', nameRu: 'Амулеты', nameUa: 'Амулети' },
-      { id: 'chests', icon: '🧰', nameRu: 'Сундуки', nameUa: 'Скрині' }
+      { id: 'collars', icon: '🪢', nameRu: 'Ошейники', nameUa: 'Нашийники' },
+      { id: 'chests', icon: '🧰', nameRu: 'Сундуки', nameUa: 'Скрині' },
+      { id: 'city', icon: '🏘️', nameRu: 'Город', nameUa: 'Місто' }
     ];
 
     const ITEMS_BY_CAT = {
-      weapons: [
-        { id: 'w_sting_1', name: 'Жало', reqLvl: 1, str: 3, def: 0, hp: 0, priceHoney: 15 },
-        { id: 'w_sharp_3', name: 'Острое жало', reqLvl: 3, str: 7, def: 0, hp: 5, priceHoney: 35 },
-        { id: 'w_thin_5', name: 'Тонкое жало', reqLvl: 5, str: 12, def: 1, hp: 10, priceHoney: 70 },
-        { id: 'w_hyper_7', name: 'Сверхспособное жало', reqLvl: 7, str: 19, def: 2, hp: 15, priceHoney: 125 },
-        { id: 'w_royal_10', name: 'Королевское жало матки', reqLvl: 10, str: 30, def: 4, hp: 25, priceHoney: 220 }
-      ],
-      armor: [
-        { id: 'a_wax_1', name: 'Восковая накидка', reqLvl: 1, str: 0, def: 3, hp: 10, priceHoney: 15 },
-        { id: 'a_comb_3', name: 'Сотовый панцирь', reqLvl: 3, str: 1, def: 7, hp: 20, priceHoney: 38 },
-        { id: 'a_propolis_5', name: 'Прополисная броня', reqLvl: 5, str: 2, def: 12, hp: 35, priceHoney: 75 },
-        { id: 'a_amber_7', name: 'Янтарный доспех', reqLvl: 7, str: 3, def: 18, hp: 50, priceHoney: 130 },
-        { id: 'a_hive_10', name: 'Броня улья-крепости', reqLvl: 10, str: 5, def: 28, hp: 80, priceHoney: 230 }
-      ],
-      helmets: [
-        { id: 'h_cap_1', name: 'Пыльцовая шапочка', reqLvl: 1, str: 1, def: 2, hp: 5, priceHoney: 12 },
-        { id: 'h_bee_3', name: 'Шлем разведчика', reqLvl: 3, str: 2, def: 5, hp: 12, priceHoney: 30 },
-        { id: 'h_drone_5', name: 'Шлем трутня-стража', reqLvl: 5, str: 4, def: 9, hp: 20, priceHoney: 60 },
-        { id: 'h_crown_10', name: 'Венец пасечника', reqLvl: 10, str: 8, def: 18, hp: 45, priceHoney: 180 }
-      ],
-      shields: [
-        { id: 's_wood_1', name: 'Липовый щит', reqLvl: 1, str: 0, def: 3, hp: 8, priceHoney: 14 },
-        { id: 's_round_5', name: 'Круглый сотовый щит', reqLvl: 5, str: 1, def: 11, hp: 25, priceHoney: 65 },
-        { id: 's_heavy_10', name: 'Тяжёлый щит стража', reqLvl: 10, str: 3, def: 24, hp: 60, priceHoney: 195 }
-      ],
-      gloves: [
-        { id: 'g_1', name: 'Перчатки сборщика', reqLvl: 1, str: 2, def: 1, hp: 0, priceHoney: 12 },
-        { id: 'g_5', name: 'Укреплённые перчатки', reqLvl: 5, str: 6, def: 4, hp: 10, priceHoney: 55 },
-        { id: 'g_10', name: 'Перчатки мастера', reqLvl: 10, str: 14, def: 10, hp: 25, priceHoney: 165 }
-      ],
-      boots: [
-        { id: 'b_1', name: 'Сапоги луговые', reqLvl: 1, str: 1, def: 2, hp: 5, priceHoney: 12 },
-        { id: 'b_5', name: 'Сапоги скороходы', reqLvl: 5, str: 4, def: 6, hp: 15, priceHoney: 58 },
-        { id: 'b_10', name: 'Сапоги ветра', reqLvl: 10, str: 10, def: 14, hp: 35, priceHoney: 170 }
-      ],
-      wings: [
-        { id: 'wi_1', name: 'Шлейка трутня', reqLvl: 1, str: 2, def: 1, hp: 5, priceHoney: 16 },
-        { id: 'wi_5', name: 'Крылья медоноса', reqLvl: 5, str: 7, def: 5, hp: 15, priceHoney: 72 },
-        { id: 'wi_10', name: 'Крылья королевы', reqLvl: 10, str: 16, def: 12, hp: 40, priceHoney: 210 }
-      ],
       potions: [
-        { id: 'p_hp_1', name: 'Нектар здоровья (+30 HP)', reqLvl: 1, str: 0, def: 0, hp: 30, priceHoney: 10 },
-        { id: 'p_hp_5', name: 'Эликсир маточного молочка (+80 HP)', reqLvl: 5, str: 0, def: 0, hp: 80, priceHoney: 35 }
+        { id: 'pot_str_1', name: 'Нектар силы пчелы', reqLvl: 1, str: 3, def: 0, dex: 0, luck: 1, priceHoney: 12 },
+        { id: 'pot_def_2', name: 'Настой восковой защиты', reqLvl: 2, str: 0, def: 4, dex: 0, luck: 1, priceHoney: 18 },
+        { id: 'pot_dex_3', name: 'Эликсир полёта шмеля', reqLvl: 3, str: 1, def: 1, dex: 5, luck: 2, priceHoney: 30 },
+        { id: 'pot_luck_5', name: 'Цветочная роса везения', reqLvl: 5, str: 2, def: 2, dex: 3, luck: 8, priceHoney: 55 }
       ],
       scrolls: [
-        { id: 'sc_1', name: 'Свиток ярости улья', reqLvl: 1, str: 4, def: 0, hp: 0, priceHoney: 18 },
-        { id: 'sc_7', name: 'Свиток каменной коры', reqLvl: 7, str: 4, def: 12, hp: 20, priceHoney: 95 }
+        { id: 'scr_str_1', name: 'Свиток ярости роя', reqLvl: 1, str: 4, def: 0, dex: 1, luck: 0, priceHoney: 15 },
+        { id: 'scr_def_3', name: 'Свиток сотовой стены', reqLvl: 3, str: 0, def: 6, dex: 0, luck: 2, priceHoney: 34 },
+        { id: 'scr_dex_5', name: 'Свиток вихря крыльев', reqLvl: 5, str: 2, def: 2, dex: 8, luck: 3, priceHoney: 62 },
+        { id: 'scr_luck_7', name: 'Свиток золотой удачи', reqLvl: 7, str: 4, def: 4, dex: 5, luck: 12, priceHoney: 110 }
+      ],
+      weapons: [
+        { id: 'wep_1', name: 'Жало разведчика', reqLvl: 1, str: 4, def: 0, dex: 2, luck: 1, priceHoney: 16 },
+        { id: 'wep_3', name: 'Острое жало', reqLvl: 3, str: 8, def: 0, dex: 4, luck: 3, priceHoney: 38 },
+        { id: 'wep_5', name: 'Тонкое жало', reqLvl: 5, str: 13, def: 1, dex: 7, luck: 5, priceHoney: 72 },
+        { id: 'wep_7', name: 'Сверхспособное жало', reqLvl: 7, str: 20, def: 2, dex: 10, luck: 8, priceHoney: 125 },
+        { id: 'wep_10', name: 'Королевское жало матки', reqLvl: 10, str: 32, def: 4, dex: 15, luck: 14, priceHoney: 220 }
+      ],
+      armor: [
+        { id: 'arm_1', name: 'Восковая накидка', reqLvl: 1, str: 0, def: 4, dex: 1, luck: 1, priceHoney: 16 },
+        { id: 'arm_3', name: 'Сотовый панцирь', reqLvl: 3, str: 1, def: 8, dex: 2, luck: 3, priceHoney: 40 },
+        { id: 'arm_5', name: 'Прополисный доспех', reqLvl: 5, str: 2, def: 14, dex: 3, luck: 6, priceHoney: 78 },
+        { id: 'arm_10', name: 'Броня древнего улья', reqLvl: 10, str: 5, def: 30, dex: 6, luck: 12, priceHoney: 230 }
+      ],
+      helmets: [
+        { id: 'hel_1', name: 'Пыльцовая шапочка', reqLvl: 1, str: 1, def: 2, dex: 2, luck: 2, priceHoney: 14 },
+        { id: 'hel_4', name: 'Шлем трутня-стража', reqLvl: 4, str: 3, def: 7, dex: 4, luck: 4, priceHoney: 52 },
+        { id: 'hel_8', name: 'Венец медового короля', reqLvl: 8, str: 7, def: 15, dex: 8, luck: 10, priceHoney: 150 }
+      ],
+      shields: [
+        { id: 'shd_1', name: 'Липовый щит', reqLvl: 1, str: 0, def: 4, dex: 0, luck: 2, priceHoney: 15 },
+        { id: 'shd_5', name: 'Круглый сотовый щит', reqLvl: 5, str: 2, def: 12, dex: 1, luck: 6, priceHoney: 70 },
+        { id: 'shd_9', name: 'Щит янтарного роя', reqLvl: 9, str: 4, def: 22, dex: 3, luck: 11, priceHoney: 185 }
+      ],
+      gloves: [
+        { id: 'glv_1', name: 'Перчатки сборщика', reqLvl: 1, str: 2, def: 1, dex: 3, luck: 2, priceHoney: 14 },
+        { id: 'glv_5', name: 'Перчатки ловкого пчеловода', reqLvl: 5, str: 6, def: 3, dex: 9, luck: 6, priceHoney: 68 },
+        { id: 'glv_9', name: 'Перчатки мастера нектара', reqLvl: 9, str: 12, def: 7, dex: 16, luck: 12, priceHoney: 175 }
+      ],
+      legs: [
+        { id: 'leg_1', name: 'Поножи лугового бегуна', reqLvl: 1, str: 1, def: 2, dex: 3, luck: 1, priceHoney: 14 },
+        { id: 'leg_5', name: 'Поножи быстрого трутня', reqLvl: 5, str: 4, def: 7, dex: 9, luck: 5, priceHoney: 66 },
+        { id: 'leg_10', name: 'Поножи лесного вихря', reqLvl: 10, str: 9, def: 15, dex: 18, luck: 11, priceHoney: 205 }
+      ],
+      wings: [
+        { id: 'wng_1', name: 'Шлейка рабочего пчелёнка', reqLvl: 1, str: 2, def: 1, dex: 4, luck: 2, priceHoney: 18 },
+        { id: 'wng_5', name: 'Крылья медоносного ветра', reqLvl: 5, str: 7, def: 4, dex: 11, luck: 7, priceHoney: 80 },
+        { id: 'wng_10', name: 'Крылья златокрылой матки', reqLvl: 10, str: 15, def: 10, dex: 22, luck: 15, priceHoney: 240 }
+      ],
+      gifts: [
+        { id: 'gft_1', name: 'Банка свежего мёда', reqLvl: 1, str: 1, def: 1, dex: 1, luck: 4, priceHoney: 12 },
+        { id: 'gft_6', name: 'Подарок лесного духа', reqLvl: 6, str: 5, def: 5, dex: 5, luck: 12, priceHoney: 95 }
+      ],
+      curses: [
+        { id: 'crs_2', name: 'Проклятие осиного жала', reqLvl: 2, str: 6, def: 0, dex: 3, luck: 4, priceHoney: 28 },
+        { id: 'crs_7', name: 'Проклятие дикого шершня', reqLvl: 7, str: 16, def: 2, dex: 8, luck: 9, priceHoney: 135 }
       ],
       amulets: [
-        { id: 'am_1', name: 'Янтарный кулон', reqLvl: 1, str: 2, def: 2, hp: 10, priceHoney: 20 },
-        { id: 'am_8', name: 'Талисман старого дуба', reqLvl: 8, str: 9, def: 9, hp: 30, priceHoney: 140 }
+        { id: 'amu_1', name: 'Янтарный амулет удачи', reqLvl: 1, str: 1, def: 1, dex: 1, luck: 5, priceHoney: 18 },
+        { id: 'amu_5', name: 'Кулон клеверного листа', reqLvl: 5, str: 4, def: 4, dex: 5, luck: 11, priceHoney: 76 },
+        { id: 'amu_10', name: 'Амулет счастливой пасеки', reqLvl: 10, str: 10, def: 10, dex: 12, luck: 22, priceHoney: 215 }
+      ],
+      collars: [
+        { id: 'col_1', name: 'Ошейник стража улья', reqLvl: 1, str: 1, def: 3, dex: 1, luck: 2, priceHoney: 15 },
+        { id: 'col_6', name: 'Ошейник вожака роя', reqLvl: 6, str: 6, def: 10, dex: 6, luck: 8, priceHoney: 90 }
       ],
       chests: [
-        { id: 'ch_1', name: 'Малый восковой ларец', reqLvl: 1, str: 2, def: 2, hp: 15, priceHoney: 25 },
-        { id: 'ch_6', name: 'Большой медовый сундук', reqLvl: 6, str: 8, def: 8, hp: 40, priceHoney: 110 }
+        { id: 'chs_2', name: 'Малый восковой сундук', reqLvl: 2, str: 3, def: 3, dex: 3, luck: 5, priceHoney: 25 },
+        { id: 'chs_7', name: 'Большой медовый сундук', reqLvl: 7, str: 10, def: 10, dex: 10, luck: 14, priceHoney: 145 }
+      ],
+      city: [
+        { id: 'cit_1', name: 'Навес над пасекой', reqLvl: 1, str: 2, def: 4, dex: 1, luck: 3, priceHoney: 22 },
+        { id: 'cit_5', name: 'Цветочная аллея у дома', reqLvl: 5, str: 6, def: 8, dex: 6, luck: 10, priceHoney: 85 }
       ]
     };
 
     const I18N = {
       ru: {
+        brand: '🐝 ПЧЕЛИНЫЕ ВОЙНЫ',
         secTitle: 'ЛАВКА',
         lvlShort: (lvl) => `⭐ Ур. ${lvl}`,
-        catIntro: 'Выберите раздел лавки, чтобы подобрать снаряжение по уровню',
-        catSub: 'В лавке можно приобрести снаряжение по уровню. Не забывайте обновлять его с ростом уровня!',
-        backCat: '← Назад к списку категорий',
+        backCat: '← Назад к разделам лавки',
         reqLvl: (lvl) => `Уровень: ${lvl}`,
         statStr: (v) => `Сила: +${v}`,
         statDef: (v) => `Защита: +${v}`,
-        statHp: (v) => `Здоровье: +${v}`,
+        statDex: (v) => `Ловкость: +${v}`,
+        statLuck: (v) => `Везение: +${v}`,
         priceHoney: (p) => `Цена: ${p} мёда`,
-        ownedCnt: (n) => `В наличии: ${n} шт.`,
+        ownedCnt: (n) => `Куплено: ${n} шт.`,
         btnBuy: 'Купить',
         needLvl: (lvl) => `Нужен ${lvl} ур.`,
         noHoney: 'Недостаточно мёда!',
-        noSlots: 'Нет свободных мест в хранилище! Прокачайте Хранилище в Доме.',
+        noSlots: 'Нет свободных мест в хранилище! Улучшите Хранилище в Доме.',
         boughtOk: (name) => `Куплено «${name}» — бонус добавлен персонажу!`,
-        mHomeHouse: '🏠 Дом (хранилище и огород)',
-        mShop: '🛒 Лавка ресурсов',
+        mPasika: '🏡 Пасека',
+        mHomeHouse: '🏠 Дом',
         mDruid: '🌿 Друид',
-        mApiary: '🏡 Назад на пасеку',
-        mHome: '↩️ На главную'
+        mHome: '↩️ Главная'
       },
       ua: {
+        brand: '🐝 БДЖОЛИНІ ВІЙНИ',
         secTitle: 'ЛАВКА',
         lvlShort: (lvl) => `⭐ Рів. ${lvl}`,
-        catIntro: 'Оберіть розділ лавки, щоб підібрати спорядження за рівнем',
-        catSub: 'У лавці можна придбати спорядження за рівнем. Не забувайте оновлювати його зі зростанням рівня!',
-        backCat: '← Назад до списку категорій',
+        backCat: '← Назад до розділів лавки',
         reqLvl: (lvl) => `Рівень: ${lvl}`,
         statStr: (v) => `Сила: +${v}`,
         statDef: (v) => `Захист: +${v}`,
-        statHp: (v) => `Здоров’я: +${v}`,
+        statDex: (v) => `Спритність: +${v}`,
+        statLuck: (v) => `Везіння: +${v}`,
         priceHoney: (p) => `Ціна: ${p} меду`,
-        ownedCnt: (n) => `В наявності: ${n} шт.`,
+        ownedCnt: (n) => `Куплено: ${n} шт.`,
         btnBuy: 'Купити',
         needLvl: (lvl) => `Потрібен ${lvl} рів.`,
         noHoney: 'Недостатньо меду!',
         noSlots: 'Немає вільних місць у сховищі! Покращте Сховище в Будинку.',
         boughtOk: (name) => `Куплено «${name}» — бонус додано персонажу!`,
-        mHomeHouse: '🏠 Будинок (сховище та город)',
-        mShop: '🛒 Лавка ресурсів',
+        mPasika: '🏡 Пасіка',
+        mHomeHouse: '🏠 Будинок',
         mDruid: '🌿 Друїд',
-        mApiary: '🏡 Назад на пасеку',
-        mHome: '↩️ На головну'
+        mHome: '↩️ Головна'
       }
     };
 
-    let player = await initGamePage({ requireAuth: true });
-    if (!player) throw new Error('Unauthorized');
+    let supabase = null;
+    let mountHudFn = null;
+    let getLangFn = () => 'ru';
+    let resolveLvlFn = (p) => Number(p?.level) || 1;
+    let player = { id: 'local', level: 1, honey: 0 };
+    let owned = {};
+    let activeCategoryId = null;
+    let busy = false;
 
-    const itemsKey = `bp_lavka_items_${player.id}`;
-    const homeKey = `bp_home_state_${player.id}`;
+    function getItemsKey() {
+      return `bp_lavka_items_${player?.id || 'local'}`;
+    }
+
+    function getHomeKey() {
+      return `bp_home_state_${player?.id || 'local'}`;
+    }
 
     function normalizeOwned(raw) {
       if (!raw || typeof raw !== 'object') return {};
@@ -401,7 +430,7 @@
 
     function loadLocalOwned() {
       try {
-        const raw = localStorage.getItem(itemsKey);
+        const raw = localStorage.getItem(getItemsKey());
         return raw ? normalizeOwned(JSON.parse(raw)) : {};
       } catch (_) {
         return {};
@@ -410,14 +439,14 @@
 
     function saveLocalOwned(obj) {
       try {
-        localStorage.setItem(itemsKey, JSON.stringify(normalizeOwned(obj)));
+        localStorage.setItem(getItemsKey(), JSON.stringify(normalizeOwned(obj)));
       } catch (_) {}
     }
 
     async function persistOwnedToCloud(obj) {
       const clean = normalizeOwned(obj);
       saveLocalOwned(clean);
-      if (!player?.id) return;
+      if (!player?.id || player.id === 'local' || !supabase) return;
       try {
         await supabase.from('player_history').insert({
           player_id: player.id,
@@ -431,7 +460,7 @@
 
     async function loadOwned() {
       const localObj = loadLocalOwned();
-      if (!player?.id) return localObj;
+      if (!player?.id || player.id === 'local' || !supabase) return localObj;
       try {
         const { data, error } = await supabase
           .from('player_history')
@@ -456,27 +485,20 @@
           }
         }
       } catch (_) {}
-      if (Object.keys(localObj).length > 0) {
-        await persistOwnedToCloud(localObj);
-      }
       return localObj;
     }
 
     function getMaxSlots() {
       try {
-        const raw = localStorage.getItem(homeKey);
+        const raw = localStorage.getItem(getHomeKey());
         if (raw) {
           const parsed = JSON.parse(raw);
           const lvl = Math.max(1, Math.min(10, Number(parsed?.storageLvl) || 1));
-          return 100 + (lvl - 1) * 10;
+          return Math.min(100, Math.max(10, lvl * 10));
         }
       } catch (_) {}
-      return 100;
+      return 10;
     }
-
-    let owned = await loadOwned();
-    let activeCategoryId = null;
-    let busy = false;
 
     function showMsg(text, type = 'ok') {
       const el = document.getElementById('banner-msg');
@@ -486,41 +508,54 @@
 
     async function updatePlayerRow(updates) {
       const nextPlayer = { ...player, ...updates };
-      if (player?.id) {
-        const { data, error } = await supabase
-          .from('players')
-          .update(updates)
-          .eq('id', player.id)
-          .select('*')
-          .maybeSingle();
-        player = !error && data ? { ...nextPlayer, ...data } : nextPlayer;
+      if (player?.id && player.id !== 'local' && supabase) {
+        try {
+          const { data, error } = await supabase
+            .from('players')
+            .update(updates)
+            .eq('id', player.id)
+            .select('*')
+            .maybeSingle();
+          player = !error && data ? { ...nextPlayer, ...data } : nextPlayer;
+        } catch (_) {
+          player = nextPlayer;
+        }
       } else {
         player = nextPlayer;
       }
-      try {
-        await mountHud(player, { requireAuth: true });
-      } catch (_) {}
+      if (mountHudFn && player?.id && player.id !== 'local') {
+        try {
+          await mountHudFn(player, { requireAuth: true });
+        } catch (_) {}
+      }
+    }
+
+    function addStatToUpdates(updates, primaryKeys, addVal) {
+      if (!addVal || addVal <= 0) return;
+      for (const k of primaryKeys) {
+        if (k in player) {
+          updates[k] = (Number(player[k]) || 0) + addVal;
+        }
+      }
     }
 
     function renderAll() {
-      const lang = getLang();
+      const lang = getLangFn();
       const d = I18N[lang] || I18N.ru;
-      const lvl = resolveEffectiveLevel(player);
+      const lvl = Math.max(1, Number(resolveLvlFn(player)) || 1);
       const honey = Number(player.honey) || 0;
       const usedSlots = Object.values(owned).reduce((a, b) => a + b, 0);
       const maxSlots = getMaxSlots();
 
       document.documentElement.lang = lang;
+      document.getElementById('brand-title').textContent = d.brand;
       document.getElementById('sec-title').textContent = d.secTitle;
       document.getElementById('w-lvl').textContent = d.lvlShort(lvl);
       document.getElementById('w-honey').textContent = `🍯 ${honey}`;
       document.getElementById('w-slots').textContent = `📦 ${usedSlots} / ${maxSlots}`;
-      document.getElementById('cat-intro').textContent = d.catIntro;
-      document.getElementById('cat-sub').textContent = d.catSub;
+      document.getElementById('m-pasika').textContent = d.mPasika;
       document.getElementById('m-home-house').textContent = d.mHomeHouse;
-      document.getElementById('m-shop').textContent = d.mShop;
       document.getElementById('m-druid').textContent = d.mDruid;
-      document.getElementById('m-apiary').textContent = d.mApiary;
       document.getElementById('m-home').textContent = d.mHome;
 
       const viewCats = document.getElementById('view-categories');
@@ -534,7 +569,10 @@
           const title = lang === 'ua' ? c.nameUa : c.nameRu;
           return `
             <button type="button" class="cat-row" data-open-cat="${c.id}">
-              <span class="cat-left"><span>${c.icon}</span><span>${title}</span></span>
+              <span class="cat-left">
+                <span class="cat-icon">${c.icon}</span>
+                <span>${title}</span>
+              </span>
               <span class="cat-arrow">&gt;&gt;</span>
             </button>
           `;
@@ -558,12 +596,11 @@
             const slotsOk = usedSlots < maxSlots;
             const canBuy = !busy && lvlOk && honeyOk && slotsOk;
 
-            const lines = [
-              `<div class="item-line">${d.reqLvl(it.reqLvl)}</div>`
-            ];
+            const lines = [`<div class="item-line">${d.reqLvl(it.reqLvl)}</div>`];
             if (it.str > 0) lines.push(`<div class="item-line">${d.statStr(it.str)}</div>`);
             if (it.def > 0) lines.push(`<div class="item-line">${d.statDef(it.def)}</div>`);
-            if (it.hp > 0) lines.push(`<div class="item-line">${d.statHp(it.hp)}</div>`);
+            if (it.dex > 0) lines.push(`<div class="item-line">${d.statDex(it.dex)}</div>`);
+            if (it.luck > 0) lines.push(`<div class="item-line">${d.statLuck(it.luck)}</div>`);
             lines.push(`<div class="item-line">${d.priceHoney(it.priceHoney)}</div>`);
             lines.push(`<div class="item-line muted">${d.ownedCnt(cnt)}</div>`);
 
@@ -622,9 +659,9 @@
         const item = findItem(catId, itemId);
         if (!item) return;
 
-        const lang = getLang();
+        const lang = getLangFn();
         const d = I18N[lang] || I18N.ru;
-        const lvl = resolveEffectiveLevel(player);
+        const lvl = Math.max(1, Number(resolveLvlFn(player)) || 1);
         const honey = Number(player.honey) || 0;
         const usedSlots = Object.values(owned).reduce((a, b) => a + b, 0);
         const maxSlots = getMaxSlots();
@@ -646,21 +683,64 @@
         renderAll();
         try {
           const updates = { honey: honey - item.priceHoney };
-          if (item.str > 0) {
-            if ('strength' in player) updates.strength = (Number(player.strength) || 0) + item.str;
-            if ('attack' in player) updates.attack = (Number(player.attack) || 0) + item.str;
-          }
-          if (item.def > 0) {
-            if ('defense' in player) updates.defense = (Number(player.defense) || 0) + item.def;
-            if ('armor' in player) updates.armor = (Number(player.armor) || 0) + item.def;
-          }
-          if (item.hp > 0) {
-            if ('hp_max' in player) {
-              const nextMax = (Number(player.hp_max) || 50) + item.hp;
-              updates.hp_max = nextMax;
-              if ('hp_current' in player) {
-                updates.hp_current = Math.min(nextMax, (Number(player.hp_current) || nextMax) + item.hp);
-              }
-            } else if ('hp_current' in player) {
-              updates
+          addStatToUpdates(updates, ['strength', 'attack'], item.str);
+          addStatToUpdates(updates, ['defense', 'armor'], item.def);
+          addStatToUpdates(updates, ['dexterity', 'agility'], item.dex);
+          addStatToUpdates(updates, ['luck', 'fortune'], item.luck);
 
+          await updatePlayerRow(updates);
+          owned[item.id] = (owned[item.id] || 0) + 1;
+          await persistOwnedToCloud(owned);
+
+          if (player?.id && player.id !== 'local' && supabase) {
+            try {
+              await supabase.from('player_history').insert({
+                player_id: player.id,
+                kind: 'resource',
+                res_type: 'honey',
+                amount: -item.priceHoney,
+                details: {
+                  source: 'lavka',
+                  category: catId,
+                  item_id: item.id,
+                  name: item.name,
+                  str: item.str,
+                  def: item.def,
+                  dex: item.dex,
+                  luck: item.luck
+                }
+              });
+            } catch (_) {}
+          }
+
+          showMsg(d.boughtOk(item.name), 'ok');
+        } finally {
+          busy = false;
+          renderAll();
+        }
+      }
+    });
+
+    renderAll();
+
+    try {
+      const [sbMod, uiMod, lvlMod] = await Promise.all([
+        import('../assets/supabase.js'),
+        import('../assets/ui.js'),
+        import('../assets/levels.js')
+      ]);
+      supabase = sbMod.supabase;
+      mountHudFn = uiMod.mountHud;
+      getLangFn = uiMod.getLang;
+      resolveLvlFn = lvlMod.resolveEffectiveLevel;
+
+      const loadedPlayer = await uiMod.initGamePage({ requireAuth: true });
+      if (loadedPlayer) {
+        player = loadedPlayer;
+        owned = await loadOwned();
+        renderAll();
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
