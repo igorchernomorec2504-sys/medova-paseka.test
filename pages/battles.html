@@ -216,14 +216,22 @@
       text-align: right;
       padding-right: 12px;
       color: #f0f5fc;
+      font-variant-numeric: tabular-nums;
     }
     .stat-right {
       text-align: left;
       padding-left: 12px;
       color: #f0f5fc;
+      font-variant-numeric: tabular-nums;
     }
     .stat-ico {
       font-size: 15px;
+    }
+    .druid-plus {
+      color: #7ee787;
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: 3px;
     }
     .duel-actions {
       display: grid;
@@ -533,7 +541,8 @@
     const DEFAULT_MAX_BATTLES = 3;
     const DRUID_MAX_BATTLES = 6;
     const DEFAULT_REGEN_MS = 12 * 60 * 1000;
-    const DRUID_REGEN_MS = 6 * 60 * 1000;
+    const SMALL_CUBE_REGEN_MS = 6 * 60 * 1000;
+    const BIG_CUBE_REGEN_MS = 5 * 60 * 1000;
     const STRIKES_PER_SIDE = 3;
 
     const I18N = {
@@ -620,25 +629,88 @@
     let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
-    function isDruidActiveNow(nowMs = Date.now()) {
-      if (player?.druid_active === true) return true;
-      if (player?.druid_expires_at && new Date(player.druid_expires_at).getTime() > nowMs) return true;
+    const buffKey = `bp_druid_buffs_${player.id}`;
+    let druidState = {};
+
+    function parseDetails(raw) {
+      if (!raw) return {};
+      if (typeof raw === 'object') return raw;
       try {
-        const raw = localStorage.getItem(`bp_druid_buffs_${player.id}`);
+        return JSON.parse(raw) || {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function loadLocalDruidState() {
+      try {
+        const raw = localStorage.getItem(buffKey);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if ((Number(parsed?.druidExpiresAt) || 0) > nowMs) return true;
+          if (parsed && typeof parsed === 'object') return parsed;
         }
       } catch (_) {}
-      return false;
+      return {};
+    }
+
+    async function syncDruidStateFromCloud() {
+      druidState = loadLocalDruidState();
+      if (!player?.id) return druidState;
+      try {
+        const { data } = await supabase
+          .from('player_history')
+          .select('details, created_at')
+          .eq('player_id', player.id)
+          .eq('kind', 'druid_buffs')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (Array.isArray(data) && data.length > 0) {
+          const det = parseDetails(data[0].details);
+          if (det?.druid && typeof det.druid === 'object') {
+            druidState = det.druid;
+            try {
+              localStorage.setItem(buffKey, JSON.stringify(druidState));
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+      return druidState;
     }
 
     function getBattleLimits(nowMs = Date.now()) {
-      const druid = isDruidActiveNow(nowMs);
+      const bigExp = Number(druidState?.bigCubeExpiresAt) || 0;
+      const smallExp = Number(druidState?.smallCubeExpiresAt) || 0;
+      if (bigExp > nowMs) {
+        return { druid: true, maxBattles: DRUID_MAX_BATTLES, regenMs: BIG_CUBE_REGEN_MS };
+      }
+      if (smallExp > nowMs) {
+        return { druid: true, maxBattles: DRUID_MAX_BATTLES, regenMs: SMALL_CUBE_REGEN_MS };
+      }
+      if (
+        player?.druid_active === true ||
+        (player?.druid_expires_at && new Date(player.druid_expires_at).getTime() > nowMs) ||
+        (Number(druidState?.druidExpiresAt) || 0) > nowMs
+      ) {
+        return { druid: true, maxBattles: DRUID_MAX_BATTLES, regenMs: SMALL_CUBE_REGEN_MS };
+      }
+      return { druid: false, maxBattles: DEFAULT_MAX_BATTLES, regenMs: DEFAULT_REGEN_MS };
+    }
+
+    function getDruidStatBonuses(baseStr, baseDef, nowMs = Date.now()) {
+      const strActive =
+        (Number(druidState?.smallStrExpiresAt) || 0) > nowMs ||
+        (Number(druidState?.bigStrExpiresAt) || 0) > nowMs ||
+        (Number(druidState?.strExpiresAt) || 0) > nowMs;
+      const defActive =
+        (Number(druidState?.smallDefExpiresAt) || 0) > nowMs ||
+        (Number(druidState?.bigDefExpiresAt) || 0) > nowMs ||
+        (Number(druidState?.defExpiresAt) || 0) > nowMs;
+
       return {
-        druid,
-        maxBattles: druid ? DRUID_MAX_BATTLES : DEFAULT_MAX_BATTLES,
-        regenMs: druid ? DRUID_REGEN_MS : DEFAULT_REGEN_MS
+        strBonus: strActive ? Math.max(1, Math.round(baseStr * 0.35)) : 0,
+        defBonus: defActive ? Math.max(1, Math.round(baseDef * 0.35)) : 0
       };
     }
 
@@ -655,6 +727,8 @@
     let selectedLvl = heroLvl;
     let currentMode = null; // null = список выбора соперников
     let rollSeed = 1;
+
+    await syncDruidStateFromCloud();
 
     const initLimits = getBattleLimits(Date.now());
     let battlesLeft =
@@ -771,7 +845,7 @@
       }
     }
 
-    function getHeroStats(p) {
+    function getHeroStats(p, applyDruid = true) {
       const lvl = resolvePlayerLevel(p);
       const baseStr = Math.max(5, numVal(p, ['strength', 'attack', 'atk', 'str'], 10));
       const baseDef = Math.max(2, numVal(p, ['defense', 'defence', 'armor', 'def', 'power'], 5));
@@ -779,10 +853,16 @@
       const hpMax = Math.max(50, numVal(p, ['hp_max', 'max_hp'], 50 + lvl * 25));
       const hpCur = Math.max(1, Math.min(hpMax, numVal(p, ['hp_current', 'current_hp', 'hp'], hpMax)));
 
+      const bonuses = applyDruid ? getDruidStatBonuses(baseStr, baseDef, Date.now()) : { strBonus: 0, defBonus: 0 };
+
       return {
         lvl,
-        str: baseStr,
-        def: baseDef,
+        baseStr,
+        baseDef,
+        strBonus: bonuses.strBonus,
+        defBonus: bonuses.defBonus,
+        str: baseStr + bonuses.strBonus,
+        def: baseDef + bonuses.defBonus,
         agi: baseAgi,
         hpCur,
         hpMax
@@ -881,7 +961,7 @@
     function getCurrentOpponentSpec(lang) {
       if (!currentMode) return null;
       const d = I18N[lang] || I18N.ru;
-      const me = getHeroStats(player);
+      const me = getHeroStats(player, true);
       const lvlScale = 1 + (selectedLvl - heroLvl) * 0.12;
 
       if (currentMode === 'merc_wasp') {
@@ -937,7 +1017,7 @@
 
       if (pvpPool.length > 0) {
         const op = pvpPool[pvpIndex % pvpPool.length];
-        const opStats = getHeroStats(op);
+        const opStats = getHeroStats(op, false);
         const opName = op.nickname || op.username || `Игрок #${op.player_num || ''}`;
         return {
           kind: 'pvp',
@@ -1036,7 +1116,7 @@
 
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const me = getHeroStats(player);
+      const me = getHeroStats(player, true);
       myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
 
       const opp = getCurrentOpponentSpec(lang);
@@ -1255,10 +1335,17 @@
       `;
     }
 
+    function formatMyStatWithDruid(baseVal, bonusVal) {
+      if (bonusVal > 0) {
+        return `${baseVal} <span class="druid-plus">(+${bonusVal})</span>`;
+      }
+      return `${baseVal}`;
+    }
+
     async function renderAll() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const me = getHeroStats(player);
+      const me = getHeroStats(player, true);
       myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
 
       document.documentElement.lang = lang;
@@ -1386,8 +1473,8 @@
               ${renderPortrait(oppAvatar, opp.placeholderGlyph, opp.placeholderSub)}
             </div>
             <div class="stats-table">
-              <div class="stat-line"><span class="stat-left">${me.str}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.str}</span></div>
-              <div class="stat-line"><span class="stat-left">${me.def}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.def}</span></div>
+              <div class="stat-line"><span class="stat-left">${formatMyStatWithDruid(me.baseStr, me.strBonus)}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.str}</span></div>
+              <div class="stat-line"><span class="stat-left">${formatMyStatWithDruid(me.baseDef, me.defBonus)}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.def}</span></div>
               <div class="stat-line"><span class="stat-left">${me.agi}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.agi}</span></div>
               <div class="stat-line"><span class="stat-left">${me.hpCur}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.hpMax}</span></div>
             </div>
