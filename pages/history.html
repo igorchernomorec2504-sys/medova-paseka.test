@@ -86,6 +86,7 @@
       gap: 8px;
     }
     .log-card {
+      width: 100%;
       background: #182330;
       border: 1px solid #2a3c52;
       border-radius: 7px;
@@ -94,6 +95,15 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      color: inherit;
+      text-align: left;
+    }
+    .log-card.clickable {
+      cursor: pointer;
+    }
+    .log-card.clickable:hover {
+      background: #1f2e40;
+      border-color: #456282;
     }
     .log-main {
       min-width: 0;
@@ -149,12 +159,85 @@
       border: 1px dashed #2b3d52;
       border-radius: 7px;
     }
+    .battle-detail-wrap {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .detail-card {
+      background: #182330;
+      border: 1px solid #2a3c52;
+      border-radius: 7px;
+      padding: 10px;
+    }
+    .detail-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #283a4f;
+    }
+    .detail-opp {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .detail-date {
+      font-size: 11px;
+      color: #9fb0c7;
+      margin-top: 2px;
+    }
+    .detail-sec-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #67d4ff;
+      margin-top: 8px;
+      margin-bottom: 3px;
+    }
+    .detail-sec-title:first-child {
+      margin-top: 0;
+    }
+    .detail-text {
+      font-size: 12px;
+      color: #eef3fa;
+    }
+    .rounds-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 4px;
+    }
+    .round-item {
+      background: #121b26;
+      border: 1px solid #25364a;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 12px;
+    }
+    .round-title {
+      font-weight: 700;
+      color: #f6c445;
+      margin-bottom: 3px;
+    }
+    .round-atk-me {
+      color: #eef3fa;
+    }
+    .round-atk-opp {
+      color: #ff8c94;
+      margin-top: 2px;
+    }
     .menu-stack {
       display: flex;
       flex-direction: column;
       margin-top: auto;
     }
-    .menu-item {
+    .menu-item,
+    .menu-btn {
+      width: 100%;
+      border: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -166,8 +249,11 @@
       background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
       border-top: 1px solid #2c4159;
       border-bottom: 1px solid #0e151d;
+      cursor: pointer;
+      text-align: left;
     }
-    .menu-item:hover {
+    .menu-item:hover,
+    .menu-btn:hover {
       background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
       color: #ffd55a;
     }
@@ -176,36 +262,57 @@
       font-weight: 700;
       letter-spacing: -1px;
     }
+    .hidden {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
   <div class="page-shell">
-    <div class="sec-head" id="sec-head">📜 История ресурсов и боёв</div>
+    <div id="list-view">
+      <div class="sec-head" id="sec-head">📜 История ресурсов и боёв</div>
 
-    <div class="tabs-bar">
-      <button type="button" class="tab-btn active" id="tab-res">🍯 Ресурсы</button>
-      <button type="button" class="tab-btn" id="tab-battles">⚔️ Бои</button>
+      <div class="tabs-bar">
+        <button type="button" class="tab-btn active" id="tab-res">🍯 Ресурсы</button>
+        <button type="button" class="tab-btn" id="tab-battles">⚔️ Бои</button>
+      </div>
+
+      <div class="filter-bar" id="res-filters">
+        <button type="button" class="filter-chip active" data-res="all" id="f-all">Все</button>
+        <button type="button" class="filter-chip" data-res="honey" id="f-honey">🍯 Мёд</button>
+        <button type="button" class="filter-chip" data-res="pollen" id="f-pollen">🌼 Пыльца</button>
+        <button type="button" class="filter-chip" data-res="perga" id="f-perga">🥖 Перга</button>
+      </div>
+
+      <main class="log-list" id="log-list"></main>
+
+      <nav class="menu-stack">
+        <a class="menu-item" href="../account.html">
+          <span id="m-acc">👤 Аккаунт</span>
+          <span class="menu-arrow">&gt;&gt;</span>
+        </a>
+        <a class="menu-item" href="../game.html">
+          <span id="m-home">↩️ На главную</span>
+          <span class="menu-arrow">&gt;&gt;</span>
+        </a>
+      </nav>
     </div>
 
-    <div class="filter-bar" id="res-filters">
-      <button type="button" class="filter-chip active" data-res="all" id="f-all">Все</button>
-      <button type="button" class="filter-chip" data-res="honey" id="f-honey">🍯 Мёд</button>
-      <button type="button" class="filter-chip" data-res="pollen" id="f-pollen">🌼 Пыльца</button>
-      <button type="button" class="filter-chip" data-res="perga" id="f-perga">🥖 Перга</button>
+    <div id="battle-detail-view" class="hidden">
+      <div class="sec-head" id="detail-head">⚔️ Детали боя</div>
+      <div class="battle-detail-wrap" id="battle-detail-body"></div>
+
+      <nav class="menu-stack">
+        <button type="button" class="menu-btn" id="btn-back-list">
+          <span id="m-back">↩️ Назад</span>
+          <span class="menu-arrow">&gt;&gt;</span>
+        </button>
+        <a class="menu-item" href="../game.html">
+          <span id="m-home-detail">🏠 На главную</span>
+          <span class="menu-arrow">&gt;&gt;</span>
+        </a>
+      </nav>
     </div>
-
-    <main class="log-list" id="log-list"></main>
-
-    <nav class="menu-stack">
-      <a class="menu-item" href="../account.html">
-        <span id="m-acc">👤 Аккаунт</span>
-        <span class="menu-arrow">&gt;&gt;</span>
-      </a>
-      <a class="menu-item" href="../game.html">
-        <span id="m-home">↩️ На главную</span>
-        <span class="menu-arrow">&gt;&gt;</span>
-      </a>
-    </nav>
   </div>
 
   <script type="module">
@@ -215,6 +322,7 @@
     const I18N = {
       ru: {
         secHead: '📜 История ресурсов и боёв',
+        detailHead: '⚔️ Детали боя',
         tabRes: '🍯 Ресурсы',
         tabBattles: '⚔️ Бои',
         fAll: 'Все',
@@ -227,6 +335,14 @@
         loss: 'Поражение',
         mAcc: '👤 Аккаунт',
         mHome: '↩️ На главную',
+        mHomeDetail: '🏠 На главную',
+        mBack: '↩️ Назад',
+        summaryLbl: 'Итог / Награда / Потеря:',
+        dmgLbl: 'Нанесённый урон:',
+        hpLbl: 'Осталось здоровья:',
+        roundsLbl: 'Ход боя (3 раунда):',
+        roundWord: 'Раунд',
+        noRounds: 'Данные по раундам для этого боя не записаны.',
         resNames: {
           honey: '🍯 Мёд',
           pollen: '🌼 Пыльца',
@@ -235,6 +351,7 @@
       },
       ua: {
         secHead: '📜 Історія ресурсів та боїв',
+        detailHead: '⚔️ Деталі бою',
         tabRes: '🍯 Ресурси',
         tabBattles: '⚔️ Бої',
         fAll: 'Усі',
@@ -247,6 +364,14 @@
         loss: 'Поразка',
         mAcc: '👤 Акаунт',
         mHome: '↩️ На головну',
+        mHomeDetail: '🏠 На головну',
+        mBack: '↩️ Назад',
+        summaryLbl: 'Підсумок / Нагорода / Втрата:',
+        dmgLbl: 'Завдана шкода:',
+        hpLbl: 'Залишилось здоров’я:',
+        roundsLbl: 'Хід бою (3 раунди):',
+        roundWord: 'Раунд',
+        noRounds: 'Дані по раундах для цього бою не записані.',
         resNames: {
           honey: '🍯 Мед',
           pollen: '🌼 Пилок',
@@ -267,7 +392,11 @@
     let activeTab = 'resources';
     let activeResFilter = 'all';
     let historyRows = [];
+    let selectedBattleRow = null;
 
+    const listViewEl = document.getElementById('list-view');
+    const detailViewEl = document.getElementById('battle-detail-view');
+    const detailBodyEl = document.getElementById('battle-detail-body');
     const tabResBtn = document.getElementById('tab-res');
     const tabBattlesBtn = document.getElementById('tab-battles');
     const filtersEl = document.getElementById('res-filters');
@@ -317,6 +446,98 @@
         return;
       }
       historyRows = Array.isArray(data) ? data : [];
+    }
+
+    function renderBattleDetail() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      if (!selectedBattleRow) {
+        listViewEl.classList.remove('hidden');
+        detailViewEl.classList.add('hidden');
+        return;
+      }
+
+      listViewEl.classList.add('hidden');
+      detailViewEl.classList.remove('hidden');
+
+      document.getElementById('detail-head').textContent = d.detailHead;
+      document.getElementById('m-back').textContent = d.mBack;
+      document.getElementById('m-home-detail').textContent = d.mHomeDetail;
+
+      const det = parseBattleDetails(selectedBattleRow.details);
+      const won = typeof det.won === 'boolean' ? det.won : Number(selectedBattleRow.amount ?? 0) >= 0;
+      const oppName = selectedBattleRow.title || (lang === 'ua' ? 'Бій' : 'Бой');
+      const myName = det.myName || player.nickname || (lang === 'ua' ? 'Ти' : 'Ты');
+      const oppLabel = det.oppName || oppName;
+      const timeStr = formatTime(selectedBattleRow.created_at, lang);
+      const xpPart = det.xpGain ? `+${Number(det.xpGain)} XP` : '';
+      const rewardPart =
+        lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
+      const summaryText = [xpPart, rewardPart].filter(Boolean).join(' · ');
+
+      const rounds = Array.isArray(det.rounds) ? det.rounds : [];
+      const roundsHtml = rounds.length
+        ? rounds
+            .map((rd, index) => {
+              const rNum = rd.roundNum || index + 1;
+              return `
+                <div class="round-item">
+                  <div class="round-title">${esc(d.roundWord)} ${rNum}</div>
+                  ${rd.meText ? `<div class="round-atk-me">${esc(rd.meText)}</div>` : ''}
+                  ${rd.oppText ? `<div class="round-atk-opp">${esc(rd.oppText)}</div>` : ''}
+                </div>
+              `;
+            })
+            .join('')
+        : `<div class="empty-box">${esc(d.noRounds)}</div>`;
+
+      const hasDmg = det.myDmg !== undefined || det.oppDmg !== undefined;
+      const hasHp = det.myHp !== undefined || det.oppHp !== undefined;
+
+      detailBodyEl.innerHTML = `
+        <div class="detail-card">
+          <div class="detail-header">
+            <div>
+              <div class="detail-opp">${esc(oppName)}</div>
+              ${timeStr ? `<div class="detail-date">${esc(timeStr)}</div>` : ''}
+            </div>
+            <span class="${won ? 'badge-win' : 'badge-loss'}">${won ? d.win : d.loss}</span>
+          </div>
+
+          ${
+            summaryText
+              ? `
+                <div class="detail-sec-title">${esc(d.summaryLbl)}</div>
+                <div class="detail-text">${esc(summaryText)}</div>
+              `
+              : ''
+          }
+
+          ${
+            hasDmg
+              ? `
+                <div class="detail-sec-title">${esc(d.dmgLbl)}</div>
+                <div class="detail-text">${esc(myName)}: ${Number(det.myDmg ?? 0)}</div>
+                <div class="detail-text">${esc(oppLabel)}: ${Number(det.oppDmg ?? 0)}</div>
+              `
+              : ''
+          }
+
+          ${
+            hasHp
+              ? `
+                <div class="detail-sec-title">${esc(d.hpLbl)}</div>
+                <div class="detail-text">${esc(myName)}: ${Math.max(1, Number(det.myHp ?? 1))}</div>
+                <div class="detail-text">${esc(oppLabel)}: ${Math.max(0, Number(det.oppHp ?? 0))}</div>
+              `
+              : ''
+          }
+
+          <div class="detail-sec-title">${esc(d.roundsLbl)}</div>
+          <div class="rounds-stack">${roundsHtml}</div>
+        </div>
+      `;
     }
 
     async function renderLog() {
@@ -388,47 +609,67 @@
         }
 
         logListEl.innerHTML = battles
-          .map((b) => {
+          .map((b, idx) => {
             const det = parseBattleDetails(b.details);
             const won = typeof det.won === 'boolean' ? det.won : Number(b.amount ?? 0) >= 0;
             const opp = esc(b.title || (lang === 'ua' ? 'Бій' : 'Бой'));
-            const reward = lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
+            const reward =
+              lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
             const timeStr = formatTime(b.created_at, lang);
             const xpPart = det.xpGain ? `+${Number(det.xpGain)} XP` : '';
             const extra = [xpPart, reward, timeStr].filter(Boolean).join(' · ');
 
             return `
-              <article class="log-card">
+              <button type="button" class="log-card clickable" data-battle-idx="${idx}">
                 <div class="log-main">
                   <div class="log-title">${opp}</div>
                   ${extra ? `<div class="log-sub">${esc(extra)}</div>` : ''}
                 </div>
                 <span class="${won ? 'badge-win' : 'badge-loss'}">${won ? d.win : d.loss}</span>
-              </article>
+              </button>
             `;
           })
           .join('');
+
+        logListEl.querySelectorAll('[data-battle-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.battleIdx);
+            selectedBattleRow = battles[idx] || null;
+            renderBattleDetail();
+          });
+        });
       }
     }
 
-    tabResBtn.addEventListener('click', () => {
+    tabResBtn.addEventListener('click', async () => {
       activeTab = 'resources';
-      renderLog();
+      selectedBattleRow = null;
+      renderBattleDetail();
+      await renderLog();
     });
 
-    tabBattlesBtn.addEventListener('click', () => {
+    tabBattlesBtn.addEventListener('click', async () => {
       activeTab = 'battles';
-      renderLog();
+      selectedBattleRow = null;
+      renderBattleDetail();
+      await renderLog();
     });
 
     filtersEl.querySelectorAll('.filter-chip').forEach((chip) => {
-      chip.addEventListener('click', () => {
+      chip.addEventListener('click', async () => {
         activeResFilter = chip.dataset.res;
-        renderLog();
+        await renderLog();
       });
     });
 
+    document.getElementById('btn-back-list').addEventListener('click', async () => {
+      selectedBattleRow = null;
+      renderBattleDetail();
+      await renderLog();
+    });
+
     await loadHistoryFromDb();
+    renderBattleDetail();
     await renderLog();
   </script>
 </body>
