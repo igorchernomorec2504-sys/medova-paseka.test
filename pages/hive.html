@@ -330,34 +330,87 @@
     const storageKey = `bp_hive_state_${player.id}`;
 
     function getFrameCost(targetFrameNumber) {
-      // 2-я рамка стоит 50 мёда, далее плавный шаг
       if (targetFrameNumber <= 2) return 50;
       return 50 + (targetFrameNumber - 2) * 25;
     }
 
-    function loadHiveState() {
+    function normalizeHives(rawHives) {
+      if (!Array.isArray(rawHives)) return [];
+      return rawHives.slice(0, MAX_HIVES).map((h, i) => ({
+        id: Number(h?.id) || i + 1,
+        frames: Math.max(1, Math.min(MAX_FRAMES_PER_HIVE, Number(h?.frames) || 1)),
+        lastCollectMs: Number(h?.lastCollectMs) || Date.now()
+      }));
+    }
+
+    function loadLocalHiveState() {
       try {
         const raw = localStorage.getItem(storageKey);
         if (!raw) return { hives: [] };
         const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed?.hives)) return { hives: [] };
-        return {
-          hives: parsed.hives.slice(0, MAX_HIVES).map((h, i) => ({
-            id: Number(h.id) || i + 1,
-            frames: Math.max(1, Math.min(MAX_FRAMES_PER_HIVE, Number(h.frames) || 1)),
-            lastCollectMs: Number(h.lastCollectMs) || Date.now()
-          }))
-        };
+        return { hives: normalizeHives(parsed?.hives) };
       } catch (_) {
         return { hives: [] };
       }
     }
 
-    function saveHiveState(state) {
-      localStorage.setItem(storageKey, JSON.stringify(state));
+    function saveLocalHiveState(state) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({ hives: normalizeHives(state?.hives) }));
+      } catch (_) {}
     }
 
-    let hiveState = loadHiveState();
+    async function persistHiveStateToCloud(state) {
+      const cleanHives = normalizeHives(state?.hives);
+      saveLocalHiveState({ hives: cleanHives });
+      if (!player?.id) return;
+
+      try {
+        await supabase.from('player_history').insert({
+          player_id: player.id,
+          kind: 'hive_state',
+          res_type: 'pollen',
+          amount: cleanHives.length,
+          details: { hives: cleanHives, saved_at: Date.now() }
+        });
+      } catch (_) {}
+    }
+
+    async function loadHiveState() {
+      const localState = loadLocalHiveState();
+      if (!player?.id) return localState;
+
+      try {
+        const { data, error } = await supabase
+          .from('player_history')
+          .select('details, created_at')
+          .eq('player_id', player.id)
+          .eq('kind', 'hive_state')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (!error && Array.isArray(data) && data.length > 0) {
+          const det =
+            typeof data[0].details === 'string'
+              ? JSON.parse(data[0].details)
+              : data[0].details;
+          const cloudHives = normalizeHives(det?.hives);
+          if (cloudHives.length > 0) {
+            const cloudState = { hives: cloudHives };
+            saveLocalHiveState(cloudState);
+            return cloudState;
+          }
+        }
+      } catch (_) {}
+
+      if (localState.hives.length > 0) {
+        await persistHiveStateToCloud(localState);
+      }
+      return localState;
+    }
+
+    let hiveState = await loadHiveState();
     let busy = false;
 
     function showMsg(text, type = 'ok') {
@@ -568,7 +621,7 @@
         }
 
         hive.lastCollectMs = nowMs;
-        saveHiveState(hiveState);
+        await persistHiveStateToCloud(hiveState);
 
         await logHistory('resource', 'pollen', amount, {
           source: 'hive',
@@ -611,7 +664,7 @@
 
         hive.frames += 1;
         hive.lastCollectMs = nowMs;
-        saveHiveState(hiveState);
+        await persistHiveStateToCloud(hiveState);
 
         await logHistory('resource', 'honey', -cost, {
           source: 'hive_frame',
@@ -648,7 +701,7 @@
           frames: 1,
           lastCollectMs: Date.now()
         });
-        saveHiveState(hiveState);
+        await persistHiveStateToCloud(hiveState);
 
         await logHistory('resource', 'honey', -price, {
           source: 'buy_hive',
@@ -679,4 +732,3 @@
   </script>
 </body>
 </html>
-
