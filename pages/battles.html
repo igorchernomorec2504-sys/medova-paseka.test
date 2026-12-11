@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Пчелиные Войны — Схватки и бои</title>
+  <title>Пчелиные Войны — Арена и бои</title>
   <style>
     * {
       box-sizing: border-box;
@@ -11,8 +11,8 @@
       padding: 0;
     }
     body {
-      background: #14171d;
-      color: #eef1f6;
+      background: #0d131a;
+      color: #eef3fa;
       font-family: Arial, Helvetica, sans-serif;
       font-size: 13px;
       line-height: 1.35;
@@ -22,191 +22,310 @@
       max-width: 480px;
       margin: 0 auto;
       min-height: calc(100vh - 86px);
-      background: #131c26;
-      border-left: 1px solid #263545;
-      border-right: 1px solid #263545;
+      background: #101924;
+      border-left: 1px solid #24364a;
+      border-right: 1px solid #24364a;
       display: flex;
       flex-direction: column;
+    }
+    .arena-banner-wrap {
+      padding: 8px 10px 4px;
+      background: #0e1620;
+    }
+    .arena-banner {
+      width: 100%;
+      height: 112px;
+      border-radius: 6px;
+      border: 1px solid #354d69;
+      background: linear-gradient(135deg, #27391c 0%, #3b2d12 50%, #1c2c3d 100%);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .arena-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .arena-banner-fallback {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #ffd55a;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
     }
     .sec-head {
       padding: 7px 12px;
       text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: #67d4ff;
+      background: linear-gradient(90deg, rgba(24,42,62,0.2) 0%, rgba(42,74,108,0.65) 50%, rgba(24,42,62,0.2) 100%);
+      border-top: 1px solid #283f59;
+      border-bottom: 1px solid #283f59;
+    }
+    .sub-caption {
+      text-align: center;
+      padding: 7px 12px 4px;
+      font-size: 13px;
+      color: #dce7f5;
+    }
+    .search-pill {
+      margin: 4px 14px 8px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #3c5470;
+      background: linear-gradient(180deg, #243447 0%, #172230 100%);
+      color: #eef4fc;
       font-size: 13px;
       font-weight: 700;
-      color: #f6c445;
-      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
-      border-top: 1px solid #2d4157;
-      border-bottom: 1px solid #2d4157;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
-    .status-strip {
+    .lvl-block-title {
+      text-align: center;
+      font-size: 13px;
+      color: #c8d7ea;
+      margin-bottom: 7px;
+    }
+    .lvl-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      padding: 0 10px 10px;
+    }
+    .lvl-btn {
+      padding: 6px 4px;
+      border-radius: 4px;
+      border: 1px solid #324761;
+      background: linear-gradient(180deg, #1d2d40 0%, #14202e 100%);
+      color: #d9e6f5;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lvl-btn.is-hero {
+      border-color: #f6c445;
+      color: #ffd55a;
+    }
+    .lvl-btn.active {
+      background: linear-gradient(180deg, #35567a 0%, #233a54 100%);
+      border-color: #67d4ff;
+      color: #ffffff;
+    }
+    .duel-box {
+      margin: 8px 10px;
+      padding: 10px;
+      border-radius: 7px;
+      background: #152232;
+      border: 1px solid #2e4561;
+    }
+    .duel-names {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding: 7px 12px;
-      background: #182330;
-      border-bottom: 1px solid #26374b;
-      font-size: 11px;
-      color: #c7d5e6;
-    }
-    .status-strip strong {
-      color: #ffd55a;
-    }
-    .tabs-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: #101720;
-      border-bottom: 1px solid #28384c;
-    }
-    .tab-btn {
-      padding: 9px 8px;
-      background: transparent;
-      border: 0;
-      border-bottom: 2px solid transparent;
-      color: #9fb0c7;
-      font-size: 12px;
+      gap: 8px;
+      font-size: 13px;
       font-weight: 700;
-      cursor: pointer;
+      margin-bottom: 8px;
     }
-    .tab-btn.active {
-      color: #f6c445;
-      border-bottom-color: #f6c445;
-      background: #182330;
+    .duel-vs {
+      color: #9fb2c9;
+      font-size: 12px;
     }
-    .battle-body {
-      padding: 10px;
+    .duel-portraits {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .portrait-card {
+      height: 112px;
+      border-radius: 6px;
+      border: 1px solid #486382;
+      background: #0e1620;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .portrait-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .portrait-placeholder {
+      width: 100%;
+      height: 100%;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-    }
-    .card {
-      background: #182330;
-      border: 1px solid #2a3c52;
-      border-radius: 8px;
-      padding: 10px;
-    }
-    .card-top {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-    }
-    .bot-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 7px;
-      border: 1px solid #3a526e;
-      background: #111923;
-      display: grid;
-      place-items: center;
-      font-size: 21px;
-      flex-shrink: 0;
-    }
-    .card-info {
-      flex: 1;
-      min-width: 0;
-    }
-    .card-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: #ffffff;
-    }
-    .card-sub {
-      font-size: 11px;
-      color: #b7c6d8;
-      margin-top: 2px;
-    }
-    .card-loot {
-      font-size: 11px;
-      font-weight: 700;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: linear-gradient(160deg, #1d2d40 0%, #121c28 100%);
       color: #ffd55a;
-      margin-top: 5px;
+      font-size: 26px;
+      font-weight: 700;
     }
-    .btn-fight {
-      margin-top: 8px;
+    .portrait-placeholder small {
+      font-size: 11px;
+      color: #c5d4e8;
+      font-weight: 400;
+    }
+    .stats-table {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .stat-line {
+      display: grid;
+      grid-template-columns: 1fr 32px 1fr;
+      align-items: center;
+      text-align: center;
+    }
+    .stat-left {
+      text-align: right;
+      padding-right: 12px;
+      color: #f0f5fc;
+    }
+    .stat-right {
+      text-align: left;
+      padding-left: 12px;
+      color: #f0f5fc;
+    }
+    .stat-ico {
+      font-size: 15px;
+    }
+    .btn-attack {
       width: 100%;
-      padding: 8px 10px;
+      padding: 8px 12px;
       border-radius: 6px;
-      border: 1px solid #f6c445;
-      background: linear-gradient(180deg, #b56516 0%, #733908 100%);
-      color: #fff3c4;
-      font-size: 12px;
+      border: 1px solid #6998c9;
+      background: linear-gradient(180deg, #2b4c70 0%, #182c42 100%);
+      color: #ffffff;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
     }
-    .btn-fight:hover:not(:disabled) {
+    .btn-attack:hover:not(:disabled) {
       filter: brightness(1.12);
     }
-    .btn-fight:disabled {
-      opacity: 0.55;
-      border-color: #3a4c61;
-      background: #1e2a38;
-      color: #9fb0c7;
+    .btn-attack:disabled {
+      opacity: 0.5;
       cursor: default;
     }
-    .notice-box {
-      padding: 10px 12px;
-      border-radius: 7px;
-      background: #1a2433;
-      border: 1px solid #354b66;
-      color: #d6e4f5;
+    .duel-desc {
+      margin-top: 8px;
+      text-align: center;
       font-size: 12px;
+      color: #d6e4f5;
     }
-    .report-card {
-      background: #15212e;
-      border: 1px solid #f6c445;
-      border-radius: 8px;
-      padding: 10px;
+    .row-stack {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid #223448;
     }
-    .report-head {
+    .arena-row-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border: 0;
+      border-bottom: 1px solid #223448;
+      background: linear-gradient(180deg, #1a293b 0%, #121d2b 100%);
+      color: #f0f5fc;
       font-size: 14px;
       font-weight: 700;
-      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
     }
-    .report-head.win {
-      color: #6ee787;
-    }
-    .report-head.loss {
-      color: #ff8c94;
-    }
-    .report-reason {
-      font-size: 11px;
-      color: #c5d4e8;
-      margin-bottom: 6px;
-    }
-    .report-reward {
-      font-size: 12px;
-      font-weight: 700;
+    .arena-row-btn:hover {
+      background: linear-gradient(180deg, #23374f 0%, #172536 100%);
       color: #ffd55a;
-      margin-bottom: 8px;
     }
-    .report-totals {
-      font-size: 12px;
-      background: #101822;
-      border: 1px solid #26384d;
-      border-radius: 6px;
-      padding: 7px 9px;
-      margin-bottom: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+    .arena-row-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
     }
-    .report-totals strong {
-      color: #ffffff;
-    }
-    .report-log {
+    .arena-row-tag {
       font-size: 11px;
-      color: #c5d4e8;
-      background: #0f1721;
-      border: 1px solid #243447;
-      border-radius: 6px;
-      padding: 7px 8px;
-      max-height: 150px;
-      overflow-y: auto;
+      color: #ffd55a;
+    }
+    .result-wrap {
+      margin: 8px 10px 10px;
+      padding: 10px;
+      border-radius: 7px;
+      background: #121e2c;
+      border: 1px solid #354f6e;
+    }
+    .result-head {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: #67d4ff;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #273b52;
+    }
+    .outcome-verdict {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .outcome-verdict.win { color: #5ce68a; }
+    .outcome-verdict.loss { color: #ff6b78; }
+    .outcome-sub {
+      font-size: 12px;
+      color: #d4e2f2;
+      margin-bottom: 8px;
+    }
+    .outcome-block-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #67d4ff;
+      margin-top: 8px;
+      margin-bottom: 2px;
+    }
+    .outcome-line {
+      font-size: 12px;
+      color: #eef3fa;
+    }
+    .details-box {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #273b52;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 8px;
     }
+    .round-card {
+      background: #0d1520;
+      border: 1px solid #22354a;
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .round-title {
+      font-weight: 700;
+      color: #67d4ff;
+      margin-bottom: 3px;
+    }
+    .round-me { color: #eef3fa; }
+    .round-opp { color: #ff7a85; }
     .menu-stack {
       display: flex;
       flex-direction: column;
@@ -221,50 +340,82 @@
       text-decoration: none;
       font-size: 13px;
       font-weight: 700;
-      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
-      border-top: 1px solid #2c4159;
-      border-bottom: 1px solid #0e151d;
+      background: linear-gradient(180deg, #1e2f43 0%, #14202e 100%);
+      border-top: 1px solid #2b4057;
+      border-bottom: 1px solid #0c1219;
     }
     .menu-item:hover {
-      background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
+      background: linear-gradient(180deg, #273c54 0%, #1b2a3c 100%);
       color: #ffd55a;
     }
     .menu-arrow {
       color: #55a6ff;
       font-weight: 700;
-      letter-spacing: -1px;
     }
   </style>
 </head>
 <body>
   <div class="page-shell">
-    <div class="sec-head" id="sec-head">⚔️ Схватки и бои</div>
-
-    <div class="status-strip">
-      <span><span id="lbl-lvl">Уровень:</span> <strong id="val-lvl">1</strong></span>
-      <span><span id="lbl-fame">Слава:</span> <strong id="val-fame">0</strong></span>
-      <span><span id="lbl-left">Боёв:</span> <strong id="val-left">3/3</strong></span>
-      <span><span id="lbl-stats">С/З/Л:</span> <strong id="val-stats">0/0/0</strong></span>
+    <div class="arena-banner-wrap">
+      <div class="arena-banner">
+        <img id="arena-img" src="../Avatars/arena.png" alt="Арена" />
+        <span class="arena-banner-fallback" id="arena-fallback">🐝 АРЕНА ПАСЕКИ</span>
+      </div>
     </div>
 
-    <div class="tabs-bar">
-      <button type="button" class="tab-btn active" id="tab-bots">🐝 Наёмники и боты</button>
-      <button type="button" class="tab-btn" id="tab-players">👥 Игроки (5+ ур.)</button>
+    <div class="sec-head" id="sec-head">Арена</div>
+    <div class="sub-caption" id="sub-cap">А на что способен ты?</div>
+
+    <div class="search-pill">
+      <span id="lbl-search">Поиск</span>
+      <span>⚪</span>
+      <span id="val-search-lvl">1</span>
     </div>
 
-    <main class="battle-body" id="battle-root"></main>
+    <div class="lvl-block-title" id="lbl-by-lvl">По уровню</div>
+    <div class="lvl-row" id="lvl-buttons"></div>
+
+    <div id="duel-slot"></div>
+    <div id="result-slot"></div>
+
+    <div class="row-stack">
+      <button type="button" class="arena-row-btn" data-mode="equal">
+        <span class="arena-row-left"><span>🏅</span><span id="row-equal">Ровня</span></span>
+        <span class="arena-row-tag" id="tag-equal"></span>
+      </button>
+      <button type="button" class="arena-row-btn" data-mode="younger">
+        <span class="arena-row-left"><span>🔻</span><span id="row-younger">Младшие</span></span>
+        <span class="arena-row-tag" id="tag-younger"></span>
+      </button>
+      <button type="button" class="arena-row-btn" data-mode="older">
+        <span class="arena-row-left"><span>🔺</span><span id="row-older">Старшие</span></span>
+        <span class="arena-row-tag" id="tag-older"></span>
+      </button>
+      <button type="button" class="arena-row-btn" data-mode="merc_wasp">
+        <span class="arena-row-left"><span>🥈</span><span id="row-wasp">Серебряный (Оса)</span></span>
+        <span class="arena-row-tag">🍯</span>
+      </button>
+      <button type="button" class="arena-row-btn" data-mode="merc_hornet">
+        <span class="arena-row-left"><span>💎</span><span id="row-hornet">Кристальный (Шершень)</span></span>
+        <span class="arena-row-tag">🌼</span>
+      </button>
+      <button type="button" class="arena-row-btn" data-mode="merc_beetle">
+        <span class="arena-row-left"><span>🥇</span><span id="row-beetle">Золотой (Жук)</span></span>
+        <span class="arena-row-tag">🥖</span>
+      </button>
+    </div>
 
     <nav class="menu-stack">
       <a class="menu-item" href="./history.html">
         <span id="m-hist">📜 История боёв</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="./hero.html">
-        <span id="m-hero">👑 Герой / Пасечник</span>
+      <a class="menu-item" href="../game.html">
+        <span id="m-home">🏠 Главная</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="../game.html">
-        <span id="m-home">↩️ На главную</span>
+      <a class="menu-item" href="./hero.html">
+        <span id="m-hero">👑 Герой</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
     </nav>
@@ -275,113 +426,106 @@
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
     import { calculateLevelState } from '../assets/levels.js';
 
-    const BASE_DAILY_BATTLES = 3;
-    const PACK_DAILY_BATTLES = 6;
+    const DEFAULT_DAILY_BATTLES = 6;
     const STRIKES_PER_SIDE = 3;
 
     const I18N = {
       ru: {
-        secHead: '⚔️ Схватки и бои',
-        lblLvl: 'Уровень:',
-        lblFame: 'Слава:',
-        lblLeft: 'Боёв:',
-        lblStats: 'С/З/Л:',
-        tabBots: '🐝 Наёмники и боты',
-        tabPlayers: '👥 Игроки (5+ ур.)',
+        secHead: 'Арена',
+        subCap: 'А на что способен ты?',
+        search: 'Поиск',
+        byLvl: 'По уровню',
+        equal: 'Ровня',
+        younger: 'Младшие',
+        older: 'Старшие',
+        waspRow: 'Серебряный — Оса',
+        hornetRow: 'Кристальный — Шершень',
+        beetleRow: 'Золотой — Жук',
+        attackBtn: 'Напасть',
+        nextBtn: 'Следующий',
+        winTitle: 'Ты победил',
+        lossTitle: 'Ты проиграл',
+        reasonDmg: 'Причина — Победитель нанёс больше урона',
+        reasonNoHp: 'Причина — У проигравшего не осталось здоровья',
+        rewardLbl: 'Награда:',
+        lossLbl: 'Потеря:',
+        dmgLbl: 'Нанесённый урон:',
+        hpLbl: 'Осталось здоровья:',
+        detailsLbl: 'ДЕТАЛИ',
+        roundLbl: 'Раунд',
+        honeyWord: 'мёда',
+        pollenWord: 'пыльцы',
+        noBattles: 'Попытки боя в шапке закончились (0/6).',
+        noPlayers: 'Соперников выбранного уровня пока нет.',
         mHist: '📜 История боёв',
-        mHero: '👑 Герой / Пасечник',
-        mHome: '↩️ На главную',
-        pvpLocked: 'Бои с обычными игроками открываются с 5-го уровня. До 5-го уровня сражаемся с пчёлами, осами и шершнями.',
-        noOpponents: 'Других игроков в базе пока нет.',
-        noBattlesLeft: 'На сегодня все бои израсходованы.',
-        fightBtn: 'В бой (3 удара)',
-        pergaLocked: 'Перга с шершней доступна с 10-го уровня (1 шт. за сутки)',
-        pergaDailyUsed: 'Суточная добыча перги с шершней уже получена',
-        win: 'Победа',
-        loss: 'Поражение',
-        reasonDmg: 'Причина: победитель нанёс больше суммарного урона (по 3 удара у каждого, решает рандом и статы)',
-        dmgTitle: 'Нанесённый урон:',
-        hpLeftTitle: 'Осталось здоровья:',
-        fameGain: '+1 слава',
-        safeLossNote: 'Перга, опыт и слава при поражении не теряются',
-        botBee: {
-          name: 'Пчела-новобранец',
-          desc: 'Наёмник без усилений. Статы ниже твоих примерно на 20%.',
-          loot: 'Трофей: мёд (шанс пыльцы и рандом удачи)'
-        },
-        botWasp: {
-          name: 'Оса-налётчик',
-          desc: 'Опасный противник с характеристиками на уровне твоих.',
-          loot: 'Трофей: мёд + с 5 ур. шанс 1–2 🌼 пыльцы'
-        },
-        botHornet: {
-          name: 'Шершень-страж',
-          desc: 'Мощный босс улья. Статы выше твоих.',
-          loot: 'Трофей: мёд · с 10 ур. 1 🥖 перги (раз в сутки)'
-        }
+        mHome: '🏠 Главная',
+        mHero: '👑 Герой',
+        waspName: 'Оса',
+        waspDesc: 'Слабый наёмник. Шанс победы около 90%. В награду — мёд.',
+        hornetName: 'Шершень',
+        hornetDesc: 'Наёмник на уровне сил. Шанс победы около 65%. В награду — пыльца и мёд.',
+        beetleName: 'Жук',
+        beetleDesc: 'Сильный наёмник. Шанс победы 50/50. В награду — перга и мёд.'
       },
       ua: {
-        secHead: '⚔️ Сутички та бої',
-        lblLvl: 'Рівень:',
-        lblFame: 'Слава:',
-        lblLeft: 'Боїв:',
-        lblStats: 'С/З/С:',
-        tabBots: '🐝 Найманці та боти',
-        tabPlayers: '👥 Гравці (5+ рів.)',
+        secHead: 'Арена',
+        subCap: 'А на що здатен ти?',
+        search: 'Пошук',
+        byLvl: 'За рівнем',
+        equal: 'Рівня',
+        younger: 'Молодші',
+        older: 'Старші',
+        waspRow: 'Срібний — Оса',
+        hornetRow: 'Кришталевий — Шершень',
+        beetleRow: 'Золотий — Жук',
+        attackBtn: 'Напасти',
+        nextBtn: 'Наступний',
+        winTitle: 'Ти переміг',
+        lossTitle: 'Ти програв',
+        reasonDmg: 'Причина — Переможець завдав більше шкоди',
+        reasonNoHp: 'Причина — У того, хто програв, не залишилось здоров’я',
+        rewardLbl: 'Нагорода:',
+        lossLbl: 'Втрата:',
+        dmgLbl: 'Завдана шкода:',
+        hpLbl: 'Залишилось здоров’я:',
+        detailsLbl: 'ДЕТАЛІ',
+        roundLbl: 'Раунд',
+        honeyWord: 'меду',
+        pollenWord: 'пилку',
+        noBattles: 'Спроби бою у шапці закінчились (0/6).',
+        noPlayers: 'Суперників обраного рівня поки немає.',
         mHist: '📜 Історія боїв',
-        mHero: '👑 Герой / Пасічник',
-        mHome: '↩️ На головну',
-        pvpLocked: 'Бої зі звичайними гравцями відкриваються з 5-го рівня. До 5-го рівня б’ємося з бджолами, осами та шершнями.',
-        noOpponents: 'Інших гравців у базі поки немає.',
-        noBattlesLeft: 'На сьогодні всі бої вичерпано.',
-        fightBtn: 'У бій (3 удари)',
-        pergaLocked: 'Перга з шершнів доступна з 10-го рівня (1 шт. на добу)',
-        pergaDailyUsed: 'Добову пергу з шершнів уже отримано',
-        win: 'Перемога',
-        loss: 'Поразка',
-        reasonDmg: 'Причина: переможець завдав більше сумарної шкоди (по 3 удари в кожного, вирішує рандом і стати)',
-        dmgTitle: 'Завдана шкода:',
-        hpLeftTitle: 'Залишилось здоров’я:',
-        fameGain: '+1 слава',
-        safeLossNote: 'Перга, досвід і слава при поразці не втрачаються',
-        botBee: {
-          name: 'Бджола-новобранець',
-          desc: 'Найманець без підсилень. Стати нижчі за твої приблизно на 20%.',
-          loot: 'Трофей: мед (шанс пилку та рандом удачі)'
-        },
-        botWasp: {
-          name: 'Оса-нальотчик',
-          desc: 'Небезпечний суперник із характеристиками на рівні твоїх.',
-          loot: 'Трофей: мед + з 5 рів. шанс 1–2 🌼 пилку'
-        },
-        botHornet: {
-          name: 'Шершень-страж',
-          desc: 'Потужний суперник. Стати вищі за твої.',
-          loot: 'Трофей: мед · з 10 рів. 1 🥖 перги (раз на добу)'
-        }
+        mHome: '🏠 Головна',
+        mHero: '👑 Герой',
+        waspName: 'Оса',
+        waspDesc: 'Слабкий найманець. Шанс перемоги близько 90%. У нагороду — мед.',
+        hornetName: 'Шершень',
+        hornetDesc: 'Найманець на рівні сил. Шанс перемоги близько 65%. У нагороду — пилок і мед.',
+        beetleName: 'Жук',
+        beetleDesc: 'Сильний найманець. Шанс перемоги 50/50. У нагороду — перга і мед.'
       }
     };
 
     let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
-    let activeTab = 'bots';
-    let famePoints = 0;
-    let maxDailyBattles = BASE_DAILY_BATTLES;
-    let battlesLeft = BASE_DAILY_BATTLES;
-    let hornetPergaClaimedToday = false;
-    let lastReport = null;
+    const heroLvl = calculateLevelState(Number(player.exp ?? player.xp ?? 0), 'ru').level;
+    let selectedLvl = heroLvl;
+    let currentMode = 'merc_wasp';
+    let battlesLeft = DEFAULT_DAILY_BATTLES;
+    let lastBattle = null;
+    let playerAvatarUrl = '';
+    let pvpPool = [];
+    let pvpIndex = 0;
 
-    const rootEl = document.getElementById('battle-root');
-    const tabBotsBtn = document.getElementById('tab-bots');
-    const tabPlayersBtn = document.getElementById('tab-players');
+    const arenaImg = document.getElementById('arena-img');
+    const arenaFallback = document.getElementById('arena-fallback');
+    arenaImg.onload = () => { arenaFallback.style.display = 'none'; };
+    arenaImg.onerror = () => { arenaImg.style.display = 'none'; };
 
     function todayStr() {
       const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     }
 
     function esc(str) {
@@ -402,118 +546,97 @@
       return fallback;
     }
 
-    function getCombatStats(p) {
+    // Единая функция расчёта статов (в будущем сюда добавляются бонусы экипировки)
+    function getHeroStats(p) {
       const lvl = calculateLevelState(Number(p.exp ?? p.xp ?? 0), 'ru').level;
-      const str = Math.max(1, numVal(p, ['strength', 'attack', 'atk', 'str'], 10));
-      const def = Math.max(0, numVal(p, ['defense', 'defence', 'armor', 'def', 'power'], 5));
-      const agi = Math.max(1, numVal(p, ['speed', 'agility', 'dexterity', 'agi'], 5));
+      const baseStr = Math.max(5, numVal(p, ['strength', 'attack', 'atk', 'str'], 10));
+      const baseDef = Math.max(2, numVal(p, ['defense', 'defence', 'armor', 'def', 'power'], 5));
+      const baseAgi = Math.max(3, numVal(p, ['speed', 'agility', 'dexterity', 'agi'], 5));
       const hpMax = Math.max(50, numVal(p, ['hp_max', 'max_hp'], 50 + lvl * 25));
-      const hpCur = Math.max(0, Math.min(hpMax, numVal(p, ['hp_current', 'current_hp', 'hp'], hpMax)));
-      return { lvl, str, def, agi, hpCur, hpMax };
+      const hpCur = Math.max(1, Math.min(hpMax, numVal(p, ['hp_current', 'current_hp', 'hp'], hpMax)));
+
+      const equipBonus = { str: 0, def: 0, agi: 0, hp: 0 };
+      return {
+        lvl,
+        str: baseStr + equipBonus.str,
+        def: baseDef + equipBonus.def,
+        agi: baseAgi + equipBonus.agi,
+        hpCur: Math.max(1, hpCur + equipBonus.hp),
+        hpMax: hpMax + equipBonus.hp
+      };
     }
 
-    async function loadBattleMeta() {
-      const today = todayStr();
-      const pergaKey = `hornet_perga:${today}`;
-      const battlesKey = `battles_left:${today}`;
+    async function loadPlayerAvatar() {
+      const direct =
+        player.avatar_url || player.photo_url || player.avatar || '';
+      if (direct) {
+        playerAvatarUrl = String(direct);
+        return;
+      }
+      try {
+        const { data } = await supabase
+          .from('player_avatars')
+          .select('avatar_url, url, image_url')
+          .eq('player_id', player.id)
+          .limit(1)
+          .maybeSingle();
+        if (data) {
+          playerAvatarUrl = String(data.avatar_url || data.url || data.image_url || '');
+        }
+      } catch (_) {}
+    }
 
+    async function loadBattlesCounter() {
+      const battlesKey = `battles_left:${todayStr()}`;
       const { data } = await supabase
         .from('player_quests')
-        .select('quest_key, progress, claimed')
+        .select('progress')
         .eq('player_id', player.id)
-        .in('quest_key', ['stat:fame', 'battle_pack_active', pergaKey, battlesKey]);
+        .eq('quest_key', battlesKey)
+        .maybeSingle();
 
-      famePoints = 0;
-      let hasPack = Boolean(player.has_battle_pack || player.battle_pack);
-      hornetPergaClaimedToday = false;
-
-      let savedLeft = null;
-      (data || []).forEach((row) => {
-        if (row.quest_key === 'stat:fame') {
-          famePoints = Number(row.progress ?? 0);
-        }
-        if (row.quest_key === 'battle_pack_active' && row.claimed) {
-          hasPack = true;
-        }
-        if (row.quest_key === battlesKey) {
-          const val = Number(row.progress);
-          if (Number.isFinite(val)) savedLeft = val;
-        }
-        if (row.quest_key === pergaKey && row.claimed) {
-          hornetPergaClaimedToday = true;
-        }
-      });
-
-      maxDailyBattles = hasPack ? PACK_DAILY_BATTLES : BASE_DAILY_BATTLES;
-      battlesLeft =
-        savedLeft !== null
-          ? Math.max(0, Math.min(maxDailyBattles, savedLeft))
-          : maxDailyBattles;
+      if (data && Number.isFinite(Number(data.progress))) {
+        battlesLeft = Math.max(0, Math.min(DEFAULT_DAILY_BATTLES, Number(data.progress)));
+      } else {
+        battlesLeft = DEFAULT_DAILY_BATTLES;
+      }
     }
 
-    async function spendBattleAttempt() {
-      const nextLeft = Math.max(0, battlesLeft - 1);
-      battlesLeft = nextLeft;
+    async function consumeTopBattle() {
+      battlesLeft = Math.max(0, battlesLeft - 1);
       const battlesKey = `battles_left:${todayStr()}`;
       await supabase.from('player_quests').upsert(
         {
           player_id: player.id,
           quest_key: battlesKey,
-          progress: nextLeft,
-          target: maxDailyBattles,
-          claimed: nextLeft === 0,
+          progress: battlesLeft,
+          target: DEFAULT_DAILY_BATTLES,
+          claimed: battlesLeft === 0,
           updated_at: new Date().toISOString()
         },
         { onConflict: 'player_id,quest_key' }
       );
     }
 
-    async function addFamePoint() {
-      famePoints += 1;
+    async function addFame() {
+      const { data } = await supabase
+        .from('player_quests')
+        .select('progress')
+        .eq('player_id', player.id)
+        .eq('quest_key', 'stat:fame')
+        .maybeSingle();
+      const nextFame = Number(data?.progress ?? 0) + 1;
       await supabase.from('player_quests').upsert(
         {
           player_id: player.id,
           quest_key: 'stat:fame',
-          progress: famePoints,
+          progress: nextFame,
           target: 999999,
           claimed: false,
           updated_at: new Date().toISOString()
         },
         { onConflict: 'player_id,quest_key' }
       );
-    }
-
-    async function markHornetPergaClaimed() {
-      const pergaKey = `hornet_perga:${todayStr()}`;
-      hornetPergaClaimedToday = true;
-      await supabase.from('player_quests').upsert(
-        {
-          player_id: player.id,
-          quest_key: pergaKey,
-          progress: 1,
-          target: 1,
-          claimed: true,
-          updated_at: new Date().toISOString()
-        },
-        { onConflict: 'player_id,quest_key' }
-      );
-    }
-
-    async function saveLastBattleSummary(summary) {
-      await supabase.from('player_quests').upsert(
-        {
-          player_id: player.id,
-          quest_key: 'last_battle_summary',
-          progress: summary.won ? 1 : 0,
-          target: 1,
-          claimed: true,
-          updated_at: new Date().toISOString()
-        },
-        { onConflict: 'player_id,quest_key' }
-      );
-      try {
-        localStorage.setItem(`bw_last_battle_${player.id}`, JSON.stringify(summary));
-      } catch (_) {}
     }
 
     async function saveHistory({ kind, resType = null, amount = 0, title, details = null }) {
@@ -527,514 +650,492 @@
       });
     }
 
-    // По 3 удара у каждой стороны с выраженным рандомом: слабый может победить сильного
-    function simulateThreeStrikeDuel(me, opp, lang) {
-      const logs = [];
+    function getCurrentOpponentSpec(lang) {
+      const d = I18N[lang] || I18N.ru;
+      const me = getHeroStats(player);
+
+      if (currentMode === 'merc_wasp') {
+        return {
+          kind: 'merc',
+          mercType: 'wasp',
+          name: d.waspName,
+          lvl: selectedLvl,
+          desc: d.waspDesc,
+          placeholderGlyph: '🐝',
+          placeholderSub: 'Оса',
+          winTargetChance: 0.9,
+          str: Math.max(1, Math.round(me.str * 0.75)),
+          def: Math.max(0, Math.round(me.def * 0.75)),
+          agi: Math.max(1, Math.round(me.agi * 0.75)),
+          hpMax: Math.max(30, Math.round(me.hpMax * 0.8))
+        };
+      }
+
+      if (currentMode === 'merc_hornet') {
+        return {
+          kind: 'merc',
+          mercType: 'hornet',
+          name: d.hornetName,
+          lvl: selectedLvl,
+          desc: d.hornetDesc,
+          placeholderGlyph: '🐝',
+          placeholderSub: 'Шершень',
+          winTargetChance: 0.65,
+          str: Math.max(1, Math.round(me.str * 0.98)),
+          def: Math.max(0, Math.round(me.def * 0.98)),
+          agi: Math.max(1, Math.round(me.agi * 0.98)),
+          hpMax: Math.max(40, Math.round(me.hpMax * 1.0))
+        };
+      }
+
+      if (currentMode === 'merc_beetle') {
+        return {
+          kind: 'merc',
+          mercType: 'beetle',
+          name: d.beetleName,
+          lvl: selectedLvl,
+          desc: d.beetleDesc,
+          placeholderGlyph: '🪲',
+          placeholderSub: 'Жук',
+          winTargetChance: 0.5,
+          str: Math.max(1, Math.round(me.str * 1.03)),
+          def: Math.max(0, Math.round(me.def * 1.03)),
+          agi: Math.max(1, Math.round(me.agi * 1.03)),
+          hpMax: Math.max(50, Math.round(me.hpMax * 1.08))
+        };
+      }
+
+      if (pvpPool.length > 0) {
+        const op = pvpPool[pvpIndex % pvpPool.length];
+        const opStats = getHeroStats(op);
+        const opName = op.nickname || op.username || `Игрок #${op.player_num || ''}`;
+        return {
+          kind: 'pvp',
+          mercType: null,
+          name: opName,
+          lvl: opStats.lvl,
+          desc: `${lang === 'ua' ? 'Суперник рівня' : 'Соперник уровня'} ${opStats.lvl}`,
+          avatarUrl: op.avatar_url || op.photo_url || op.avatar || '',
+          placeholderGlyph: '🛡️',
+          placeholderSub: `Ур. ${opStats.lvl}`,
+          winTargetChance: null,
+          str: opStats.str,
+          def: opStats.def,
+          agi: opStats.agi,
+          hpMax: opStats.hpMax
+        };
+      }
+
+      return null;
+    }
+
+    // По 3 удара у каждой стороны, учитываем целевой шанс наёмников и рандом
+    function runThreeStrikeExchange(me, opp, winTargetChance, lang) {
+      const d = I18N[lang] || I18N.ru;
+      const rounds = [];
       let myTotalDmg = 0;
       let oppTotalDmg = 0;
-      let myHp = Math.max(10, me.hpCur || 100);
-      let oppHp = Math.max(10, opp.hpMax || 100);
+      let myHp = Math.max(1, me.hpCur);
+      let oppHp = Math.max(10, opp.hpMax);
 
-      for (let i = 1; i <= STRIKES_PER_SIDE; i++) {
-        // Удар игрока №i (рандом уворота до 25%, разброс силы 0.65..1.45, шанс удачного удара)
-        const dodgeOpp = Math.min(0.25, opp.agi / (opp.agi + me.agi + 35));
-        if (Math.random() < dodgeOpp) {
-          logs.push(
-            lang === 'ua'
-              ? `Удар ${i}/3: ${opp.name} ухилився від твоєї атаки (0 шкоди).`
-              : `Удар ${i}/3: ${opp.name} увернулся от твоей атаки (0 урона).`
-          );
-        } else {
-          const luckRollA = 0.65 + Math.random() * 0.8;
-          const critRollA = Math.random() < 0.22 ? 1.35 : 1;
-          const rawA = Math.max(4, Math.round(me.str * luckRollA * critRollA));
-          const dmgA = Math.max(2, rawA - Math.round(opp.def * 0.22));
-          myTotalDmg += dmgA;
-          oppHp = Math.max(0, oppHp - dmgA);
-          logs.push(
-            lang === 'ua'
-              ? `Удар ${i}/3: ти завдав ${dmgA} шкоди${critRollA > 1 ? ' (влучний удар!)' : ''}.`
-              : `Удар ${i}/3: ты нанёс ${dmgA} урона${critRollA > 1 ? ' (удачный удар!)' : ''}.`
-          );
-        }
+      for (let r = 1; r <= STRIKES_PER_SIDE; r++) {
+        const myPower = Math.max(2, Math.round(me.str * (0.85 + Math.random() * 0.35)));
+        const myDmg = Math.max(1, myPower - Math.round(opp.def * 0.25));
+        myTotalDmg += myDmg;
+        oppHp = Math.max(0, oppHp - myDmg);
 
-        // Удар соперника №i
-        const dodgeMe = Math.min(0.25, me.agi / (me.agi + opp.agi + 35));
-        if (Math.random() < dodgeMe) {
-          logs.push(
+        const oppPower = Math.max(2, Math.round(opp.str * (0.85 + Math.random() * 0.35)));
+        const oppDmg = Math.max(1, oppPower - Math.round(me.def * 0.25));
+        oppTotalDmg += oppDmg;
+        // HP не может уйти в 0
+        myHp = Math.max(1, myHp - oppDmg);
+
+        rounds.push({
+          roundNum: r,
+          meText:
             lang === 'ua'
-              ? `Удар ${i}/3: ти ухилився від атаки ${opp.name} (0 шкоди).`
-              : `Удар ${i}/3: ты увернулся от атаки ${opp.name} (0 урона).`
-          );
-        } else {
-          const luckRollB = 0.65 + Math.random() * 0.8;
-          const critRollB = Math.random() < 0.22 ? 1.35 : 1;
-          const rawB = Math.max(3, Math.round(opp.str * luckRollB * critRollB));
-          const dmgB = Math.max(2, rawB - Math.round(me.def * 0.22));
-          oppTotalDmg += dmgB;
-          myHp = Math.max(0, myHp - dmgB);
-          logs.push(
+              ? `${myNameSafe} ударив із силою ${myPower} і завдав ${myDmg} шкоди`
+              : `${myNameSafe} ударил с силой ${myPower} и нанёс ${myDmg} урона`,
+          oppText:
             lang === 'ua'
-              ? `Удар ${i}/3: ${opp.name} завдав тобі ${dmgB} шкоди${critRollB > 1 ? ' (влучний удар!)' : ''}.`
-              : `Удар ${i}/3: ${opp.name} нанёс тебе ${dmgB} урона${critRollB > 1 ? ' (удачный удар!)' : ''}.`
-          );
-        }
+              ? `${opp.name} ударив із силою ${oppPower} і завдав ${oppDmg} шкоди`
+              : `${opp.name} ударил с силой ${oppPower} и нанёс ${oppDmg} урона`
+        });
       }
 
-      // При равенстве суммарного урона — рандомный исход
-      const won = myTotalDmg > oppTotalDmg ? true : myTotalDmg < oppTotalDmg ? false : Math.random() < 0.5;
-      const nextMyHp = Math.max(1, Math.min(me.hpMax, myHp));
-      return { won, myTotalDmg, oppTotalDmg, nextMyHp, oppHp, logs };
-    }
-
-    async function fightBot(botType) {
-      if (battlesLeft <= 0) return;
-      const lang = getLang();
-      const d = I18N[lang] || I18N.ru;
-      const me = getCombatStats(player);
-
-      let botName = '';
-      let botMult = 1;
-      if (botType === 'bee') {
-        botName = d.botBee.name;
-        botMult = 0.8;
-      } else if (botType === 'wasp') {
-        botName = d.botWasp.name;
-        botMult = 1.0;
+      let won = false;
+      if (typeof winTargetChance === 'number') {
+        won = Math.random() < winTargetChance;
       } else {
-        botName = d.botHornet.name;
-        botMult = 1.25;
+        won =
+          myTotalDmg > oppTotalDmg
+            ? true
+            : myTotalDmg < oppTotalDmg
+              ? false
+              : Math.random() < 0.5;
       }
 
-      const opp = {
-        name: botName,
-        lvl: me.lvl,
-        str: Math.max(1, Math.round(me.str * botMult)),
-        def: Math.max(0, Math.round(me.def * botMult)),
-        agi: Math.max(1, Math.round(me.agi * botMult)),
-        hpMax: Math.max(30, Math.round(me.hpMax * botMult))
+      if (won && myTotalDmg <= oppTotalDmg) {
+        const diff = oppTotalDmg - myTotalDmg + Math.max(3, Math.round(me.str * 0.25));
+        myTotalDmg += diff;
+      } else if (!won && myTotalDmg >= oppTotalDmg) {
+        const diff = myTotalDmg - oppTotalDmg + Math.max(3, Math.round(opp.str * 0.25));
+        oppTotalDmg += diff;
+      }
+
+      // При поражении всегда остаётся минимум 1 HP
+      const finalMyHp = Math.max(1, myHp);
+      const reason = won
+        ? d.reasonDmg
+        : finalMyHp === 1 && Math.random() < 0.45
+          ? d.reasonNoHp
+          : d.reasonDmg;
+
+      return {
+        won,
+        reason,
+        myTotalDmg,
+        oppTotalDmg,
+        finalMyHp,
+        oppHp,
+        rounds
       };
-
-      await spendBattleAttempt();
-
-      const duel = simulateThreeStrikeDuel(me, opp, lang);
-      let honeyGain = 0;
-      let pollenGain = 0;
-      let pergaGain = 0;
-      let xpGain = 0;
-
-      // При поражении опыт, перга и слава не теряются
-      if (duel.won) {
-        xpGain = 1;
-        if (botType === 'bee') {
-          honeyGain = 3 + Math.floor(me.lvl / 2);
-          if (Math.random() < 0.25) pollenGain = 1;
-        } else if (botType === 'wasp') {
-          honeyGain = 4 + Math.floor(me.lvl / 2);
-          if (me.lvl >= 5 && Math.random() < 0.75) {
-            pollenGain = Math.random() < 0.5 ? 1 : 2;
-          }
-        } else if (botType === 'hornet') {
-          honeyGain = 6 + me.lvl;
-          if (Math.random() < 0.5) pollenGain = 1;
-          if (me.lvl >= 10 && !hornetPergaClaimedToday) {
-            pergaGain = 1;
-          }
-        }
-      }
-
-      const { data: updatedPlayer, error } = await supabase
-        .from('players')
-        .update({
-          hp_current: duel.nextMyHp,
-          honey: Number(player.honey ?? 0) + honeyGain,
-          pollen: Number(player.pollen ?? 0) + pollenGain,
-          perga: Number(player.perga ?? 0) + pergaGain,
-          exp: Number(player.exp ?? player.xp ?? 0) + xpGain
-        })
-        .eq('id', player.id)
-        .select('*')
-        .single();
-
-      if (!error && updatedPlayer) {
-        player = updatedPlayer;
-      }
-
-      if (pergaGain > 0) {
-        await markHornetPergaClaimed();
-      }
-
-      const rewardParts = [];
-      if (honeyGain > 0) rewardParts.push(`+${honeyGain} 🍯`);
-      if (pollenGain > 0) rewardParts.push(`+${pollenGain} 🌼`);
-      if (pergaGain > 0) rewardParts.push(`+${pergaGain} 🥖`);
-      const rewardStr = rewardParts.length ? rewardParts.join(' · ') : '—';
-
-      if (honeyGain > 0) {
-        await saveHistory({ kind: 'resource', resType: 'honey', amount: honeyGain, title: botName });
-      }
-      if (pollenGain > 0) {
-        await saveHistory({ kind: 'resource', resType: 'pollen', amount: pollenGain, title: botName });
-      }
-      if (pergaGain > 0) {
-        await saveHistory({ kind: 'resource', resType: 'perga', amount: pergaGain, title: botName });
-      }
-
-      await saveHistory({
-        kind: 'battle',
-        amount: duel.won ? honeyGain : 0,
-        title: botName,
-        details: {
-          won: duel.won,
-          myDmg: duel.myTotalDmg,
-          oppDmg: duel.oppTotalDmg,
-          xpGain,
-          rewardRu: rewardStr,
-          rewardUa: rewardStr
-        }
-      });
-
-      const myName = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
-      lastReport = {
-        won: duel.won,
-        title: `${duel.won ? d.win : d.loss} — ${botName}`,
-        reason: duel.won ? d.reasonDmg : `${d.reasonDmg} · ${d.safeLossNote}`,
-        rewardText: duel.won
-          ? `+${xpGain} XP${rewardParts.length ? ` · ${rewardStr}` : ''}`
-          : d.safeLossNote,
-        myName,
-        oppName: botName,
-        myDmg: duel.myTotalDmg,
-        oppDmg: duel.oppTotalDmg,
-        myHp: duel.nextMyHp,
-        oppHp: duel.oppHp,
-        logs: duel.logs
-      };
-
-      await saveLastBattleSummary({
-        won: duel.won,
-        myName,
-        oppName: botName,
-        myDmg: duel.myTotalDmg,
-        oppDmg: duel.oppTotalDmg,
-        myHp: duel.nextMyHp,
-        oppHp: duel.oppHp,
-        reward: rewardStr,
-        at: new Date().toISOString()
-      });
-
-      await renderPage();
     }
 
-    async function fightPlayer(targetId) {
+    let myNameSafe = 'Герой';
+
+    async function handleAttack() {
       if (battlesLeft <= 0) return;
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const me = getCombatStats(player);
-      if (me.lvl < 5) return;
+      const me = getHeroStats(player);
+      myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
 
-      const { data: target } = await supabase
-        .from('players')
-        .select('*')
-        .eq('id', targetId)
-        .maybeSingle();
+      const opp = getCurrentOpponentSpec(lang);
+      if (!opp) return;
 
-      if (!target) return;
+      await consumeTopBattle();
 
-      await spendBattleAttempt();
+      const duel = runThreeStrikeExchange(me, opp, opp.winTargetChance, lang);
 
-      const oppStats = getCombatStats(target);
-      const oppName = target.nickname || target.username || `Игрок #${target.player_num || ''}`;
-      const duel = simulateThreeStrikeDuel(
-        me,
-        {
-          name: oppName,
-          lvl: oppStats.lvl,
-          str: oppStats.str,
-          def: oppStats.def,
-          agi: oppStats.agi,
-          hpMax: oppStats.hpMax
-        },
-        lang
-      );
+      let curHoney = Math.max(0, Math.floor(Number(player.honey ?? 0)));
+      let curPollen = Math.max(0, Math.floor(Number(player.pollen ?? 0)));
+      const curPerga = Math.max(0, Math.floor(Number(player.perga ?? 0)));
+      const curExp = Math.max(0, Math.floor(Number(player.exp ?? player.xp ?? 0)));
 
-      let honeyGain = 0;
-      let pollenGain = 0;
-      let fameGain = 0;
-      let xpGain = 0;
+      let honeyDelta = 0;
+      let pollenDelta = 0;
+      let pergaDelta = 0;
+      let xpDelta = 0;
+      let fameDelta = 0;
 
-      // При поражении опыт, перга и слава не теряются
       if (duel.won) {
-        const oppHoney = Number(target.honey ?? 0);
-        if (oppStats.lvl > me.lvl) {
-          // Нападение на старший уровень (например 5 на 6): 2 опыта, мёд и рандом пыльца
-          xpGain = 2;
-          honeyGain = Math.max(1, Math.round(oppHoney * 0.15));
-          pollenGain = Math.random() < 0.65 ? (Math.random() < 0.5 ? 1 : 2) : 0;
-        } else if (oppStats.lvl === me.lvl) {
-          // Нападение на свой уровень: 1 опыт, +1 слава, мёд и рандом пыльца
-          xpGain = 1;
-          fameGain = 1;
-          honeyGain = Math.max(1, Math.round(oppHoney * 0.12));
-          pollenGain = Math.random() < 0.5 ? 1 : 0;
+        if (opp.mercType === 'wasp') {
+          honeyDelta = 3;
+        } else if (opp.mercType === 'hornet') {
+          honeyDelta = 5;
+          pollenDelta = 1;
+        } else if (opp.mercType === 'beetle') {
+          honeyDelta = 10;
+          pergaDelta = 1;
         } else {
-          // Нападение на младший уровень: 1 опыт, мёд и рандом пыльца
-          xpGain = 1;
-          honeyGain = Math.max(1, Math.round(oppHoney * 0.1));
-          pollenGain = Math.random() < 0.35 ? 1 : 0;
+          honeyDelta = Math.max(2, Math.round(curHoney * 0.1) + 2);
+          pollenDelta = Math.random() < 0.5 ? 1 : 0;
         }
+
+        if (opp.lvl > me.lvl) {
+          xpDelta = 2;
+        } else if (opp.lvl === me.lvl) {
+          xpDelta = 1;
+          fameDelta = 1;
+        } else {
+          xpDelta = 1;
+        }
+      } else {
+        // При поражении: 1% целым числом, без ухода в минус; перга, опыт и слава не теряются
+        const honeyLoss = Math.floor(curHoney * 0.01);
+        const pollenLoss = Math.floor(curPollen * 0.01);
+        honeyDelta = -honeyLoss;
+        pollenDelta = -pollenLoss;
       }
 
-      const { data: updatedPlayer, error } = await supabase
+      const nextHoney = Math.max(0, curHoney + honeyDelta);
+      const nextPollen = Math.max(0, curPollen + pollenDelta);
+      const nextPerga = Math.max(0, curPerga + pergaDelta);
+      const nextExp = Math.max(0, curExp + xpDelta);
+
+      const { data: updated } = await supabase
         .from('players')
         .update({
-          hp_current: duel.nextMyHp,
-          honey: Number(player.honey ?? 0) + honeyGain,
-          pollen: Number(player.pollen ?? 0) + pollenGain,
-          exp: Number(player.exp ?? player.xp ?? 0) + xpGain
+          hp_current: duel.finalMyHp,
+          honey: nextHoney,
+          pollen: nextPollen,
+          perga: nextPerga,
+          exp: nextExp
         })
         .eq('id', player.id)
         .select('*')
         .single();
 
-      if (!error && updatedPlayer) {
-        player = updatedPlayer;
+      if (updated) player = updated;
+      if (fameDelta > 0) await addFame();
+
+      const summaryLines = [];
+      if (duel.won) {
+        if (xpDelta > 0) summaryLines.push(`+${xpDelta} XP`);
+        if (fameDelta > 0) summaryLines.push(`+1 ${lang === 'ua' ? 'слава' : 'слава'}`);
+        if (honeyDelta > 0) summaryLines.push(`🍯 ${honeyDelta} ${d.honeyWord}`);
+        if (pollenDelta > 0) summaryLines.push(`🌼 ${pollenDelta} ${d.pollenWord}`);
+        if (pergaDelta > 0) summaryLines.push(`🥖 ${pergaDelta}`);
+      } else {
+        const lostH = Math.abs(honeyDelta);
+        const lostP = Math.abs(pollenDelta);
+        summaryLines.push(`🍯 ${lostH} ${d.honeyWord}, 🌼 ${lostP} ${d.pollenWord}`);
       }
 
-      if (fameGain > 0) {
-        await addFamePoint();
+      if (honeyDelta !== 0) {
+        await saveHistory({
+          kind: 'resource',
+          resType: 'honey',
+          amount: honeyDelta,
+          title: opp.name
+        });
       }
-
-      const rewardParts = [];
-      if (honeyGain > 0) rewardParts.push(`+${honeyGain} 🍯`);
-      if (pollenGain > 0) rewardParts.push(`+${pollenGain} 🌼`);
-      if (fameGain > 0) rewardParts.push(`⭐ ${d.fameGain}`);
-      const rewardStr = rewardParts.length ? rewardParts.join(' · ') : '—';
-
-      if (honeyGain > 0) {
-        await saveHistory({ kind: 'resource', resType: 'honey', amount: honeyGain, title: oppName });
+      if (pollenDelta !== 0) {
+        await saveHistory({
+          kind: 'resource',
+          resType: 'pollen',
+          amount: pollenDelta,
+          title: opp.name
+        });
       }
-      if (pollenGain > 0) {
-        await saveHistory({ kind: 'resource', resType: 'pollen', amount: pollenGain, title: oppName });
+      if (pergaDelta > 0) {
+        await saveHistory({
+          kind: 'resource',
+          resType: 'perga',
+          amount: pergaDelta,
+          title: opp.name
+        });
       }
 
       await saveHistory({
         kind: 'battle',
-        amount: duel.won ? honeyGain : 0,
-        title: oppName,
+        amount: honeyDelta,
+        title: opp.name,
         details: {
           won: duel.won,
           myDmg: duel.myTotalDmg,
           oppDmg: duel.oppTotalDmg,
-          xpGain,
-          rewardRu: rewardStr,
-          rewardUa: rewardStr
+          xpGain: xpDelta,
+          rewardRu: summaryLines.join(' · '),
+          rewardUa: summaryLines.join(' · ')
         }
       });
 
-      const myName = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
-      lastReport = {
+      lastBattle = {
         won: duel.won,
-        title: `${duel.won ? d.win : d.loss} — ${oppName}`,
-        reason: duel.won ? d.reasonDmg : `${d.reasonDmg} · ${d.safeLossNote}`,
-        rewardText: duel.won
-          ? `+${xpGain} XP${rewardParts.length ? ` · ${rewardStr}` : ''}`
-          : d.safeLossNote,
-        myName,
-        oppName,
+        title: duel.won ? d.winTitle : d.lossTitle,
+        reason: duel.reason,
+        isWin: duel.won,
+        summaryText: summaryLines.join(' · ') || '0',
+        myName: myNameSafe,
+        oppName: opp.name,
         myDmg: duel.myTotalDmg,
         oppDmg: duel.oppTotalDmg,
-        myHp: duel.nextMyHp,
-        oppHp: duel.oppHp,
-        logs: duel.logs
+        myHp: duel.finalMyHp,
+        oppHp: opp.hpHp ?? opp.hpMax,
+        rounds: duel.rounds
       };
 
-      await saveLastBattleSummary({
-        won: duel.won,
-        myName,
-        oppName,
-        myDmg: duel.myTotalDmg,
-        oppDmg: duel.oppTotalDmg,
-        myHp: duel.nextMyHp,
-        oppHp: duel.oppHp,
-        reward: rewardStr,
-        at: new Date().toISOString()
-      });
-
-      await renderPage();
+      await renderAll();
     }
 
-    async function renderPage() {
+    async function refreshPvpPool() {
+      if (currentMode !== 'equal' && currentMode !== 'younger' && currentMode !== 'older') {
+        pvpPool = [];
+        return;
+      }
+      const { data } = await supabase
+        .from('players')
+        .select('*')
+        .neq('id', player.id)
+        .limit(30);
+
+      pvpPool = (data || []).filter((op) => {
+        const opLvl = calculateLevelState(Number(op.exp ?? op.xp ?? 0), 'ru').level;
+        if (currentMode === 'equal') return opLvl === selectedLvl;
+        if (currentMode === 'younger') return opLvl < heroLvl;
+        if (currentMode === 'older') return opLvl > heroLvl;
+        return true;
+      });
+      pvpIndex = 0;
+    }
+
+    function renderLevelStrip() {
+      const start = Math.max(1, heroLvl - 2);
+      const levels = [start, start + 1, start + 2, start + 3, start + 4];
+      const box = document.getElementById('lvl-buttons');
+      box.innerHTML = levels
+        .map((lv) => {
+          const cls = [
+            'lvl-btn',
+            lv === heroLvl ? 'is-hero' : '',
+            lv === selectedLvl ? 'active' : ''
+          ]
+            .filter(Boolean)
+            .join(' ');
+          return `<button type="button" class="${cls}" data-lvl="${lv}">${lv}</button>`;
+        })
+        .join('');
+
+      box.querySelectorAll('.lvl-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          selectedLvl = Number(btn.dataset.lvl);
+          await refreshPvpPool();
+          await renderAll();
+        });
+      });
+    }
+
+    function renderPortrait(url, glyph, subLabel) {
+      if (url) {
+        return `
+          <div class="portrait-card">
+            <img src="${esc(url)}" alt="${esc(subLabel)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+            <div class="portrait-placeholder" style="display:none;">
+              <span>${esc(glyph)}</span>
+              <small>${esc(subLabel)}</small>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="portrait-card">
+          <div class="portrait-placeholder">
+            <span>${esc(glyph)}</span>
+            <small>${esc(subLabel)}</small>
+          </div>
+        </div>
+      `;
+    }
+
+    async function renderAll() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const me = getCombatStats(player);
+      const me = getHeroStats(player);
+      myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
 
       document.documentElement.lang = lang;
       document.getElementById('sec-head').textContent = d.secHead;
-      document.getElementById('lbl-lvl').textContent = d.lblLvl;
-      document.getElementById('val-lvl').textContent = String(me.lvl);
-      document.getElementById('lbl-fame').textContent = d.lblFame;
-      document.getElementById('val-fame').textContent = String(famePoints);
-      document.getElementById('lbl-left').textContent = d.lblLeft;
-      document.getElementById('val-left').textContent = `${battlesLeft}/${maxDailyBattles}`;
-      document.getElementById('lbl-stats').textContent = d.lblStats;
-      document.getElementById('val-stats').textContent = `${me.str}/${me.def}/${me.agi}`;
+      document.getElementById('sub-cap').textContent = d.subCap;
+      document.getElementById('lbl-search').textContent = d.search;
+      document.getElementById('val-search-lvl').textContent = String(selectedLvl);
+      document.getElementById('lbl-by-lvl').textContent = d.byLvl;
 
-      tabBotsBtn.textContent = d.tabBots;
-      tabPlayersBtn.textContent = d.tabPlayers;
+      document.getElementById('row-equal').textContent = d.equal;
+      document.getElementById('row-younger').textContent = d.younger;
+      document.getElementById('row-older').textContent = d.older;
+      document.getElementById('row-wasp').textContent = d.waspRow;
+      document.getElementById('row-hornet').textContent = d.hornetRow;
+      document.getElementById('row-beetle').textContent = d.beetleRow;
+
+      document.getElementById('tag-equal').textContent = `${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`;
+      document.getElementById('tag-younger').textContent = `< ${heroLvl}`;
+      document.getElementById('tag-older').textContent = `> ${heroLvl}`;
+
       document.getElementById('m-hist').textContent = d.mHist;
-      document.getElementById('m-hero').textContent = d.mHero;
       document.getElementById('m-home').textContent = d.mHome;
-
-      tabBotsBtn.classList.toggle('active', activeTab === 'bots');
-      tabPlayersBtn.classList.toggle('active', activeTab === 'players');
+      document.getElementById('m-hero').textContent = d.mHero;
 
       try {
         await mountHud(player, { requireAuth: true });
       } catch (_) {}
 
-      const reportHtml = lastReport
-        ? `
-          <section class="report-card">
-            <div class="report-head ${lastReport.won ? 'win' : 'loss'}">${esc(lastReport.title)}</div>
-            <div class="report-reason">${esc(lastReport.reason)}</div>
-            <div class="report-reward">${esc(lastReport.rewardText)}</div>
-            <div class="report-totals">
-              <div><strong>${esc(d.dmgTitle)}</strong></div>
-              <div>${esc(lastReport.myName)}: <strong>${lastReport.myDmg}</strong> · ${esc(lastReport.oppName)}: <strong>${lastReport.oppDmg}</strong></div>
-              <div><strong>${esc(d.hpLeftTitle)}</strong></div>
-              <div>${esc(lastReport.myName)}: <strong>${lastReport.myHp}</strong> · ${esc(lastReport.oppName)}: <strong>${lastReport.oppHp}</strong></div>
-            </div>
-            <div class="report-log">
-              ${lastReport.logs.map((line) => `<div>${esc(line)}</div>`).join('')}
-            </div>
-          </section>
-        `
-        : '';
+      renderLevelStrip();
 
-      const noLeftNotice =
-        battlesLeft <= 0 ? `<div class="notice-box">${esc(d.noBattlesLeft)} (0/${maxDailyBattles})</div>` : '';
+      const opp = getCurrentOpponentSpec(lang);
+      const duelSlot = document.getElementById('duel-slot');
 
-      if (activeTab === 'bots') {
-        const pergaNote =
-          me.lvl < 10
-            ? d.pergaLocked
-            : hornetPergaClaimedToday
-              ? d.pergaDailyUsed
-              : d.botHornet.loot;
-
-        rootEl.innerHTML =
-          reportHtml +
-          noLeftNotice +
-          `
-            <div class="card">
-              <div class="card-top">
-                <div class="bot-icon">🐝</div>
-                <div class="card-info">
-                  <div class="card-title">${esc(d.botBee.name)}</div>
-                  <div class="card-sub">${esc(d.botBee.desc)}</div>
-                  <div class="card-loot">${esc(d.botBee.loot)}</div>
-                </div>
-              </div>
-              <button type="button" class="btn-fight" data-bot="bee" ${battlesLeft <= 0 ? 'disabled' : ''}>${esc(d.fightBtn)}</button>
-            </div>
-
-            <div class="card">
-              <div class="card-top">
-                <div class="bot-icon">🐝</div>
-                <div class="card-info">
-                  <div class="card-title">${esc(d.botWasp.name)}</div>
-                  <div class="card-sub">${esc(d.botWasp.desc)}</div>
-                  <div class="card-loot">${esc(d.botWasp.loot)}</div>
-                </div>
-              </div>
-              <button type="button" class="btn-fight" data-bot="wasp" ${battlesLeft <= 0 ? 'disabled' : ''}>${esc(d.fightBtn)}</button>
-            </div>
-
-            <div class="card">
-              <div class="card-top">
-                <div class="bot-icon">🐝</div>
-                <div class="card-info">
-                  <div class="card-title">${esc(d.botHornet.name)}</div>
-                  <div class="card-sub">${esc(d.botHornet.desc)}</div>
-                  <div class="card-loot">${esc(pergaNote)}</div>
-                </div>
-              </div>
-              <button type="button" class="btn-fight" data-bot="hornet" ${battlesLeft <= 0 ? 'disabled' : ''}>${esc(d.fightBtn)}</button>
-            </div>
-          `;
-
-        rootEl.querySelectorAll('[data-bot]').forEach((btn) => {
-          btn.addEventListener('click', () => fightBot(btn.dataset.bot));
-        });
+      if (!opp) {
+        duelSlot.innerHTML = `<div class="duel-box"><div>${esc(d.noPlayers)}</div></div>`;
       } else {
-        if (me.lvl < 5) {
-          rootEl.innerHTML = reportHtml + noLeftNotice + `<div class="notice-box">${esc(d.pvpLocked)}</div>`;
-          return;
-        }
+        const oppAvatar = opp.kind === 'pvp' ? opp.avatarUrl : '';
+        duelSlot.innerHTML = `
+          <div class="duel-box">
+            <div class="duel-names">
+              <span>${esc(myNameSafe)}</span>
+              <span class="duel-vs">VS</span>
+              <span>${esc(opp.name)}</span>
+            </div>
+            <div class="duel-portraits">
+              ${renderPortrait(playerAvatarUrl, '🐝', myNameSafe)}
+              <span class="duel-vs">⚔️</span>
+              ${renderPortrait(oppAvatar, opp.placeholderGlyph, opp.placeholderSub)}
+            </div>
+            <div class="stats-table">
+              <div class="stat-line"><span class="stat-left">${me.str}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.str}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.def}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.def}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.agi}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.agi}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.hpCur}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.hpMax}</span></div>
+            </div>
+            <button type="button" class="btn-attack" id="btn-attack" ${battlesLeft <= 0 ? 'disabled' : ''}>${esc(d.attackBtn)}</button>
+            ${battlesLeft <= 0 ? `<div class="duel-desc">${esc(d.noBattles)}</div>` : `<div class="duel-desc">${esc(opp.desc)}</div>`}
+          </div>
+        `;
+        document.getElementById('btn-attack')?.addEventListener('click', handleAttack);
+      }
 
-        const { data: opponents } = await supabase
-          .from('players')
-          .select('*')
-          .neq('id', player.id)
-          .limit(20);
+      const resultSlot = document.getElementById('result-slot');
+      if (!lastBattle) {
+        resultSlot.innerHTML = '';
+      } else {
+        resultSlot.innerHTML = `
+          <div class="result-wrap">
+            <div class="result-head">ИТОГ БОЯ</div>
+            <div class="outcome-verdict ${lastBattle.isWin ? 'win' : 'loss'}">${esc(lastBattle.title)}</div>
+            <div class="outcome-sub">${esc(lastBattle.reason)}</div>
 
-        if (!opponents || !opponents.length) {
-          rootEl.innerHTML = reportHtml + noLeftNotice + `<div class="notice-box">${esc(d.noOpponents)}</div>`;
-          return;
-        }
+            <div class="outcome-block-title">${esc(lastBattle.isWin ? d.rewardLbl : d.lossLbl)}</div>
+            <div class="outcome-line">${esc(lastBattle.summaryText)}</div>
 
-        rootEl.innerHTML =
-          reportHtml +
-          noLeftNotice +
-          opponents
-            .map((op) => {
-              const st = getCombatStats(op);
-              const name = op.nickname || op.username || `Игрок #${op.player_num || ''}`;
-              const lvlTag =
-                st.lvl > me.lvl
-                  ? lang === 'ua'
-                    ? ' · Старший рівень (+2 XP)'
-                    : ' · Старший уровень (+2 XP)'
-                  : st.lvl === me.lvl
-                    ? lang === 'ua'
-                      ? ' · Рівний рівень (+1 XP, +1 слава)'
-                      : ' · Равный уровень (+1 XP, +1 слава)'
-                    : '';
-              return `
-                <div class="card">
-                  <div class="card-top">
-                    <div class="bot-icon">🛡️</div>
-                    <div class="card-info">
-                      <div class="card-title">${esc(name)} · ${lang === 'ua' ? 'Рів.' : 'Ур.'} ${st.lvl}</div>
-                      <div class="card-sub">${lang === 'ua' ? 'С/З/С' : 'С/З/Л'}: ${st.str}/${st.def}/${st.agi}${esc(lvlTag)}</div>
-                      <div class="card-loot">🍯 ${Number(op.honey ?? 0)} · 🌼 ${Number(op.pollen ?? 0)}</div>
+            <div class="outcome-block-title">${esc(d.dmgLbl)}</div>
+            <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myDmg}</div>
+            <div class="outcome-line">${esc(lastBattle.oppName)}: ${lastBattle.oppDmg}</div>
+
+            <div class="outcome-block-title">${esc(d.hpLbl)}</div>
+            <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myHp}</div>
+            <div class="outcome-line">${esc(lastBattle.oppName)}: ${lastBattle.oppHp}</div>
+
+            <div class="details-box">
+              <div class="result-head" style="margin-bottom:2px;">${esc(d.detailsLbl)}</div>
+              ${lastBattle.rounds
+                .map(
+                  (rd) => `
+                    <div class="round-card">
+                      <div class="round-title">${esc(d.roundLbl)} ${rd.roundNum}</div>
+                      <div class="round-me">${esc(rd.meText)}</div>
+                      <div class="round-opp">${esc(rd.oppText)}</div>
                     </div>
-                  </div>
-                  <button type="button" class="btn-fight" data-target="${esc(op.id)}" ${battlesLeft <= 0 ? 'disabled' : ''}>${esc(d.fightBtn)}</button>
-                </div>
-              `;
-            })
-            .join('');
-
-        rootEl.querySelectorAll('[data-target]').forEach((btn) => {
-          btn.addEventListener('click', () => fightPlayer(btn.dataset.target));
-        });
+                  `
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
       }
     }
 
-    tabBotsBtn.addEventListener('click', async () => {
-      activeTab = 'bots';
-      await renderPage();
+    document.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        currentMode = btn.dataset.mode;
+        await refreshPvpPool();
+        await renderAll();
+      });
     });
 
-    tabPlayersBtn.addEventListener('click', async () => {
-      activeTab = 'players';
-      await renderPage();
-    });
-
-    await loadBattleMeta();
-    await renderPage();
+    await loadPlayerAvatar();
+    await loadBattlesCounter();
+    await renderAll();
   </script>
 </body>
 </html>
