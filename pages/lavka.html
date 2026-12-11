@@ -1,1 +1,666 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Лавка</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: calc(100vh - 86px);
+      background: #131c26;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      display: flex;
+      flex-direction: column;
+    }
+    .sec-head {
+      padding: 7px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6c445;
+      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
+      border-top: 1px solid #2d4157;
+      border-bottom: 1px solid #2d4157;
+    }
+    .wallet-bar {
+      padding: 9px 12px;
+      background: #182330;
+      border-bottom: 1px solid #223042;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .wallet-item {
+      color: #ffd55a;
+    }
+    .cat-intro {
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 12px;
+      color: #c5d4e8;
+      background: #15202c;
+      border-bottom: 1px solid #223042;
+    }
+    .banner-msg {
+      margin: 8px 12px 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+    }
+    .banner-msg.ok {
+      display: block;
+      background: rgba(46, 160, 67, 0.2);
+      border: 1px solid #3fb950;
+      color: #7ee787;
+    }
+    .banner-msg.err {
+      display: block;
+      background: rgba(229, 72, 77, 0.2);
+      border: 1px solid #e5484d;
+      color: #ff9aa2;
+    }
+    .cat-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .cat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: linear-gradient(180deg, #1b2a3c 0%, #141f2c 100%);
+      border-top: 1px solid #273a50;
+      border-bottom: 1px solid #0d141c;
+      color: #eef3fa;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      border-left: none;
+      border-right: none;
+    }
+    .cat-row:hover {
+      background: linear-gradient(180deg, #23364d 0%, #192738 100%);
+      color: #ffd55a;
+    }
+    .cat-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cat-arrow {
+      color: #55a6ff;
+      font-weight: 700;
+    }
+    .items-wrap {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .back-cat-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #395370;
+      background: linear-gradient(180deg, #22354b 0%, #162332 100%);
+      color: #ffd55a;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .item-card {
+      background: #182330;
+      border: 1px solid #2a3d52;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .item-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #7cc4ff;
+    }
+    .item-line {
+      font-size: 12px;
+      color: #dce7f5;
+      font-variant-numeric: tabular-nums;
+    }
+    .item-line.muted {
+      color: #9cb2cc;
+    }
+    .item-actions {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-buy {
+      padding: 7px 18px;
+      border-radius: 6px;
+      border: 1px solid #4c74a3;
+      background: linear-gradient(180deg, #2b496b 0%, #192b40 100%);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-buy:hover:not(:disabled) {
+      border-color: #f6c445;
+      color: #ffd55a;
+    }
+    .btn-buy:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      margin-top: auto;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      color: #eef3fa;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
+      border-top: 1px solid #2c4159;
+      border-bottom: 1px solid #0e151d;
+    }
+    .menu-item:hover {
+      background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
+      color: #ffd55a;
+    }
+    .menu-arrow {
+      color: #55a6ff;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="sec-head" id="sec-title">ЛАВКА</div>
+
+    <section class="wallet-bar">
+      <span class="wallet-item" id="w-lvl">⭐ Ур. 1</span>
+      <span class="wallet-item" id="w-honey">🍯 0</span>
+      <span class="wallet-item" id="w-slots">📦 0 / 100</span>
+    </section>
+
+    <div class="banner-msg" id="banner-msg"></div>
+
+    <div id="view-categories">
+      <div class="cat-intro" id="cat-intro">Выберите раздел лавки, чтобы подобрать снаряжение по уровню</div>
+      <div class="cat-list" id="cat-list"></div>
+    </div>
+
+    <div id="view-items" style="display: none;">
+      <div class="sec-head" id="cat-head">ОРУЖИЕ</div>
+      <div class="cat-intro" id="cat-sub">
+        В лавке можно приобрести снаряжение по уровню. Не забывайте обновлять его с ростом уровня!
+      </div>
+      <div class="items-wrap" id="items-wrap"></div>
+    </div>
+
+    <nav class="menu-stack">
+      <a class="menu-item" href="./home.html">
+        <span id="m-home-house">🏠 Дом (хранилище и огород)</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./shop.html">
+        <span id="m-shop">🛒 Лавка ресурсов</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./druid.html">
+        <span id="m-druid">🌿 Друид</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./apiary.html">
+        <span id="m-apiary">🏡 Назад на пасеку</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="../game.html">
+        <span id="m-home">↩️ На главную</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+    </nav>
+  </div>
+
+  <script type="module">
+    import { supabase } from '../assets/supabase.js';
+    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
+    import { resolveEffectiveLevel } from '../assets/levels.js';
+
+    const CATEGORIES = [
+      { id: 'weapons', icon: '🗡️', nameRu: 'Оружие', nameUa: 'Зброя' },
+      { id: 'armor', icon: '🦺', nameRu: 'Доспехи', nameUa: 'Обладунки' },
+      { id: 'helmets', icon: '⛑️', nameRu: 'Шлемы', nameUa: 'Шоломи' },
+      { id: 'shields', icon: '🛡️', nameRu: 'Щиты', nameUa: 'Щити' },
+      { id: 'gloves', icon: '🧤', nameRu: 'Перчатки', nameUa: 'Рукавиці' },
+      { id: 'boots', icon: '👢', nameRu: 'Поножи и сапоги', nameUa: 'Поножі та чоботи' },
+      { id: 'wings', icon: '🪽', nameRu: 'Крылья и шлейки', nameUa: 'Крила та шлейки' },
+      { id: 'potions', icon: '🧪', nameRu: 'Зелья', nameUa: 'Зілля' },
+      { id: 'scrolls', icon: '📜', nameRu: 'Свитки', nameUa: 'Сувої' },
+      { id: 'amulets', icon: '📿', nameRu: 'Амулеты', nameUa: 'Амулети' },
+      { id: 'chests', icon: '🧰', nameRu: 'Сундуки', nameUa: 'Скрині' }
+    ];
+
+    const ITEMS_BY_CAT = {
+      weapons: [
+        { id: 'w_sting_1', name: 'Жало', reqLvl: 1, str: 3, def: 0, hp: 0, priceHoney: 15 },
+        { id: 'w_sharp_3', name: 'Острое жало', reqLvl: 3, str: 7, def: 0, hp: 5, priceHoney: 35 },
+        { id: 'w_thin_5', name: 'Тонкое жало', reqLvl: 5, str: 12, def: 1, hp: 10, priceHoney: 70 },
+        { id: 'w_hyper_7', name: 'Сверхспособное жало', reqLvl: 7, str: 19, def: 2, hp: 15, priceHoney: 125 },
+        { id: 'w_royal_10', name: 'Королевское жало матки', reqLvl: 10, str: 30, def: 4, hp: 25, priceHoney: 220 }
+      ],
+      armor: [
+        { id: 'a_wax_1', name: 'Восковая накидка', reqLvl: 1, str: 0, def: 3, hp: 10, priceHoney: 15 },
+        { id: 'a_comb_3', name: 'Сотовый панцирь', reqLvl: 3, str: 1, def: 7, hp: 20, priceHoney: 38 },
+        { id: 'a_propolis_5', name: 'Прополисная броня', reqLvl: 5, str: 2, def: 12, hp: 35, priceHoney: 75 },
+        { id: 'a_amber_7', name: 'Янтарный доспех', reqLvl: 7, str: 3, def: 18, hp: 50, priceHoney: 130 },
+        { id: 'a_hive_10', name: 'Броня улья-крепости', reqLvl: 10, str: 5, def: 28, hp: 80, priceHoney: 230 }
+      ],
+      helmets: [
+        { id: 'h_cap_1', name: 'Пыльцовая шапочка', reqLvl: 1, str: 1, def: 2, hp: 5, priceHoney: 12 },
+        { id: 'h_bee_3', name: 'Шлем разведчика', reqLvl: 3, str: 2, def: 5, hp: 12, priceHoney: 30 },
+        { id: 'h_drone_5', name: 'Шлем трутня-стража', reqLvl: 5, str: 4, def: 9, hp: 20, priceHoney: 60 },
+        { id: 'h_crown_10', name: 'Венец пасечника', reqLvl: 10, str: 8, def: 18, hp: 45, priceHoney: 180 }
+      ],
+      shields: [
+        { id: 's_wood_1', name: 'Липовый щит', reqLvl: 1, str: 0, def: 3, hp: 8, priceHoney: 14 },
+        { id: 's_round_5', name: 'Круглый сотовый щит', reqLvl: 5, str: 1, def: 11, hp: 25, priceHoney: 65 },
+        { id: 's_heavy_10', name: 'Тяжёлый щит стража', reqLvl: 10, str: 3, def: 24, hp: 60, priceHoney: 195 }
+      ],
+      gloves: [
+        { id: 'g_1', name: 'Перчатки сборщика', reqLvl: 1, str: 2, def: 1, hp: 0, priceHoney: 12 },
+        { id: 'g_5', name: 'Укреплённые перчатки', reqLvl: 5, str: 6, def: 4, hp: 10, priceHoney: 55 },
+        { id: 'g_10', name: 'Перчатки мастера', reqLvl: 10, str: 14, def: 10, hp: 25, priceHoney: 165 }
+      ],
+      boots: [
+        { id: 'b_1', name: 'Сапоги луговые', reqLvl: 1, str: 1, def: 2, hp: 5, priceHoney: 12 },
+        { id: 'b_5', name: 'Сапоги скороходы', reqLvl: 5, str: 4, def: 6, hp: 15, priceHoney: 58 },
+        { id: 'b_10', name: 'Сапоги ветра', reqLvl: 10, str: 10, def: 14, hp: 35, priceHoney: 170 }
+      ],
+      wings: [
+        { id: 'wi_1', name: 'Шлейка трутня', reqLvl: 1, str: 2, def: 1, hp: 5, priceHoney: 16 },
+        { id: 'wi_5', name: 'Крылья медоноса', reqLvl: 5, str: 7, def: 5, hp: 15, priceHoney: 72 },
+        { id: 'wi_10', name: 'Крылья королевы', reqLvl: 10, str: 16, def: 12, hp: 40, priceHoney: 210 }
+      ],
+      potions: [
+        { id: 'p_hp_1', name: 'Нектар здоровья (+30 HP)', reqLvl: 1, str: 0, def: 0, hp: 30, priceHoney: 10 },
+        { id: 'p_hp_5', name: 'Эликсир маточного молочка (+80 HP)', reqLvl: 5, str: 0, def: 0, hp: 80, priceHoney: 35 }
+      ],
+      scrolls: [
+        { id: 'sc_1', name: 'Свиток ярости улья', reqLvl: 1, str: 4, def: 0, hp: 0, priceHoney: 18 },
+        { id: 'sc_7', name: 'Свиток каменной коры', reqLvl: 7, str: 4, def: 12, hp: 20, priceHoney: 95 }
+      ],
+      amulets: [
+        { id: 'am_1', name: 'Янтарный кулон', reqLvl: 1, str: 2, def: 2, hp: 10, priceHoney: 20 },
+        { id: 'am_8', name: 'Талисман старого дуба', reqLvl: 8, str: 9, def: 9, hp: 30, priceHoney: 140 }
+      ],
+      chests: [
+        { id: 'ch_1', name: 'Малый восковой ларец', reqLvl: 1, str: 2, def: 2, hp: 15, priceHoney: 25 },
+        { id: 'ch_6', name: 'Большой медовый сундук', reqLvl: 6, str: 8, def: 8, hp: 40, priceHoney: 110 }
+      ]
+    };
+
+    const I18N = {
+      ru: {
+        secTitle: 'ЛАВКА',
+        lvlShort: (lvl) => `⭐ Ур. ${lvl}`,
+        catIntro: 'Выберите раздел лавки, чтобы подобрать снаряжение по уровню',
+        catSub: 'В лавке можно приобрести снаряжение по уровню. Не забывайте обновлять его с ростом уровня!',
+        backCat: '← Назад к списку категорий',
+        reqLvl: (lvl) => `Уровень: ${lvl}`,
+        statStr: (v) => `Сила: +${v}`,
+        statDef: (v) => `Защита: +${v}`,
+        statHp: (v) => `Здоровье: +${v}`,
+        priceHoney: (p) => `Цена: ${p} мёда`,
+        ownedCnt: (n) => `В наличии: ${n} шт.`,
+        btnBuy: 'Купить',
+        needLvl: (lvl) => `Нужен ${lvl} ур.`,
+        noHoney: 'Недостаточно мёда!',
+        noSlots: 'Нет свободных мест в хранилище! Прокачайте Хранилище в Доме.',
+        boughtOk: (name) => `Куплено «${name}» — бонус добавлен персонажу!`,
+        mHomeHouse: '🏠 Дом (хранилище и огород)',
+        mShop: '🛒 Лавка ресурсов',
+        mDruid: '🌿 Друид',
+        mApiary: '🏡 Назад на пасеку',
+        mHome: '↩️ На главную'
+      },
+      ua: {
+        secTitle: 'ЛАВКА',
+        lvlShort: (lvl) => `⭐ Рів. ${lvl}`,
+        catIntro: 'Оберіть розділ лавки, щоб підібрати спорядження за рівнем',
+        catSub: 'У лавці можна придбати спорядження за рівнем. Не забувайте оновлювати його зі зростанням рівня!',
+        backCat: '← Назад до списку категорій',
+        reqLvl: (lvl) => `Рівень: ${lvl}`,
+        statStr: (v) => `Сила: +${v}`,
+        statDef: (v) => `Захист: +${v}`,
+        statHp: (v) => `Здоров’я: +${v}`,
+        priceHoney: (p) => `Ціна: ${p} меду`,
+        ownedCnt: (n) => `В наявності: ${n} шт.`,
+        btnBuy: 'Купити',
+        needLvl: (lvl) => `Потрібен ${lvl} рів.`,
+        noHoney: 'Недостатньо меду!',
+        noSlots: 'Немає вільних місць у сховищі! Покращте Сховище в Будинку.',
+        boughtOk: (name) => `Куплено «${name}» — бонус додано персонажу!`,
+        mHomeHouse: '🏠 Будинок (сховище та город)',
+        mShop: '🛒 Лавка ресурсів',
+        mDruid: '🌿 Друїд',
+        mApiary: '🏡 Назад на пасеку',
+        mHome: '↩️ На головну'
+      }
+    };
+
+    let player = await initGamePage({ requireAuth: true });
+    if (!player) throw new Error('Unauthorized');
+
+    const itemsKey = `bp_lavka_items_${player.id}`;
+    const homeKey = `bp_home_state_${player.id}`;
+
+    function normalizeOwned(raw) {
+      if (!raw || typeof raw !== 'object') return {};
+      const out = {};
+      for (const [k, v] of Object.entries(raw)) {
+        const cnt = Math.max(0, Math.floor(Number(v) || 0));
+        if (cnt > 0) out[k] = cnt;
+      }
+      return out;
+    }
+
+    function loadLocalOwned() {
+      try {
+        const raw = localStorage.getItem(itemsKey);
+        return raw ? normalizeOwned(JSON.parse(raw)) : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveLocalOwned(obj) {
+      try {
+        localStorage.setItem(itemsKey, JSON.stringify(normalizeOwned(obj)));
+      } catch (_) {}
+    }
+
+    async function persistOwnedToCloud(obj) {
+      const clean = normalizeOwned(obj);
+      saveLocalOwned(clean);
+      if (!player?.id) return;
+      try {
+        await supabase.from('player_history').insert({
+          player_id: player.id,
+          kind: 'lavka_items',
+          res_type: 'honey',
+          amount: Object.values(clean).reduce((a, b) => a + b, 0),
+          details: { items: clean, saved_at: Date.now() }
+        });
+      } catch (_) {}
+    }
+
+    async function loadOwned() {
+      const localObj = loadLocalOwned();
+      if (!player?.id) return localObj;
+      try {
+        const { data, error } = await supabase
+          .from('player_history')
+          .select('details, created_at')
+          .eq('player_id', player.id)
+          .eq('kind', 'lavka_items')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (!error && Array.isArray(data) && data.length > 0) {
+          const det =
+            typeof data[0].details === 'string'
+              ? JSON.parse(data[0].details)
+              : data[0].details;
+          if (det?.items && typeof det.items === 'object') {
+            const cloudObj = normalizeOwned(det.items);
+            if (Object.keys(cloudObj).length > 0) {
+              saveLocalOwned(cloudObj);
+              return cloudObj;
+            }
+          }
+        }
+      } catch (_) {}
+      if (Object.keys(localObj).length > 0) {
+        await persistOwnedToCloud(localObj);
+      }
+      return localObj;
+    }
+
+    function getMaxSlots() {
+      try {
+        const raw = localStorage.getItem(homeKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const lvl = Math.max(1, Math.min(10, Number(parsed?.storageLvl) || 1));
+          return 100 + (lvl - 1) * 10;
+        }
+      } catch (_) {}
+      return 100;
+    }
+
+    let owned = await loadOwned();
+    let activeCategoryId = null;
+    let busy = false;
+
+    function showMsg(text, type = 'ok') {
+      const el = document.getElementById('banner-msg');
+      el.textContent = text;
+      el.className = `banner-msg ${type}`;
+    }
+
+    async function updatePlayerRow(updates) {
+      const nextPlayer = { ...player, ...updates };
+      if (player?.id) {
+        const { data, error } = await supabase
+          .from('players')
+          .update(updates)
+          .eq('id', player.id)
+          .select('*')
+          .maybeSingle();
+        player = !error && data ? { ...nextPlayer, ...data } : nextPlayer;
+      } else {
+        player = nextPlayer;
+      }
+      try {
+        await mountHud(player, { requireAuth: true });
+      } catch (_) {}
+    }
+
+    function renderAll() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const lvl = resolveEffectiveLevel(player);
+      const honey = Number(player.honey) || 0;
+      const usedSlots = Object.values(owned).reduce((a, b) => a + b, 0);
+      const maxSlots = getMaxSlots();
+
+      document.documentElement.lang = lang;
+      document.getElementById('sec-title').textContent = d.secTitle;
+      document.getElementById('w-lvl').textContent = d.lvlShort(lvl);
+      document.getElementById('w-honey').textContent = `🍯 ${honey}`;
+      document.getElementById('w-slots').textContent = `📦 ${usedSlots} / ${maxSlots}`;
+      document.getElementById('cat-intro').textContent = d.catIntro;
+      document.getElementById('cat-sub').textContent = d.catSub;
+      document.getElementById('m-home-house').textContent = d.mHomeHouse;
+      document.getElementById('m-shop').textContent = d.mShop;
+      document.getElementById('m-druid').textContent = d.mDruid;
+      document.getElementById('m-apiary').textContent = d.mApiary;
+      document.getElementById('m-home').textContent = d.mHome;
+
+      const viewCats = document.getElementById('view-categories');
+      const viewItems = document.getElementById('view-items');
+
+      if (!activeCategoryId) {
+        viewCats.style.display = 'block';
+        viewItems.style.display = 'none';
+
+        document.getElementById('cat-list').innerHTML = CATEGORIES.map((c) => {
+          const title = lang === 'ua' ? c.nameUa : c.nameRu;
+          return `
+            <button type="button" class="cat-row" data-open-cat="${c.id}">
+              <span class="cat-left"><span>${c.icon}</span><span>${title}</span></span>
+              <span class="cat-arrow">&gt;&gt;</span>
+            </button>
+          `;
+        }).join('');
+      } else {
+        viewCats.style.display = 'none';
+        viewItems.style.display = 'block';
+
+        const catObj = CATEGORIES.find((c) => c.id === activeCategoryId);
+        const catTitle = catObj ? (lang === 'ua' ? catObj.nameUa : catObj.nameRu) : activeCategoryId;
+        document.getElementById('cat-head').textContent = `${catObj?.icon || ''} ${catTitle.toUpperCase()}`;
+
+        const items = ITEMS_BY_CAT[activeCategoryId] || [];
+        const wrap = document.getElementById('items-wrap');
+
+        const cardsHtml = items
+          .map((it) => {
+            const cnt = owned[it.id] || 0;
+            const lvlOk = lvl >= it.reqLvl;
+            const honeyOk = honey >= it.priceHoney;
+            const slotsOk = usedSlots < maxSlots;
+            const canBuy = !busy && lvlOk && honeyOk && slotsOk;
+
+            const lines = [
+              `<div class="item-line">${d.reqLvl(it.reqLvl)}</div>`
+            ];
+            if (it.str > 0) lines.push(`<div class="item-line">${d.statStr(it.str)}</div>`);
+            if (it.def > 0) lines.push(`<div class="item-line">${d.statDef(it.def)}</div>`);
+            if (it.hp > 0) lines.push(`<div class="item-line">${d.statHp(it.hp)}</div>`);
+            lines.push(`<div class="item-line">${d.priceHoney(it.priceHoney)}</div>`);
+            lines.push(`<div class="item-line muted">${d.ownedCnt(cnt)}</div>`);
+
+            const btnLabel = !lvlOk ? d.needLvl(it.reqLvl) : d.btnBuy;
+
+            return `
+              <div class="item-card">
+                <div class="item-title">${it.name}</div>
+                ${lines.join('')}
+                <div class="item-actions">
+                  <button
+                    type="button"
+                    class="btn-buy"
+                    data-buy-item="${it.id}"
+                    data-cat="${activeCategoryId}"
+                    ${canBuy ? '' : 'disabled'}
+                  >
+                    ${btnLabel}
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        wrap.innerHTML = `
+          <button type="button" class="back-cat-btn" id="btn-back-cat">${d.backCat}</button>
+          ${cardsHtml}
+        `;
+      }
+    }
+
+    function findItem(catId, itemId) {
+      const arr = ITEMS_BY_CAT[catId] || [];
+      return arr.find((x) => x.id === itemId) || null;
+    }
+
+    document.addEventListener('click', async (e) => {
+      const catBtn = e.target.closest('button[data-open-cat]');
+      if (catBtn && !busy) {
+        activeCategoryId = catBtn.getAttribute('data-open-cat');
+        renderAll();
+        return;
+      }
+
+      if (e.target.closest('#btn-back-cat') && !busy) {
+        activeCategoryId = null;
+        renderAll();
+        return;
+      }
+
+      const buyBtn = e.target.closest('button[data-buy-item]');
+      if (buyBtn && !busy) {
+        const catId = buyBtn.getAttribute('data-cat');
+        const itemId = buyBtn.getAttribute('data-buy-item');
+        const item = findItem(catId, itemId);
+        if (!item) return;
+
+        const lang = getLang();
+        const d = I18N[lang] || I18N.ru;
+        const lvl = resolveEffectiveLevel(player);
+        const honey = Number(player.honey) || 0;
+        const usedSlots = Object.values(owned).reduce((a, b) => a + b, 0);
+        const maxSlots = getMaxSlots();
+
+        if (lvl < item.reqLvl) {
+          showMsg(d.needLvl(item.reqLvl), 'err');
+          return;
+        }
+        if (usedSlots >= maxSlots) {
+          showMsg(d.noSlots, 'err');
+          return;
+        }
+        if (honey < item.priceHoney) {
+          showMsg(d.noHoney, 'err');
+          return;
+        }
+
+        busy = true;
+        renderAll();
+        try {
+          const updates = { honey: honey - item.priceHoney };
+          if (item.str > 0) {
+            if ('strength' in player) updates.strength = (Number(player.strength) || 0) + item.str;
+            if ('attack' in player) updates.attack = (Number(player.attack) || 0) + item.str;
+          }
+          if (item.def > 0) {
+            if ('defense' in player) updates.defense = (Number(player.defense) || 0) + item.def;
+            if ('armor' in player) updates.armor = (Number(player.armor) || 0) + item.def;
+          }
+          if (item.hp > 0) {
+            if ('hp_max' in player) {
+              const nextMax = (Number(player.hp_max) || 50) + item.hp;
+              updates.hp_max = nextMax;
+              if ('hp_current' in player) {
+                updates.hp_current = Math.min(nextMax, (Number(player.hp_current) || nextMax) + item.hp);
+              }
+            } else if ('hp_current' in player) {
+              updates
 
