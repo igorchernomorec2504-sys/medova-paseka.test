@@ -199,11 +199,11 @@
         <span class="summary-val" id="val-regen">1 бой / 12 мин</span>
       </div>
       <div class="summary-row">
-        <span class="summary-label" id="lbl-temp-str">💪 Временный плюс силы:</span>
+        <span class="summary-label" id="lbl-temp-str">💪 Временный плюс силы (+35%):</span>
         <span class="summary-val" id="val-temp-str">+0</span>
       </div>
       <div class="summary-row">
-        <span class="summary-label" id="lbl-temp-def">🛡️ Временный плюс защиты:</span>
+        <span class="summary-label" id="lbl-temp-def">🛡️ Временный плюс защиты (+35%):</span>
         <span class="summary-val" id="val-temp-def">+0</span>
       </div>
     </section>
@@ -329,6 +329,7 @@
         btnActive: 'Уже активно',
         noPerga: 'Недостаточно перги!',
         boughtOk: (name, hours) => `«${name}» активирован на ${hours} ч. (+35% к статам на время действия)!`,
+        saveErr: 'Ошибка сохранения в базу: ',
         mPaseka: '🏡 Пасека',
         mHomeHouse: '🏠 Дом',
         mLavka: '🎩 Лавка',
@@ -350,6 +351,7 @@
         btnActive: 'Вже активно',
         noPerga: 'Недостатньо перги!',
         boughtOk: (name, hours) => `«${name}» активовано на ${hours} год. (+35% до статів на час дії)!`,
+        saveErr: 'Помилка збереження у базу: ',
         mPaseka: '🏡 Пасіка',
         mHomeHouse: '🏠 Будинок',
         mLavka: '🎩 Лавка',
@@ -428,9 +430,9 @@
     function loadLocalBuffs() {
       try {
         const raw = localStorage.getItem(buffKey);
-        return raw ? normalizeBuffs(JSON.parse(raw)) : defaultBuffs();
+        return raw ? normalizeBuffs(JSON.parse(raw)) : null;
       } catch (_) {
-        return defaultBuffs();
+        return null;
       }
     }
 
@@ -459,45 +461,53 @@
     }
 
     async function persistBuffsToCloud(st) {
-      saveLocalBuffs(st);
-      if (!player?.id) return;
+      const clean = normalizeBuffs(st);
+      saveLocalBuffs(clean);
+      if (!player?.id) return { ok: false, error: 'No player id' };
+
       try {
-        await supabase.from('player_history').insert({
+        const { error } = await supabase.from('player_history').insert({
           player_id: player.id,
           kind: 'druid_buffs',
           res_type: 'perga',
-          amount: st.fights,
-          details: { druid: st, saved_at: Date.now() }
+          amount: clean.fights,
+          title: 'Друид',
+          druid_buffs: clean
         });
-      } catch (_) {}
+        if (error) return { ok: false, error: error.message };
+        return { ok: true, error: null };
+      } catch (e) {
+        return { ok: false, error: e?.message || String(e) };
+      }
     }
 
     async function loadBuffs() {
       const localSt = loadLocalBuffs();
-      if (!player?.id) return localSt;
+      if (!player?.id) return localSt || defaultBuffs();
+
       try {
         const { data, error } = await supabase
           .from('player_history')
-          .select('details, created_at')
+          .select('druid_buffs, created_at')
           .eq('player_id', player.id)
           .eq('kind', 'druid_buffs')
+          .not('druid_buffs', 'is', null)
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
           .limit(1);
 
-        if (!error && Array.isArray(data) && data.length > 0) {
-          const det =
-            typeof data[0].details === 'string'
-              ? JSON.parse(data[0].details)
-              : data[0].details;
-          if (det?.druid) {
-            const cloudSt = normalizeBuffs(det.druid);
-            saveLocalBuffs(cloudSt);
-            return cloudSt;
-          }
+        if (!error && Array.isArray(data) && data.length > 0 && data[0].druid_buffs) {
+          const rawBuffs =
+            typeof data[0].druid_buffs === 'string'
+              ? JSON.parse(data[0].druid_buffs)
+              : data[0].druid_buffs;
+          const cloudSt = normalizeBuffs(rawBuffs);
+          saveLocalBuffs(cloudSt);
+          return cloudSt;
         }
       } catch (_) {}
-      return localSt;
+
+      return localSt || defaultBuffs();
     }
 
     function tickFights(st, nowMs = Date.now()) {
@@ -672,10 +682,14 @@
 
         buffs = tickFights(buffs, nowMs);
         await syncPlayerBattlesAndActiveFlag(buffs, nowMs);
-        await persistBuffsToCloud(buffs);
+        const saved = await persistBuffsToCloud(buffs);
 
         const title = item.title[lang] || item.title.ru;
-        showMsg(d.boughtOk(title, item.hours), 'ok');
+        if (!saved.ok && saved.error) {
+          showMsg(`${d.boughtOk(title, item.hours)} (${d.saveErr}${saved.error})`, 'err');
+        } else {
+          showMsg(d.boughtOk(title, item.hours), 'ok');
+        }
       } finally {
         busy = false;
         renderAll();
