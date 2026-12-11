@@ -212,7 +212,7 @@
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
     import { calculateLevelState } from '../assets/levels.js';
 
-    const HP_REGEN_INTERVAL_MS = 3 * 60 * 1000; // каждые 3 минуты
+    const HP_REGEN_INTERVAL_MS = 3 * 60 * 1000;
 
     const LAVKA_BONUSES = {
       pot_str_1: { str: 3, pwr: 0, spd: 0, luck: 1 },
@@ -315,6 +315,37 @@
     const druidKey = `bp_druid_buffs_${player.id}`;
     let hpSyncInFlight = false;
 
+    function parseDetails(raw) {
+      if (!raw) return {};
+      if (typeof raw === 'object') return raw;
+      try {
+        return JSON.parse(raw) || {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    async function syncDruidBuffsFromCloud() {
+      if (!player?.id) return;
+      try {
+        const { data } = await supabase
+          .from('player_history')
+          .select('details, created_at')
+          .eq('player_id', player.id)
+          .eq('kind', 'druid_buffs')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (Array.isArray(data) && data.length > 0) {
+          const det = parseDetails(data[0].details);
+          if (det?.druid && typeof det.druid === 'object') {
+            localStorage.setItem(druidKey, JSON.stringify(det.druid));
+          }
+        }
+      } catch (_) {}
+    }
+
     function getExtraBonuses(nowMs = Date.now()) {
       const out = { str: 0, pwr: 0, spd: 0, luck: 0, maxFights: 3 };
       try {
@@ -338,16 +369,30 @@
         const rawDruid = localStorage.getItem(druidKey);
         if (rawDruid) {
           const dSt = JSON.parse(rawDruid);
-          if ((Number(dSt?.druidExpiresAt) || 0) > nowMs) {
+          const cubeActive =
+            (Number(dSt?.bigCubeExpiresAt) || 0) > nowMs ||
+            (Number(dSt?.smallCubeExpiresAt) || 0) > nowMs ||
+            (Number(dSt?.druidExpiresAt) || 0) > nowMs;
+          if (cubeActive) {
             out.maxFights = 6;
           }
+
+          const strActive =
+            (Number(dSt?.smallStrExpiresAt) || 0) > nowMs ||
+            (Number(dSt?.bigStrExpiresAt) || 0) > nowMs ||
+            (Number(dSt?.strExpiresAt) || 0) > nowMs;
+          const defActive =
+            (Number(dSt?.smallDefExpiresAt) || 0) > nowMs ||
+            (Number(dSt?.bigDefExpiresAt) || 0) > nowMs ||
+            (Number(dSt?.defExpiresAt) || 0) > nowMs;
+
           const baseStr = Number(player.strength ?? 5) || 5;
-          const basePwr = Number(player.power ?? 5) || 5;
-          if ((Number(dSt?.strExpiresAt) || 0) > nowMs) {
-            out.str += Math.round(baseStr * 0.35);
+          const basePwr = Number(player.power ?? player.defense ?? 5) || 5;
+          if (strActive) {
+            out.str += Math.max(1, Math.round(baseStr * 0.35));
           }
-          if ((Number(dSt?.defExpiresAt) || 0) > nowMs) {
-            out.pwr += Math.round(basePwr * 0.35);
+          if (defActive) {
+            out.pwr += Math.max(1, Math.round(basePwr * 0.35));
           }
         }
       } catch (_) {}
@@ -358,7 +403,7 @@
     function renderStatsWithBonuses() {
       const extra = getExtraBonuses(Date.now());
       const baseStr = Number(player.strength ?? 5);
-      const basePwr = Number(player.power ?? 5);
+      const basePwr = Number(player.power ?? player.defense ?? 5);
       const baseSpd = Number(player.speed ?? 5);
       const baseLuck = Number(player.luck ?? 0);
 
@@ -508,16 +553,6 @@
       }
     }
 
-    function parseDetails(raw) {
-      if (!raw) return {};
-      if (typeof raw === 'object') return raw;
-      try {
-        return JSON.parse(raw) || {};
-      } catch (_) {
-        return {};
-      }
-    }
-
     async function loadCombatAndLootStats() {
       const { data, error } = await supabase
         .from('player_history')
@@ -583,6 +618,7 @@
     document.getElementById('go-train').textContent = d.goTrain;
     document.getElementById('go-acc').textContent = d.goAcc;
 
+    await syncDruidBuffsFromCloud();
     renderStatsWithBonuses();
     document.getElementById('v-rank').textContent = state.title;
     document.getElementById('v-exp').textContent = `${state.exp} XP`;
