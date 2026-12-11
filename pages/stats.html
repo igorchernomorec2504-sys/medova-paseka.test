@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Пчелиные Войны — Характеристики</title>
+  <title>Пчелиные Войны — Характеристики героя</title>
   <style>
     * {
       box-sizing: border-box;
@@ -28,8 +28,8 @@
       display: flex;
       flex-direction: column;
     }
-    .sec-divider {
-      padding: 6px 10px;
+    .sec-head {
+      padding: 7px 12px;
       text-align: center;
       font-size: 13px;
       font-weight: 700;
@@ -38,48 +38,51 @@
       border-top: 1px solid #2d4157;
       border-bottom: 1px solid #2d4157;
     }
-    .stat-list {
-      padding: 8px 14px 12px;
+    .stats-list {
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      font-size: 13px;
     }
     .stat-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 5px;
-      border-bottom: 1px solid #1e2c3d;
+      padding: 8px 12px;
+      background: #182330;
+      border-bottom: 1px solid #223042;
+      gap: 8px;
     }
     .stat-label {
-      color: #c7d5e6;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
+      color: #dce7f5;
+      font-size: 13px;
     }
     .stat-val {
       font-weight: 700;
-      color: #ffd55a;
+      color: #ffffff;
+      font-size: 13px;
+      text-align: right;
       font-variant-numeric: tabular-nums;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
     }
-    .stat-bonus {
+    .stat-val.gold {
+      color: #ffd55a;
+    }
+    .druid-bonus {
+      color: #7ee787;
+      font-weight: 700;
+      margin-left: 3px;
+    }
+    .hp-regen {
+      color: #5ce68a;
       font-size: 12px;
       font-weight: 700;
-      color: #7ee787;
-    }
-    .hp-next {
-      font-size: 11px;
-      color: #9fb0c7;
-      margin-left: 2px;
+      margin-left: 4px;
     }
     .menu-stack {
       display: flex;
       flex-direction: column;
-      margin-top: 4px;
+      margin-top: auto;
     }
     .menu-item {
       display: flex;
@@ -98,11 +101,6 @@
       background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
       color: #ffd55a;
     }
-    .menu-left {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
     .menu-arrow {
       color: #55a6ff;
       font-weight: 700;
@@ -112,96 +110,93 @@
 </head>
 <body>
   <div class="page-shell">
-    <div class="sec-divider" id="sec-main">Основные параметры</div>
-    <section class="stat-list">
+    <div class="sec-head" id="sec-main">Основные параметры</div>
+    <section class="stats-list">
       <div class="stat-row">
-        <span class="stat-label"><span>💪</span> <span id="l-str">Сила</span></span>
-        <span class="stat-val">
-          <span id="v-str">5</span>
-          <span class="stat-bonus" id="b-str"></span>
-        </span>
+        <span class="stat-label"><span>💪</span><span id="lbl-str">Сила</span></span>
+        <span class="stat-val" id="val-str">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>⚡</span> <span id="l-pwr">Мощь</span></span>
-        <span class="stat-val">
-          <span id="v-pwr">5</span>
-          <span class="stat-bonus" id="b-pwr"></span>
-        </span>
+        <span class="stat-label"><span>⚡</span><span id="lbl-pwr">Мощь</span></span>
+        <span class="stat-val" id="val-pwr">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>💨</span> <span id="l-spd">Скорость</span></span>
-        <span class="stat-val">
-          <span id="v-spd">5</span>
-          <span class="stat-bonus" id="b-spd"></span>
-        </span>
+        <span class="stat-label"><span>💨</span><span id="lbl-spd">Скорость</span></span>
+        <span class="stat-val" id="val-spd">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🍀</span> <span id="l-luck">Везение</span></span>
-        <span class="stat-val">
-          <span id="v-luck">0</span>
-          <span class="stat-bonus" id="b-luck"></span>
-        </span>
+        <span class="stat-label"><span>🍀</span><span id="lbl-lck">Везение</span></span>
+        <span class="stat-val" id="val-lck">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>❤️</span> <span id="l-hp">Здоровье</span></span>
-        <span class="stat-val">
-          <span id="v-hp">50/50</span>
-          <span class="hp-next" id="v-hp-timer"></span>
-        </span>
+        <span class="stat-label"><span>❤️</span><span id="lbl-hp">Здоровье</span></span>
+        <span class="stat-val" id="val-hp">0/0</span>
       </div>
     </section>
 
-    <div class="sec-divider" id="sec-prog">Прогресс и ресурсы</div>
-    <section class="stat-list">
+    <div class="sec-head" id="sec-prog">Прогресс и ресурсы</div>
+    <section class="stats-list">
       <div class="stat-row">
-        <span class="stat-label"><span>🏅</span> <span id="l-rank">Звание</span></span>
-        <span class="stat-val" id="v-rank">Личинка</span>
+        <span class="stat-label"><span>🏅</span><span id="lbl-rank">Звание</span></span>
+        <span class="stat-val gold" id="val-rank">—</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>✨</span> <span id="l-exp">Опыт</span></span>
-        <span class="stat-val" id="v-exp">0 XP</span>
+        <span class="stat-label"><span>✨</span><span id="lbl-exp">Опыт</span></span>
+        <span class="stat-val gold" id="val-exp">0 XP</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🍯</span> <span id="l-honey">Мёд</span></span>
-        <span class="stat-val" id="v-honey">0</span>
+        <span class="stat-label"><span>🍯</span><span id="lbl-honey">Мёд</span></span>
+        <span class="stat-val gold" id="val-honey">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>⚔️</span> <span id="l-battles">Бои</span></span>
-        <span class="stat-val" id="v-battles">3/3</span>
+        <span class="stat-label"><span>⚔️</span><span id="lbl-fights">Бои</span></span>
+        <span class="stat-val gold" id="val-fights">3/3</span>
       </div>
     </section>
 
-    <div class="sec-divider" id="sec-combat">Статистика боёв и трофеев</div>
-    <section class="stat-list">
+    <div class="sec-head" id="sec-combat">Статистика боёв и трофеев</div>
+    <section class="stats-list">
       <div class="stat-row">
-        <span class="stat-label"><span>🗡️</span> <span id="l-fights-total">Проведено боёв</span></span>
-        <span class="stat-val" id="v-fights-total">0</span>
+        <span class="stat-label"><span>🏆</span><span id="lbl-wins">Победы</span></span>
+        <span class="stat-val" id="val-wins">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🏆</span> <span id="l-fights-won">Побед</span></span>
-        <span class="stat-val" id="v-fights-won">0</span>
+        <span class="stat-label"><span>💀</span><span id="lbl-losses">Поражения</span></span>
+        <span class="stat-val" id="val-losses">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>💀</span> <span id="l-fights-lost">Поражений</span></span>
-        <span class="stat-val" id="v-fights-lost">0</span>
+        <span class="stat-label"><span>🔥</span><span id="lbl-winrate">Процент побед</span></span>
+        <span class="stat-val" id="val-winrate">0%</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🍯</span> <span id="l-loot-honey">Выбито мёда</span></span>
-        <span class="stat-val" id="v-loot-honey">0</span>
+        <span class="stat-label"><span>🍯</span><span id="lbl-loot-honey">Добыто мёда</span></span>
+        <span class="stat-val gold" id="val-loot-honey">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🌼</span> <span id="l-loot-pollen">Выбито пыльцы</span></span>
-        <span class="stat-val" id="v-loot-pollen">0</span>
+        <span class="stat-label"><span>🌼</span><span id="lbl-loot-pollen">Добыто пыльцы</span></span>
+        <span class="stat-val gold" id="val-loot-pollen">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label"><span>🥖</span><span id="lbl-loot-perga">Добыто перги</span></span>
+        <span class="stat-val gold" id="val-loot-perga">0</span>
       </div>
     </section>
 
     <nav class="menu-stack">
-      <a class="menu-item" href="./training.html">
-        <span class="menu-left"><span>💪</span> <span id="go-train">Перейти к тренировке</span></span>
+      <a class="menu-item" href="./hero.html">
+        <span id="m-hero">👑 Герой</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="../account.html">
-        <span class="menu-left"><span>↩️</span> <span id="go-acc">Назад в аккаунт</span></span>
+      <a class="menu-item" href="./inventory.html">
+        <span id="m-inv">🎒 Инвентарь</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./history.html">
+        <span id="m-hist">📜 История</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="../game.html">
+        <span id="m-home">🏠 Главная</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
     </nav>
@@ -212,108 +207,129 @@
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
     import { calculateLevelState } from '../assets/levels.js';
 
-    const HP_REGEN_INTERVAL_MS = 3 * 60 * 1000;
-
-    const LAVKA_BONUSES = {
-      pot_str_1: { str: 3, pwr: 0, spd: 0, luck: 1 },
-      pot_def_2: { str: 0, pwr: 4, spd: 0, luck: 1 },
-      pot_dex_3: { str: 1, pwr: 1, spd: 5, luck: 2 },
-      pot_luck_5: { str: 2, pwr: 2, spd: 3, luck: 8 },
-      scr_str_1: { str: 4, pwr: 0, spd: 1, luck: 0 },
-      scr_def_3: { str: 0, pwr: 6, spd: 0, luck: 2 },
-      scr_dex_5: { str: 2, pwr: 2, spd: 8, luck: 3 },
-      scr_luck_7: { str: 4, pwr: 4, spd: 5, luck: 12 },
-      wep_1: { str: 4, pwr: 0, spd: 2, luck: 1 },
-      wep_3: { str: 8, pwr: 0, spd: 4, luck: 3 },
-      wep_5: { str: 13, pwr: 1, spd: 7, luck: 5 },
-      wep_7: { str: 20, pwr: 2, spd: 10, luck: 8 },
-      wep_10: { str: 32, pwr: 4, spd: 15, luck: 14 },
-      arm_1: { str: 0, pwr: 4, spd: 1, luck: 1 },
-      arm_3: { str: 1, pwr: 8, spd: 2, luck: 3 },
-      arm_5: { str: 2, pwr: 14, spd: 3, luck: 6 },
-      arm_10: { str: 5, pwr: 30, spd: 6, luck: 12 },
-      hel_1: { str: 1, pwr: 2, spd: 2, luck: 2 },
-      hel_4: { str: 3, pwr: 7, spd: 4, luck: 4 },
-      hel_8: { str: 7, pwr: 15, spd: 8, luck: 10 },
-      shd_1: { str: 0, pwr: 4, spd: 0, luck: 2 },
-      shd_5: { str: 2, pwr: 12, spd: 1, luck: 6 },
-      shd_9: { str: 4, pwr: 22, spd: 3, luck: 11 },
-      glv_1: { str: 2, pwr: 1, spd: 3, luck: 2 },
-      glv_5: { str: 6, pwr: 3, spd: 9, luck: 6 },
-      glv_9: { str: 12, pwr: 7, spd: 16, luck: 12 },
-      leg_1: { str: 1, pwr: 2, spd: 3, luck: 1 },
-      leg_5: { str: 4, pwr: 7, spd: 9, luck: 5 },
-      leg_10: { str: 9, pwr: 15, spd: 18, luck: 11 },
-      wng_1: { str: 2, pwr: 1, spd: 4, luck: 2 },
-      wng_5: { str: 7, pwr: 4, spd: 11, luck: 7 },
-      wng_10: { str: 15, pwr: 10, spd: 22, luck: 15 },
-      gft_1: { str: 1, pwr: 1, spd: 1, luck: 4 },
-      gft_6: { str: 5, pwr: 5, spd: 5, luck: 12 },
-      crs_2: { str: 6, pwr: 0, spd: 3, luck: 4 },
-      crs_7: { str: 16, pwr: 2, spd: 8, luck: 9 },
-      amu_1: { str: 1, pwr: 1, spd: 1, luck: 5 },
-      amu_5: { str: 4, pwr: 4, spd: 5, luck: 11 },
-      amu_10: { str: 10, pwr: 10, spd: 12, luck: 22 },
-      col_1: { str: 1, pwr: 3, spd: 1, luck: 2 },
-      col_6: { str: 6, pwr: 10, spd: 6, luck: 8 },
-      chs_2: { str: 3, pwr: 3, spd: 3, luck: 5 },
-      chs_7: { str: 10, pwr: 10, spd: 10, luck: 14 },
-      cit_1: { str: 2, pwr: 4, spd: 1, luck: 3 },
-      cit_5: { str: 6, pwr: 8, spd: 6, luck: 10 }
-    };
+    const DEFAULT_MAX_BATTLES = 3;
+    const DRUID_MAX_BATTLES = 6;
 
     const I18N = {
       ru: {
         secMain: 'Основные параметры',
+        secProg: 'Прогресс и ресурсы',
+        secCombat: 'Статистика боёв и трофеев',
         str: 'Сила',
         pwr: 'Мощь',
         spd: 'Скорость',
-        luck: 'Везение',
+        lck: 'Везение',
         hp: 'Здоровье',
-        secProg: 'Прогресс и ресурсы',
         rank: 'Звание',
         exp: 'Опыт',
         honey: 'Мёд',
-        battles: 'Бои',
-        secCombat: 'Статистика боёв и трофеев',
-        fightsTotal: 'Проведено боёв',
-        fightsWon: 'Побед',
-        fightsLost: 'Поражений',
-        lootHoney: 'Выбито мёда',
-        lootPollen: 'Выбито пыльцы',
-        goTrain: 'Перейти к тренировке',
-        goAcc: 'Назад в аккаунт'
+        fights: 'Бои',
+        wins: 'Победы',
+        losses: 'Поражения',
+        winrate: 'Процент побед',
+        lootHoney: 'Добыто мёда',
+        lootPollen: 'Добыто пыльцы',
+        lootPerga: 'Добыто перги',
+        mHero: '👑 Герой',
+        mInv: '🎒 Инвентарь',
+        mHist: '📜 История',
+        mHome: '🏠 Главная'
       },
       ua: {
         secMain: 'Основні параметри',
+        secProg: 'Прогрес і ресурси',
+        secCombat: 'Статистика боїв і трофеїв',
         str: 'Сила',
         pwr: 'Міць',
         spd: 'Швидкість',
-        luck: 'Везіння',
+        lck: 'Талан',
         hp: 'Здоров’я',
-        secProg: 'Прогрес та ресурси',
         rank: 'Звання',
         exp: 'Досвід',
         honey: 'Мед',
-        battles: 'Бої',
-        secCombat: 'Статистика боїв і трофеїв',
-        fightsTotal: 'Проведено боїв',
-        fightsWon: 'Перемог',
-        fightsLost: 'Поразок',
-        lootHoney: 'Вибито меду',
-        lootPollen: 'Вибито пилку',
-        goTrain: 'Перейти до тренування',
-        goAcc: 'Назад в акаунт'
+        fights: 'Бої',
+        wins: 'Перемоги',
+        losses: 'Поразки',
+        winrate: 'Відсоток перемог',
+        lootHoney: 'Здобуто меду',
+        lootPollen: 'Здобуто пилку',
+        lootPerga: 'Здобуто перги',
+        mHero: '👑 Герой',
+        mInv: '🎒 Інвентар',
+        mHist: '📜 Історія',
+        mHome: '🏠 Головна'
       }
     };
 
     let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
-    const hpAnchorKey = `bp_hp_regen_anchor_${player.id}`;
-    const itemsKey = `bp_lavka_items_${player.id}`;
     const druidKey = `bp_druid_buffs_${player.id}`;
-    let hpSyncInFlight = false;
+    let druidBuffs = {};
+
+    function loadLocalDruidBuffs() {
+      try {
+        const raw = localStorage.getItem(druidKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      } catch (_) {}
+      return {};
+    }
+
+    async function syncDruidBuffsFromHistory() {
+      druidBuffs = loadLocalDruidBuffs();
+      if (!player?.id) return druidBuffs;
+
+      try {
+        const { data, error } = await supabase
+          .from('player_history')
+          .select('druid_buffs, created_at')
+          .eq('player_id', player.id)
+          .eq('kind', 'druid_buffs')
+          .not('druid_buffs', 'is', null)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (!error && Array.isArray(data) && data.length > 0 && data[0].druid_buffs) {
+          const parsed =
+            typeof data[0].druid_buffs === 'string'
+              ? JSON.parse(data[0].druid_buffs)
+              : data[0].druid_buffs;
+          if (parsed && typeof parsed === 'object') {
+            druidBuffs = parsed;
+            try {
+              localStorage.setItem(druidKey, JSON.stringify(druidBuffs));
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+
+      return druidBuffs;
+    }
+
+    function getActiveDruidBonuses(baseStr, baseDef, nowMs = Date.now()) {
+      const strActive =
+        (Number(druidBuffs?.smallStrExpiresAt) || 0) > nowMs ||
+        (Number(druidBuffs?.bigStrExpiresAt) || 0) > nowMs ||
+        (Number(druidBuffs?.strExpiresAt) || 0) > nowMs;
+      const defActive =
+        (Number(druidBuffs?.smallDefExpiresAt) || 0) > nowMs ||
+        (Number(druidBuffs?.bigDefExpiresAt) || 0) > nowMs ||
+        (Number(druidBuffs?.defExpiresAt) || 0) > nowMs;
+      const cubeActive =
+        (Number(druidBuffs?.smallCubeExpiresAt) || 0) > nowMs ||
+        (Number(druidBuffs?.bigCubeExpiresAt) || 0) > nowMs ||
+        (Number(druidBuffs?.druidExpiresAt) || 0) > nowMs;
+
+      return {
+        strBonus: strActive ? Math.max(1, Math.round(baseStr * 0.35)) : 0,
+        defBonus: defActive ? Math.max(1, Math.round(baseDef * 0.35)) : 0,
+        maxBattles: cubeActive ? DRUID_MAX_BATTLES : DEFAULT_MAX_BATTLES
+      };
+    }
 
     function parseDetails(raw) {
       if (!raw) return {};
@@ -325,323 +341,147 @@
       }
     }
 
-    async function syncDruidBuffsFromCloud() {
-      if (!player?.id) return;
-      try {
-        const { data } = await supabase
-          .from('player_history')
-          .select('details, created_at')
-          .eq('player_id', player.id)
-          .eq('kind', 'druid_buffs')
-          .order('created_at', { ascending: false })
-          .order('id', { ascending: false })
-          .limit(1);
-
-        if (Array.isArray(data) && data.length > 0) {
-          const det = parseDetails(data[0].details);
-          if (det?.druid && typeof det.druid === 'object') {
-            localStorage.setItem(druidKey, JSON.stringify(det.druid));
-          }
-        }
-      } catch (_) {}
-    }
-
-    function getExtraBonuses(nowMs = Date.now()) {
-      const out = { str: 0, pwr: 0, spd: 0, luck: 0, maxFights: 3 };
-      try {
-        const rawItems = localStorage.getItem(itemsKey);
-        if (rawItems) {
-          const parsed = JSON.parse(rawItems);
-          for (const [id, cnt] of Object.entries(parsed || {})) {
-            const n = Math.max(0, Math.floor(Number(cnt) || 0));
-            const b = LAVKA_BONUSES[id];
-            if (n > 0 && b) {
-              out.str += (b.str || 0) * n;
-              out.pwr += (b.pwr || 0) * n;
-              out.spd += (b.spd || 0) * n;
-              out.luck += (b.luck || 0) * n;
-            }
-          }
-        }
-      } catch (_) {}
-
-      try {
-        const rawDruid = localStorage.getItem(druidKey);
-        if (rawDruid) {
-          const dSt = JSON.parse(rawDruid);
-          const cubeActive =
-            (Number(dSt?.bigCubeExpiresAt) || 0) > nowMs ||
-            (Number(dSt?.smallCubeExpiresAt) || 0) > nowMs ||
-            (Number(dSt?.druidExpiresAt) || 0) > nowMs;
-          if (cubeActive) {
-            out.maxFights = 6;
-          }
-
-          const strActive =
-            (Number(dSt?.smallStrExpiresAt) || 0) > nowMs ||
-            (Number(dSt?.bigStrExpiresAt) || 0) > nowMs ||
-            (Number(dSt?.strExpiresAt) || 0) > nowMs;
-          const defActive =
-            (Number(dSt?.smallDefExpiresAt) || 0) > nowMs ||
-            (Number(dSt?.bigDefExpiresAt) || 0) > nowMs ||
-            (Number(dSt?.defExpiresAt) || 0) > nowMs;
-
-          const baseStr = Number(player.strength ?? 5) || 5;
-          const basePwr = Number(player.power ?? player.defense ?? 5) || 5;
-          if (strActive) {
-            out.str += Math.max(1, Math.round(baseStr * 0.35));
-          }
-          if (defActive) {
-            out.pwr += Math.max(1, Math.round(basePwr * 0.35));
-          }
-        }
-      } catch (_) {}
-
-      return out;
-    }
-
-    function renderStatsWithBonuses() {
-      const extra = getExtraBonuses(Date.now());
-      const baseStr = Number(player.strength ?? 5);
-      const basePwr = Number(player.power ?? player.defense ?? 5);
-      const baseSpd = Number(player.speed ?? 5);
-      const baseLuck = Number(player.luck ?? 0);
-
-      document.getElementById('v-str').textContent = String(baseStr);
-      document.getElementById('v-pwr').textContent = String(basePwr);
-      document.getElementById('v-spd').textContent = String(baseSpd);
-      document.getElementById('v-luck').textContent = String(baseLuck);
-
-      document.getElementById('b-str').textContent = extra.str > 0 ? `(+${extra.str})` : '';
-      document.getElementById('b-pwr').textContent = extra.pwr > 0 ? `(+${extra.pwr})` : '';
-      document.getElementById('b-spd').textContent = extra.spd > 0 ? `(+${extra.spd})` : '';
-      document.getElementById('b-luck').textContent = extra.luck > 0 ? `(+${extra.luck})` : '';
-
-      const curBattles = Math.min(extra.maxFights, Number(player.battles_left ?? extra.maxFights));
-      document.getElementById('v-battles').textContent = `${curBattles}/${extra.maxFights}`;
-    }
-
-    function getHpMax() {
-      return Math.max(1, Number(player.hp_max ?? 50));
-    }
-
-    function getHpCurrent() {
-      return Math.max(0, Math.min(getHpMax(), Number(player.hp_current ?? getHpMax())));
-    }
-
-    function getHealStepAmount() {
-      return Math.max(1, Math.round(getHpMax() * 0.1));
-    }
-
-    function getAnchorMs() {
-      const saved = Number(localStorage.getItem(hpAnchorKey) || 0);
-      if (Number.isFinite(saved) && saved > 0) return saved;
-      const now = Date.now();
-      localStorage.setItem(hpAnchorKey, String(now));
-      return now;
-    }
-
-    function setAnchorMs(ms) {
-      localStorage.setItem(hpAnchorKey, String(ms));
-    }
-
-    function clearAnchorMs() {
-      localStorage.removeItem(hpAnchorKey);
-    }
-
-    function formatMinSec(ms) {
+    function formatHpRegenCountdown(ms) {
       const totalSec = Math.max(0, Math.ceil(ms / 1000));
       const m = Math.floor(totalSec / 60);
       const s = totalSec % 60;
-      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      return `+10% · ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    function updateHpDisplay() {
-      const hpMax = getHpMax();
-      const hpCur = getHpCurrent();
-      const vHp = document.getElementById('v-hp');
-      const vTimer = document.getElementById('v-hp-timer');
-
-      if (vHp) {
-        vHp.textContent = `${hpCur}/${hpMax}`;
-      }
-      if (!vTimer) return;
-
-      if (hpCur >= hpMax) {
-        vTimer.textContent = '';
-        return;
-      }
-
-      const anchor = getAnchorMs();
-      const rem = Math.max(0, anchor + HP_REGEN_INTERVAL_MS - Date.now());
-      vTimer.textContent = `(+10% · ${formatMinSec(rem)})`;
+    function getHpRegenRemainingMs(nowMs = Date.now()) {
+      const hpMax = Number(player.hp_max ?? 100);
+      const hpCur = Number(player.hp_current ?? hpMax);
+      if (hpCur >= hpMax) return null;
+      const raw = player.hp_regen_at || player.updated_at || null;
+      if (!raw) return 0;
+      const ts = new Date(raw).getTime();
+      if (!Number.isFinite(ts)) return 0;
+      const intervalMs = 60 * 1000;
+      const elapsed = Math.max(0, nowMs - ts);
+      const mod = elapsed % intervalMs;
+      return mod === 0 ? intervalMs : intervalMs - mod;
     }
 
-    async function syncHpRegen(nowMs = Date.now()) {
-      if (hpSyncInFlight) return false;
+    let wins = 0;
+    let losses = 0;
+    let lootHoney = 0;
+    let lootPollen = 0;
+    let lootPerga = 0;
 
-      const hpMax = getHpMax();
-      let hpCur = getHpCurrent();
-
-      if (hpCur >= hpMax) {
-        player = { ...player, hp_current: hpMax };
-        clearAnchorMs();
-        updateHpDisplay();
-        return false;
-      }
-
-      let anchor = getAnchorMs();
-      if (nowMs - anchor < HP_REGEN_INTERVAL_MS) {
-        updateHpDisplay();
-        return false;
-      }
-
-      hpSyncInFlight = true;
-      try {
-        const stepHeal = getHealStepAmount();
-        let nextHp = hpCur;
-        let nextAnchor = anchor;
-
-        while (nextHp < hpMax && nowMs - nextAnchor >= HP_REGEN_INTERVAL_MS) {
-          nextHp = Math.min(hpMax, nextHp + stepHeal);
-          nextAnchor += HP_REGEN_INTERVAL_MS;
-        }
-
-        if (nextHp === hpCur) {
-          updateHpDisplay();
-          return false;
-        }
-
-        const { data: updated, error } = await supabase
-          .from('players')
-          .update({ hp_current: nextHp })
-          .eq('id', player.id)
-          .select('*')
-          .single();
-
-        if (error) {
-          console.warn('HP regen update error:', error.message);
-          setAnchorMs(nowMs);
-          updateHpDisplay();
-          return false;
-        }
-
-        const confirmedHp = Math.max(
-          0,
-          Math.min(hpMax, Number(updated?.hp_current ?? nextHp))
-        );
-
-        player = updated
-          ? { ...player, ...updated, hp_current: confirmedHp }
-          : { ...player, hp_current: confirmedHp };
-
-        if (confirmedHp >= hpMax) {
-          clearAnchorMs();
-        } else {
-          setAnchorMs(nextAnchor);
-        }
-
-        updateHpDisplay();
-
-        try {
-          await mountHud(player, { requireAuth: true });
-        } catch (_) {}
-
-        return true;
-      } finally {
-        hpSyncInFlight = false;
-      }
-    }
-
-    async function loadCombatAndLootStats() {
+    async function loadCombatStats() {
       const { data, error } = await supabase
         .from('player_history')
         .select('kind, res_type, amount, details')
-        .eq('player_id', player.id)
-        .limit(500);
+        .eq('player_id', player.id);
 
-      if (error || !Array.isArray(data)) {
-        return { fightsTotal: 0, fightsWon: 0, fightsLost: 0, lootHoney: 0, lootPollen: 0 };
-      }
+      if (error || !Array.isArray(data)) return;
 
-      let fightsTotal = 0;
-      let fightsWon = 0;
-      let fightsLost = 0;
-      let lootHoney = 0;
-      let lootPollen = 0;
+      wins = 0;
+      losses = 0;
+      lootHoney = 0;
+      lootPollen = 0;
+      lootPerga = 0;
 
       for (const row of data) {
+        const amt = Number(row.amount || 0);
         if (row.kind === 'battle') {
-          fightsTotal += 1;
           const det = parseDetails(row.details);
-          const won =
-            typeof det.won === 'boolean' ? det.won : Number(row.amount ?? 0) > 0;
-          if (won) {
-            fightsWon += 1;
-          } else {
-            fightsLost += 1;
-          }
-        } else if (row.kind === 'resource') {
-          const amt = Number(row.amount ?? 0);
-          if (amt > 0) {
-            if (row.res_type === 'honey') lootHoney += amt;
-            if (row.res_type === 'pollen') lootPollen += amt;
-          }
+          if (det.won === true) wins += 1;
+          else if (det.won === false) losses += 1;
+          else if (amt > 0) wins += 1;
+          else if (amt < 0) losses += 1;
+        } else if (row.kind === 'resource' && amt > 0) {
+          if (row.res_type === 'honey') lootHoney += amt;
+          else if (row.res_type === 'pollen') lootPollen += amt;
+          else if (row.res_type === 'perga') lootPerga += amt;
         }
       }
-
-      return { fightsTotal, fightsWon, fightsLost, lootHoney, lootPollen };
     }
 
-    const lang = getLang();
-    const d = I18N[lang] || I18N.ru;
-    const state = calculateLevelState(player.exp ?? 0, lang);
-
-    document.documentElement.lang = lang;
-    document.getElementById('sec-main').textContent = d.secMain;
-    document.getElementById('l-str').textContent = d.str;
-    document.getElementById('l-pwr').textContent = d.pwr;
-    document.getElementById('l-spd').textContent = d.spd;
-    document.getElementById('l-luck').textContent = d.luck;
-    document.getElementById('l-hp').textContent = d.hp;
-    document.getElementById('sec-prog').textContent = d.secProg;
-    document.getElementById('l-rank').textContent = d.rank;
-    document.getElementById('l-exp').textContent = d.exp;
-    document.getElementById('l-honey').textContent = d.honey;
-    document.getElementById('l-battles').textContent = d.battles;
-    document.getElementById('sec-combat').textContent = d.secCombat;
-    document.getElementById('l-fights-total').textContent = d.fightsTotal;
-    document.getElementById('l-fights-won').textContent = d.fightsWon;
-    document.getElementById('l-fights-lost').textContent = d.fightsLost;
-    document.getElementById('l-loot-honey').textContent = d.lootHoney;
-    document.getElementById('l-loot-pollen').textContent = d.lootPollen;
-    document.getElementById('go-train').textContent = d.goTrain;
-    document.getElementById('go-acc').textContent = d.goAcc;
-
-    await syncDruidBuffsFromCloud();
-    renderStatsWithBonuses();
-    document.getElementById('v-rank').textContent = state.title;
-    document.getElementById('v-exp').textContent = `${state.exp} XP`;
-    document.getElementById('v-honey').textContent = String(player.honey ?? 0);
-
-    if (getHpCurrent() < getHpMax()) {
-      getAnchorMs();
+    function formatStatDisplay(baseVal, bonusVal) {
+      if (bonusVal > 0) {
+        return `${baseVal} <span class="druid-bonus">(+${bonusVal})</span>`;
+      }
+      return `${baseVal}`;
     }
-    await syncHpRegen(Date.now());
-    updateHpDisplay();
 
-    const combatStats = await loadCombatAndLootStats();
-    document.getElementById('v-fights-total').textContent = String(combatStats.fightsTotal);
-    document.getElementById('v-fights-won').textContent = String(combatStats.fightsWon);
-    document.getElementById('v-fights-lost').textContent = String(combatStats.fightsLost);
-    document.getElementById('v-loot-honey').textContent = String(combatStats.lootHoney);
-    document.getElementById('v-loot-pollen').textContent = String(combatStats.lootPollen);
+    function render() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const nowMs = Date.now();
+      const exp = Number(player.exp ?? player.xp ?? 0);
+      const lvlState = calculateLevelState(exp, lang);
 
-    setInterval(async () => {
-      await syncHpRegen(Date.now());
-      updateHpDisplay();
-      renderStatsWithBonuses();
-    }, 1000);
+      const baseStr = Number(player.strength ?? 5);
+      const baseDef = Number(player.defense ?? player.power ?? 5);
+      const bonuses = getActiveDruidBonuses(baseStr, baseDef, nowMs);
+
+      document.documentElement.lang = lang;
+      document.getElementById('sec-main').textContent = d.secMain;
+      document.getElementById('sec-prog').textContent = d.secProg;
+      document.getElementById('sec-combat').textContent = d.secCombat;
+
+      document.getElementById('lbl-str').textContent = d.str;
+      document.getElementById('lbl-pwr').textContent = d.pwr;
+      document.getElementById('lbl-spd').textContent = d.spd;
+      document.getElementById('lbl-lck').textContent = d.lck;
+      document.getElementById('lbl-hp').textContent = d.hp;
+
+      document.getElementById('lbl-rank').textContent = d.rank;
+      document.getElementById('lbl-exp').textContent = d.exp;
+      document.getElementById('lbl-honey').textContent = d.honey;
+      document.getElementById('lbl-fights').textContent = d.fights;
+
+      document.getElementById('lbl-wins').textContent = d.wins;
+      document.getElementById('lbl-losses').textContent = d.losses;
+      document.getElementById('lbl-winrate').textContent = d.winrate;
+      document.getElementById('lbl-loot-honey').textContent = d.lootHoney;
+      document.getElementById('lbl-loot-pollen').textContent = d.lootPollen;
+      document.getElementById('lbl-loot-perga').textContent = d.lootPerga;
+
+      document.getElementById('m-hero').textContent = d.mHero;
+      document.getElementById('m-inv').textContent = d.mInv;
+      document.getElementById('m-hist').textContent = d.mHist;
+      document.getElementById('m-home').textContent = d.mHome;
+
+      document.getElementById('val-str').innerHTML = formatStatDisplay(baseStr, bonuses.strBonus);
+      document.getElementById('val-pwr').innerHTML = formatStatDisplay(baseDef, bonuses.defBonus);
+      document.getElementById('val-spd').textContent = String(player.speed ?? 5);
+      document.getElementById('val-lck').textContent = String(player.luck ?? 0);
+
+      const hpCur = Number(player.hp_current ?? 100);
+      const hpMax = Number(player.hp_max ?? 100);
+      const regenRemMs = getHpRegenRemainingMs(nowMs);
+      const hpEl = document.getElementById('val-hp');
+      if (regenRemMs !== null) {
+        hpEl.innerHTML = `${hpCur}/${hpMax} <span class="hp-regen">(${formatHpRegenCountdown(regenRemMs)})</span>`;
+      } else {
+        hpEl.textContent = `${hpCur}/${hpMax}`;
+      }
+
+      document.getElementById('val-rank').textContent = lvlState.title;
+      document.getElementById('val-exp').textContent = `${exp} XP`;
+      document.getElementById('val-honey').textContent = String(player.honey ?? 0);
+
+      const rawBattles = Number(player.battles_left ?? DEFAULT_MAX_BATTLES);
+      const battlesLeft = Math.max(0, Math.min(bonuses.maxBattles, Number.isFinite(rawBattles) ? rawBattles : DEFAULT_MAX_BATTLES));
+      document.getElementById('val-fights').textContent = `${battlesLeft}/${bonuses.maxBattles}`;
+
+      document.getElementById('val-wins').textContent = String(wins);
+      document.getElementById('val-losses').textContent = String(losses);
+      const totalBattles = wins + losses;
+      const winrate = totalBattles > 0 ? Math.round((wins / totalBattles) * 100) : 0;
+      document.getElementById('val-winrate').textContent = `${winrate}%`;
+      document.getElementById('val-loot-honey').textContent = String(lootHoney);
+      document.getElementById('val-loot-pollen').textContent = String(lootPollen);
+      document.getElementById('val-loot-perga').textContent = String(lootPerga);
+    }
+
+    await syncDruidBuffsFromHistory();
+    await mountHud(player, { requireAuth: true });
+    await loadCombatStats();
+    render();
+    setInterval(render, 1000);
   </script>
 </body>
 </html>
