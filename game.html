@@ -161,16 +161,11 @@
       margin-top: auto;
     }
     .footer-bar {
-      position: sticky;
-      bottom: 0;
-      z-index: 25;
       padding: 10px 8px 12px;
       background: #141922;
-      border-top: 1px solid #293344;
       text-align: center;
       font-size: 11px;
       color: #8f9fb5;
-      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.45);
     }
     .footer-links {
       display: flex;
@@ -269,7 +264,7 @@
       }
     };
 
-    let player = await initGamePage({ requireAuth: true });
+    let player = await initGamePage({ requireAuth: true, hideBottomNav: true });
     if (!player) throw new Error('Unauthorized');
 
     const langRuBtn = document.getElementById('lang-ru');
@@ -291,15 +286,19 @@
     }
 
     async function getOnlinePlayersCount() {
-      const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-      const { count, error } = await supabase
-        .from('players')
-        .select('*', { count: 'exact', head: true })
-        .eq('is_online', true)
-        .gte('last_seen', fiveMinAgo);
+      try {
+        const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+        const { count, error } = await supabase
+          .from('players')
+          .select('*', { count: 'exact', head: true })
+          .eq('is_online', true)
+          .gte('last_seen', fiveMinAgo);
 
-      if (error || !count) return 1;
-      return count;
+        if (error || !count) return 1;
+        return count;
+      } catch (_) {
+        return 1;
+      }
     }
 
     async function renderGlobalGiftBanner() {
@@ -307,36 +306,43 @@
         clearInterval(giftTimer);
         giftTimer = null;
       }
+      if (!giftSlotEl) return;
 
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const nowIso = new Date().toISOString();
 
-      const { data: activeGift } = await supabase
-        .from('global_gifts')
-        .select('*')
-        .eq('is_active', true)
-        .gt('expires_at', nowIso)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      let activeGift = null;
+      try {
+        const { data } = await supabase
+          .from('global_gifts')
+          .select('*')
+          .eq('is_active', true)
+          .gt('expires_at', nowIso)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        activeGift = data || null;
+      } catch (_) {}
 
       if (!activeGift) {
         giftSlotEl.innerHTML = '';
         return;
       }
 
-      const { data: existingClaim } = await supabase
-        .from('global_gift_claims')
-        .select('id')
-        .eq('gift_id', activeGift.id)
-        .eq('player_id', player.id)
-        .maybeSingle();
+      try {
+        const { data: existingClaim } = await supabase
+          .from('global_gift_claims')
+          .select('id')
+          .eq('gift_id', activeGift.id)
+          .eq('player_id', player.id)
+          .maybeSingle();
 
-      if (existingClaim) {
-        giftSlotEl.innerHTML = '';
-        return;
-      }
+        if (existingClaim) {
+          giftSlotEl.innerHTML = '';
+          return;
+        }
+      } catch (_) {}
 
       const resParts = [];
       if (Number(activeGift.gift_honey) > 0) resParts.push(`+${activeGift.gift_honey} 🍯`);
@@ -375,45 +381,50 @@
       updateTimer();
       giftTimer = setInterval(updateTimer, 1000);
 
-      document.getElementById('btn-claim-gg').addEventListener('click', async (e) => {
-        const btn = e.currentTarget;
-        btn.disabled = true;
+      const claimBtn = document.getElementById('btn-claim-gg');
+      if (claimBtn) {
+        claimBtn.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
 
-        if (Date.now() >= endMs) {
+          if (Date.now() >= endMs) {
+            giftSlotEl.innerHTML = '';
+            return;
+          }
+
+          const { error: claimErr } = await supabase.from('global_gift_claims').insert({
+            gift_id: activeGift.id,
+            player_id: player.id
+          });
+
+          if (claimErr) {
+            giftSlotEl.innerHTML = '';
+            return;
+          }
+
+          const { data: updatedPlayer } = await supabase
+            .from('players')
+            .update({
+              honey: Number(player.honey ?? 0) + Number(activeGift.gift_honey ?? 0),
+              pollen: Number(player.pollen ?? 0) + Number(activeGift.gift_pollen ?? 0),
+              perga: Number(player.perga ?? 0) + Number(activeGift.gift_perga ?? 0)
+            })
+            .eq('id', player.id)
+            .select('*')
+            .single();
+
+          if (updatedPlayer) {
+            player = updatedPlayer;
+            await mountHud(player, { requireAuth: true, hideBottomNav: true });
+          }
+
           giftSlotEl.innerHTML = '';
-          return;
-        }
-
-        const { error: claimErr } = await supabase.from('global_gift_claims').insert({
-          gift_id: activeGift.id,
-          player_id: player.id
+          if (giftToastEl) {
+            giftToastEl.textContent = `🎉 ${d.giftClaimedMsg} (${resParts.join(' ')})`;
+            giftToastEl.style.display = 'block';
+          }
         });
-
-        if (claimErr) {
-          giftSlotEl.innerHTML = '';
-          return;
-        }
-
-        const { data: updatedPlayer } = await supabase
-          .from('players')
-          .update({
-            honey: Number(player.honey ?? 0) + Number(activeGift.gift_honey ?? 0),
-            pollen: Number(player.pollen ?? 0) + Number(activeGift.gift_pollen ?? 0),
-            perga: Number(player.perga ?? 0) + Number(activeGift.gift_perga ?? 0)
-          })
-          .eq('id', player.id)
-          .select('*')
-          .single();
-
-        if (updatedPlayer) {
-          player = updatedPlayer;
-          await mountHud(player, { requireAuth: true });
-        }
-
-        giftSlotEl.innerHTML = '';
-        giftToastEl.textContent = `🎉 ${d.giftClaimedMsg} (${resParts.join(' ')})`;
-        giftToastEl.style.display = 'block';
-      });
+      }
     }
 
     async function renderPage() {
@@ -421,52 +432,66 @@
       const d = I18N[lang] || I18N.ru;
 
       document.documentElement.lang = lang;
-      langRuBtn.classList.toggle('active', lang === 'ru');
-      langUaBtn.classList.toggle('active', lang === 'ua');
+      if (langRuBtn) langRuBtn.classList.toggle('active', lang === 'ru');
+      if (langUaBtn) langUaBtn.classList.toggle('active', lang === 'ua');
 
-      document.getElementById('welcome-title').textContent = d.welcome;
-      document.getElementById('online-prefix').textContent = d.onlinePrefix;
-      linkSettings.textContent = d.settings;
-      btnLogout.textContent = d.logout;
-      document.getElementById('footer-copy').textContent = d.copy;
+      const welcomeTitleEl = document.getElementById('welcome-title');
+      const onlinePrefixEl = document.getElementById('online-prefix');
+      const footerCopyEl = document.getElementById('footer-copy');
+      if (welcomeTitleEl) welcomeTitleEl.textContent = d.welcome;
+      if (onlinePrefixEl) onlinePrefixEl.textContent = d.onlinePrefix;
+      if (linkSettings) linkSettings.textContent = d.settings;
+      if (btnLogout) btnLogout.textContent = d.logout;
+      if (footerCopyEl) footerCopyEl.textContent = d.copy;
 
-      await mountHud(player, { requireAuth: true });
+      await mountHud(player, { requireAuth: true, hideBottomNav: true });
       await renderGlobalGiftBanner();
 
-      menuEl.innerHTML = d.menu
-        .map(
-          (item) => `
-            <a class="nav-row" href="${item.href}">
-              <span class="nav-left"><span>${item.icon}</span><span>${item.label}</span></span>
-              <span class="nav-arrow">&gt;&gt;</span>
-            </a>
-          `
-        )
-        .join('');
+      if (menuEl) {
+        menuEl.innerHTML = d.menu
+          .map(
+            (item) => `
+              <a class="nav-row" href="${item.href}">
+                <span class="nav-left"><span>${item.icon}</span><span>${item.label}</span></span>
+                <span class="nav-arrow">&gt;&gt;</span>
+              </a>
+            `
+          )
+          .join('');
+      }
     }
 
-    langRuBtn.addEventListener('click', async () => {
-      setLang('ru');
-      await renderPage();
-    });
+    if (langRuBtn) {
+      langRuBtn.addEventListener('click', async () => {
+        setLang('ru');
+        await renderPage();
+      });
+    }
 
-    langUaBtn.addEventListener('click', async () => {
-      setLang('ua');
-      await renderPage();
-    });
+    if (langUaBtn) {
+      langUaBtn.addEventListener('click', async () => {
+        setLang('ua');
+        await renderPage();
+      });
+    }
 
-    btnLogout.addEventListener('click', async () => {
-      try {
-        await setOnlineStatus(false);
-      } catch (_) {}
-      setSessionPlayerId(null);
-      window.location.href = './index.html';
-    });
+    if (btnLogout) {
+      btnLogout.addEventListener('click', async () => {
+        try {
+          await setOnlineStatus(false);
+        } catch (_) {}
+        setSessionPlayerId(null);
+        window.location.href = './index.html';
+      });
+    }
 
     await renderPage();
 
     const onlineCount = await getOnlinePlayersCount();
-    document.getElementById('online-count').textContent = String(onlineCount);
+    const onlineCountEl = document.getElementById('online-count');
+    if (onlineCountEl) {
+      onlineCountEl.textContent = String(onlineCount);
+    }
   </script>
 </body>
 </html>
