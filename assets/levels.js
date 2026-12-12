@@ -6,7 +6,7 @@ import { supabase } from './supabase.js';
 // Золото -> perga (Перга)
 // Слава -> glory (Слава)
 export const LEVEL_TABLE = [
-  { level: 1, exp: 0, honey: 0, pollen: 0, perga: 0, glory: 0 },
+  { level: 1, exp: 0, honey: 300, pollen: 0, perga: 0, glory: 0 },
   { level: 2, exp: 5, honey: 501, pollen: 0, perga: 3, glory: 4 },
   { level: 3, exp: 15, honey: 510, pollen: 0, perga: 6, glory: 8 },
   { level: 4, exp: 30, honey: 538, pollen: 0, perga: 9, glory: 12 },
@@ -41,13 +41,71 @@ export const LEVEL_TABLE = [
   { level: 33, exp: 7570, honey: 93182, pollen: 0, perga: 96, glory: 128 },
   { level: 34, exp: 8230, honey: 103088, pollen: 0, perga: 99, glory: 132 },
   { level: 35, exp: 8925, honey: 113709, pollen: 0, perga: 102, glory: 136 },
-  { level: 36, exp: 9820, honey: 125073, pollen: 0, perga: 105, glory: 140 },
-  { level: 37, exp: 10915, honey: 137209, pollen: 0, perga: 108, glory: 144 },
-  { level: 38, exp: 12210, honey: 150146, pollen: 0, perga: 111, glory: 148 },
-  { level: 39, exp: 13705, honey: 163913, pollen: 0, perga: 114, glory: 152 },
-  { level: 40, exp: 15400, honey: 178538, pollen: 0, perga: 117, glory: 156 },
-  { level: 41, exp: 18595, honey: 194052, pollen: 0, perga: 120, glory: 160 },
-  { level: 42, exp: 23290, honey: 210484, pollen: 0, perga: 123, glory: 164 }
+  { level: 36, exp: 9657, honey: 125073, pollen: 0, perga: 105, glory: 140 },
+  { level: 37, exp: 10427, honey: 137209, pollen: 0, perga: 108, glory: 144 },
+  { level: 38, exp: 11237, honey: 150146, pollen: 0, perga: 111, glory: 148 },
+  { level: 39, exp: 12089, honey: 163913, pollen: 0, perga: 114, glory: 152 },
+  { level: 40, exp: 12985, honey: 178538, pollen: 0, perga: 117, glory: 156 },
+  { level: 41, exp: 13927, honey: 194052, pollen: 0, perga: 120, glory: 160 },
+  { level: 42, exp: 14917, honey: 210484, pollen: 0, perga: 123, glory: 164 },
+  { level: 43, exp: 15957, honey: 227850, pollen: 0, perga: 126, glory: 168 },
+  { level: 44, exp: 17049, honey: 246160, pollen: 0, perga: 129, glory: 172 },
+  { level: 45, exp: 18195, honey: 265420, pollen: 0, perga: 132, glory: 176 },
+  { level: 46, exp: 19397, honey: 285640, pollen: 0, perga: 135, glory: 180 },
+  { level: 47, exp: 20658, honey: 306830, pollen: 0, perga: 138, glory: 184 },
+  { level: 48, exp: 21980, honey: 329000, pollen: 0, perga: 141, glory: 188 },
+  { level: 49, exp: 23366, honey: 352160, pollen: 0, perga: 144, glory: 192 },
+  { level: 50, exp: 24818, honey: 376320, pollen: 0, perga: 147, glory: 196 },
+  { level: 51, exp: 26339, honey: 401490, pollen: 0, perga: 150, glory: 200 },
+  { level: 52, exp: 27931, honey: 427680, pollen: 0, perga: 153, glory: 204 },
+  { level: 53, exp: 29597, honey: 454900, pollen: 0, perga: 156, glory: 208 },
+  { level: 54, exp: 31340, honey: 483160, pollen: 0, perga: 159, glory: 212 },
+  { level: 55, exp: 33163, honey: 512470, pollen: 0, perga: 162, glory: 216 },
+  { level: 56, exp: 35069, honey: 542840, pollen: 0, perga: 165, glory: 220 },
+  { level: 57, exp: 37061, honey: 574280, pollen: 0, perga: 168, glory: 224 },
+  { level: 58, exp: 39143, honey: 606800, pollen: 0, perga: 171, glory: 228 },
+  { level: 59, exp: 41318, honey: 640410, pollen: 0, perga: 174, glory: 232 },
+  { level: 60, exp: 43589, honey: 675120, pollen: 0, perga: 177, glory: 236 },
+  { level: 61, exp: 45960, honey: 710940, pollen: 0, perga: 180, glory: 240 },
+  { level: 62, exp: 48434, honey: 747880, pollen: 0, perga: 183, glory: 244 },
+  { level: 63, exp: 51015, honey: 785950, pollen: 0, perga: 186, glory: 248 },
+  { level: 64, exp: 53707, honey: 825160, pollen: 0, perga: 189, glory: 252 },
+  { level: 65, exp: 56513, honey: 865520, pollen: 0, perga: 192, glory: 256 },
+  { level: 66, exp: 59437, honey: 907040, pollen: 0, perga: 195, glory: 260 },
+  { level: 67, exp: 62483, honey: 949730, pollen: 0, perga: 198, glory: 264 },
+  { level: 68, exp: 65655, honey: 993600, pollen: 0, perga: 201, glory: 268 },
+  { level: 69, exp: 68957, honey: 1038660, pollen: 0, perga: 204, glory: 272 },
+  { level: 70, exp: 72393, honey: 1084920, pollen: 0, perga: 207, glory: 276 },
+  { level: 71, exp: 75968, honey: 1132390, pollen: 0, perga: 210, glory: 280 },
+  { level: 72, exp: 79686, honey: 1181080, pollen: 0, perga: 213, glory: 284 },
+  { level: 73, exp: 83552, honey: 1231000, pollen: 0, perga: 216, glory: 288 },
+  { level: 74, exp: 87570, honey: 1282160, pollen: 0, perga: 219, glory: 292 },
+  { level: 75, exp: 91745, honey: 1334570, pollen: 0, perga: 222, glory: 296 },
+  { level: 76, exp: 96081, honey: 1388240, pollen: 0, perga: 225, glory: 300 },
+  { level: 77, exp: 100583, honey: 1443180, pollen: 0, perga: 228, glory: 304 },
+  { level: 78, exp: 105256, honey: 1499400, pollen: 0, perga: 231, glory: 308 },
+  { level: 79, exp: 110105, honey: 1556910, pollen: 0, perga: 234, glory: 312 },
+  { level: 80, exp: 115134, honey: 1615720, pollen: 0, perga: 237, glory: 316 },
+  { level: 81, exp: 120349, honey: 1675840, pollen: 0, perga: 240, glory: 320 },
+  { level: 82, exp: 125754, honey: 1737280, pollen: 0, perga: 243, glory: 324 },
+  { level: 83, exp: 131355, honey: 1800050, pollen: 0, perga: 246, glory: 328 },
+  { level: 84, exp: 137157, honey: 1864160, pollen: 0, perga: 249, glory: 332 },
+  { level: 85, exp: 143165, honey: 1929620, pollen: 0, perga: 252, glory: 336 },
+  { level: 86, exp: 149384, honey: 1996440, pollen: 0, perga: 255, glory: 340 },
+  { level: 87, exp: 155819, honey: 2064630, pollen: 0, perga: 258, glory: 344 },
+  { level: 88, exp: 162476, honey: 2134200, pollen: 0, perga: 261, glory: 348 },
+  { level: 89, exp: 169360, honey: 2205160, pollen: 0, perga: 264, glory: 352 },
+  { level: 90, exp: 176476, honey: 2277520, pollen: 0, perga: 267, glory: 356 },
+  { level: 91, exp: 183830, honey: 2351290, pollen: 0, perga: 270, glory: 360 },
+  { level: 92, exp: 191427, honey: 2426480, pollen: 0, perga: 273, glory: 364 },
+  { level: 93, exp: 199272, honey: 2503100, pollen: 0, perga: 276, glory: 368 },
+  { level: 94, exp: 207370, honey: 2581160, pollen: 0, perga: 279, glory: 372 },
+  { level: 95, exp: 215727, honey: 2660670, pollen: 0, perga: 282, glory: 376 },
+  { level: 96, exp: 224301, honey: 2741640, pollen: 0, perga: 285, glory: 380 },
+  { level: 97, exp: 233141, honey: 2824080, pollen: 0, perga: 288, glory: 384 },
+  { level: 98, exp: 242252, honey: 2908000, pollen: 0, perga: 291, glory: 388 },
+  { level: 99, exp: 251640, honey: 2993410, pollen: 0, perga: 294, glory: 392 },
+  { level: 100, exp: 261310, honey: 3080320, pollen: 0, perga: 297, glory: 396 }
 ];
 
 const RANKS = {
@@ -59,7 +117,10 @@ const RANKS = {
     { minLevel: 23, title: 'Воин роя' },
     { minLevel: 30, title: 'Мастер нектара' },
     { minLevel: 36, title: 'Командир пасеки' },
-    { minLevel: 41, title: 'Владыка улья' }
+    { minLevel: 41, title: 'Владыка улья' },
+    { minLevel: 55, title: 'Хранитель пасеки' },
+    { minLevel: 75, title: 'Великий пчеловод' },
+    { minLevel: 90, title: 'Легенда улья' }
   ],
   ua: [
     { minLevel: 1, title: 'Личинка' },
@@ -69,7 +130,10 @@ const RANKS = {
     { minLevel: 23, title: 'Воїн рою' },
     { minLevel: 30, title: 'Майстер нектару' },
     { minLevel: 36, title: 'Командир пасіки' },
-    { minLevel: 41, title: 'Володар вулика' }
+    { minLevel: 41, title: 'Володар вулика' },
+    { minLevel: 55, title: 'Охоронець пасіки' },
+    { minLevel: 75, title: 'Великий бджоляр' },
+    { minLevel: 90, title: 'Легенда вулика' }
   ]
 };
 
@@ -93,8 +157,8 @@ export function getLevelEntry(level) {
   const extraSteps = safeLvl - last.level;
   return {
     level: safeLvl,
-    exp: last.exp + 4700 * extraSteps,
-    honey: last.honey + 16500 * extraSteps,
+    exp: last.exp + 10000 * extraSteps,
+    honey: last.honey + 88000 * extraSteps,
     pollen: 0,
     perga: last.perga + 3 * extraSteps,
     glory: last.glory + 4 * extraSteps
