@@ -507,7 +507,6 @@
         const nextNum = maxRow && Number.isFinite(Number(maxRow.player_num))
           ? Number(maxRow.player_num) + 1
           : 1;
-        const startHoney = Math.floor(Math.random() * 3) + 1;
         const newId = createUuid();
 
         const { data: created, error: insertErr } = await supabase
@@ -520,9 +519,9 @@
             lang,
             level: 1,
             exp: 0,
-            honey: startHoney,
-            pollen: 0,
-            perga: 0,
+            honey: 300,
+            pollen: 200,
+            perga: 100,
             battles_left: 6,
             strength: 5,
             power: 5,
