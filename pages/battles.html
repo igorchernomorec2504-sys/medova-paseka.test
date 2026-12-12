@@ -752,6 +752,12 @@
       return Math.max(1, expLvl);
     }
 
+    function getBracketLevel(mode, baseLvl) {
+      if (mode === 'younger') return Math.max(1, baseLvl - 1);
+      if (mode === 'older') return baseLvl + 1;
+      return baseLvl;
+    }
+
     const heroLvl = resolvePlayerLevel(player);
     let selectedLvl = heroLvl;
     let currentMode = null;
@@ -997,7 +1003,8 @@
       if (!currentMode) return null;
       const d = I18N[lang] || I18N.ru;
       const baseMe = getHeroStats(player, false);
-      const lvlScale = 1 + (selectedLvl - heroLvl) * 0.12;
+      const targetLvl = getBracketLevel(currentMode, selectedLvl);
+      const lvlScale = 1 + (targetLvl - heroLvl) * 0.12;
 
       if (currentMode === 'merc_wasp') {
         const mult = 0.5 * lvlScale;
@@ -1344,19 +1351,14 @@
         pvpIndex = 0;
         return;
       }
+      const targetLvl = getBracketLevel(currentMode, selectedLvl);
       const { data } = await supabase
         .from('players')
         .select('*')
         .neq('id', player.id)
         .limit(30);
 
-      pvpPool = (data || []).filter((op) => {
-        const opLvl = resolvePlayerLevel(op);
-        if (currentMode === 'equal') return opLvl === selectedLvl;
-        if (currentMode === 'younger') return opLvl === selectedLvl && opLvl < heroLvl;
-        if (currentMode === 'older') return opLvl === selectedLvl && opLvl > heroLvl;
-        return opLvl === selectedLvl;
-      });
+      pvpPool = (data || []).filter((op) => resolvePlayerLevel(op) === targetLvl);
       pvpIndex = 0;
     }
 
@@ -1449,9 +1451,14 @@
       document.getElementById('row-younger').textContent = d.younger;
       document.getElementById('row-older').textContent = d.older;
 
-      document.getElementById('tag-equal').textContent = `${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`;
-      document.getElementById('tag-younger').textContent = `${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`;
-      document.getElementById('tag-older').textContent = `${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`;
+      const lvlPrefix = lang === 'ua' ? 'Рів.' : 'Ур.';
+      const equalLvl = getBracketLevel('equal', selectedLvl);
+      const youngerLvl = getBracketLevel('younger', selectedLvl);
+      const olderLvl = getBracketLevel('older', selectedLvl);
+
+      document.getElementById('tag-equal').textContent = `${lvlPrefix} ${equalLvl}`;
+      document.getElementById('tag-younger').textContent = `${lvlPrefix} ${youngerLvl}`;
+      document.getElementById('tag-older').textContent = `${lvlPrefix} ${olderLvl}`;
 
       document.getElementById('lbl-next').textContent = d.nextBtn;
       document.getElementById('lbl-back-arena').textContent = d.backArenaBtn;
