@@ -34,20 +34,19 @@
     }
     .arena-banner {
       width: 100%;
-      height: 112px;
       border-radius: 6px;
       border: 1px solid #354d69;
-      background: linear-gradient(135deg, #27391c 0%, #3b2d12 50%, #1c2c3d 100%);
+      background: #0d1520;
       overflow: hidden;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
+      min-height: 96px;
     }
     .arena-banner img {
       width: 100%;
-      height: 100%;
-      object-fit: cover;
+      height: auto;
       display: block;
     }
     .arena-banner-fallback {
@@ -56,6 +55,8 @@
       letter-spacing: 1px;
       color: #ffd55a;
       text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+      padding: 20px 10px;
+      text-align: center;
     }
     .sec-head {
       padding: 7px 12px;
@@ -794,8 +795,12 @@
 
     const arenaImg = document.getElementById('arena-img');
     const arenaFallback = document.getElementById('arena-fallback');
+    arenaFallback.style.display = 'none';
     arenaImg.onload = () => { arenaFallback.style.display = 'none'; };
-    arenaImg.onerror = () => { arenaImg.style.display = 'none'; };
+    arenaImg.onerror = () => {
+      arenaImg.style.display = 'none';
+      arenaFallback.style.display = 'block';
+    };
 
     function esc(str) {
       return String(str ?? '')
