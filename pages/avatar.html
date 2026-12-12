@@ -186,14 +186,14 @@
       <div class="block-title" id="t-current-title">Текущий аватар</div>
       <div class="preview-wrap">
         <div class="preview-frame">
-          <img id="avatar-preview" src="../Avatars/bee.png" alt="Avatar" />
+          <img id="avatar-preview" src="../images/bee.png" alt="Avatar" />
         </div>
         <div class="meta-note" id="avatar-meta">Максимум: 350×400 px • Сжатие для экономии трафика</div>
       </div>
     </section>
 
     <section class="block">
-      <div class="block-title" id="t-presets-title">Готовые образы из папки Avatars</div>
+      <div class="block-title" id="t-presets-title">Готовые образы из папки images</div>
       <div class="preset-grid" id="preset-grid"></div>
     </section>
 
@@ -227,14 +227,16 @@
 
     const MAX_W = 350;
     const MAX_H = 400;
-    const MAX_RAW_BYTES = 8 * 1024 * 1024; // 8 МБ до сжатия
+    const MAX_RAW_BYTES = 8 * 1024 * 1024;
+    const IMG_DIR = '../images';
 
     const PRESETS = [
-      { id: 'bee', url: '../Avatars/bee.png', ru: 'Пчела', ua: 'Бджола' },
-      { id: 'bumblebee', url: '../Avatars/bumblebee.png', ru: 'Шмель', ua: 'Джміль' },
-      { id: 'drone', url: '../Avatars/drone.png', ru: 'Трутень', ua: 'Трутень' },
-      { id: 'queen', url: '../Avatars/queen.png', ru: 'Матка', ua: 'Матка' },
-      { id: 'hornet', url: '../Avatars/hornet.png', ru: 'Шершень', ua: 'Шершень' }
+      { id: 'bee', url: `${IMG_DIR}/bee.png`, ru: 'Пчела', ua: 'Бджола' },
+      { id: 'bumblebee', url: `${IMG_DIR}/bumblebee.png`, ru: 'Шмель', ua: 'Джміль' },
+      { id: 'drone', url: `${IMG_DIR}/drone.png`, ru: 'Трутень', ua: 'Трутень' },
+      { id: 'queen', url: `${IMG_DIR}/queen.png`, ru: 'Матка', ua: 'Матка' },
+      { id: 'hornet', url: `${IMG_DIR}/hornet.png`, ru: 'Шершень', ua: 'Шершень' },
+      { id: 'shuk', url: `${IMG_DIR}/shuk.png`, ru: 'Жук', ua: 'Жук' }
     ];
 
     const I18N = {
@@ -242,7 +244,7 @@
         pageTitle: 'Аватар',
         back: '<< В аккаунт',
         currentTitle: 'Текущий аватар',
-        presetsTitle: 'Готовые образы из папки Avatars',
+        presetsTitle: 'Готовые образы из папки images',
         uploadTitle: 'Загрузить своё фото (не больше 350×400)',
         rulesText: 'Подтверждаю, что фото не нарушает права других людей и правила игры, размер не превышает 350×400.',
         saveCustom: 'Сохранить своё фото',
@@ -257,7 +259,7 @@
         pageTitle: 'Аватар',
         back: '<< До акаунту',
         currentTitle: 'Поточний аватар',
-        presetsTitle: 'Готові образи з папки Avatars',
+        presetsTitle: 'Готові образи з папки images',
         uploadTitle: 'Завантажити своє фото (не більше 350×400)',
         rulesText: 'Підтверджую, що фото не порушує права інших людей та правила гри, розмір не перевищує 350×400.',
         saveCustom: 'Зберегти своє фото',
@@ -313,8 +315,9 @@
 
     metaEl.textContent = d.metaDefault(displayId);
 
+    const defaultAvatar = `${IMG_DIR}/bee.png`;
     const localCacheKey = `bw_avatar_url_${player.id || safePlayerNum}`;
-    let currentUrl = localStorage.getItem(localCacheKey) || player.avatar_url || '../Avatars/bee.png';
+    let currentUrl = localStorage.getItem(localCacheKey) || player.avatar_url || defaultAvatar;
     previewEl.src = currentUrl;
 
     function setStatus(msg, isError = false) {
