@@ -38,6 +38,71 @@
       border-top: 1px solid #2d4157;
       border-bottom: 1px solid #2d4157;
     }
+    .hero-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: #182330;
+      border-bottom: 1px solid #223042;
+    }
+    .hero-avatar {
+      width: 68px;
+      height: 78px;
+      border-radius: 8px;
+      border: 2px solid #38506b;
+      background: #101720;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .hero-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .hero-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hero-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hero-rank {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffd55a;
+    }
+    .hero-sub {
+      font-size: 11px;
+      color: #c5d4e8;
+    }
+    .hero-sub strong {
+      color: #6ee787;
+    }
+    .xp-bar-wrap {
+      width: 100%;
+      height: 6px;
+      background: #0e151f;
+      border: 1px solid #2c3e55;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .xp-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #e09f24 0%, #ffd55a 100%);
+      transition: width 0.25s ease;
+    }
     .stats-list {
       display: flex;
       flex-direction: column;
@@ -110,6 +175,21 @@
 </head>
 <body>
   <div class="page-shell">
+    <section class="hero-card">
+      <div class="hero-avatar">
+        <img id="hero-avatar-img" src="../Avatars/bee.png" alt="Avatar" />
+      </div>
+      <div class="hero-meta">
+        <div class="hero-name" id="hero-name">Пасечник</div>
+        <div class="hero-rank" id="hero-rank">★ Уровень 1</div>
+        <div class="hero-sub" id="hero-xp">Заработано опыта: <strong>0</strong> / 5 XP</div>
+        <div class="hero-sub" id="hero-xp-left">До 2-го уровня осталось: <strong>5 XP</strong></div>
+        <div class="xp-bar-wrap">
+          <div class="xp-bar-fill" id="hero-xp-bar"></div>
+        </div>
+      </div>
+    </section>
+
     <div class="sec-head" id="sec-main">Основные параметры</div>
     <section class="stats-list">
       <div class="stat-row">
@@ -216,6 +296,9 @@
         secMain: 'Основные параметры',
         secProg: 'Прогресс и ресурсы',
         secCombat: 'Статистика боёв и трофеев',
+        levelLine: (lvl, title) => (title ? `★ Уровень ${lvl} • ${title}` : `★ Уровень ${lvl}`),
+        xpEarned: (cur, next) => `Заработано опыта: <strong>${cur}</strong> / ${next} XP`,
+        xpLeft: (left, nextLvl) => `До ${nextLvl}-го уровня осталось: <strong>${left} XP</strong>`,
         str: 'Сила',
         pwr: 'Мощь',
         spd: 'Скорость',
@@ -240,6 +323,9 @@
         secMain: 'Основні параметри',
         secProg: 'Прогрес і ресурси',
         secCombat: 'Статистика боїв і трофеїв',
+        levelLine: (lvl, title) => (title ? `★ Рівень ${lvl} • ${title}` : `★ Рівень ${lvl}`),
+        xpEarned: (cur, next) => `Зароблено досвіду: <strong>${cur}</strong> / ${next} XP`,
+        xpLeft: (left, nextLvl) => `До ${nextLvl}-го рівня залишилось: <strong>${left} XP</strong>`,
         str: 'Сила',
         pwr: 'Міць',
         spd: 'Швидкість',
@@ -264,6 +350,97 @@
 
     let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
+
+    try {
+      if (player.id) {
+        const { data: freshPlayer } = await supabase
+          .from('players')
+          .select('*')
+          .eq('id', player.id)
+          .maybeSingle();
+        if (freshPlayer) player = { ...player, ...freshPlayer };
+
+        let avQuery = supabase
+          .from('player_avatars')
+          .select('avatar_url, avatar_type, player_num');
+
+        if (player.id) {
+          avQuery = avQuery.eq('player_id', player.id);
+        } else if (player.player_num !== undefined && player.player_num !== null) {
+          avQuery = avQuery.eq('player_num', player.player_num);
+        }
+
+        const { data: avRow } = await avQuery.maybeSingle();
+        if (avRow?.avatar_url) {
+          player.avatar_url = avRow.avatar_url;
+          if (avRow.player_num !== undefined && avRow.player_num !== null) {
+            player.player_num = avRow.player_num;
+          }
+        }
+      }
+    } catch (_) {}
+
+    function normalizeUrl(raw) {
+      if (!raw || typeof raw !== 'string') return '';
+      const trimmed = raw.trim();
+      if (!trimmed) return '';
+      if (
+        trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('data:') ||
+        trimmed.startsWith('blob:')
+      ) {
+        return trimmed;
+      }
+      if (trimmed.startsWith('./Avatars/')) return trimmed.replace('./Avatars/', '../Avatars/');
+      if (trimmed.startsWith('Avatars/')) return `../${trimmed}`;
+      if (trimmed.startsWith('./avatars/')) return trimmed.replace('./avatars/', '../avatars/');
+      if (trimmed.startsWith('avatars/')) return `../${trimmed}`;
+      if (trimmed.startsWith('player_') && supabase?.storage) {
+        const { data } = supabase.storage.from('avatars').getPublicUrl(trimmed);
+        if (data?.publicUrl) return data.publicUrl;
+      }
+      return trimmed;
+    }
+
+    function addCacheBust(url) {
+      if (!url || url.startsWith('data:') || url.startsWith('blob:')) return url;
+      const sep = url.includes('?') ? '&' : '?';
+      return `${url}${sep}v=${Date.now()}`;
+    }
+
+    function resolvePlayerAvatarUrl(p) {
+      const keys = [
+        `bw_avatar_url_${p.id || ''}`,
+        `bw_avatar_url_${p.player_num ?? ''}`,
+        'bw_avatar_url_guest'
+      ].filter((k) => !k.endsWith('_'));
+
+      let cached = '';
+      for (const k of keys) {
+        const val = localStorage.getItem(k);
+        if (val) {
+          cached = val;
+          break;
+        }
+      }
+
+      const chosen = normalizeUrl(p.avatar_url) || normalizeUrl(cached);
+      if (chosen) {
+        return addCacheBust(chosen);
+      }
+
+      if (p.player_num !== undefined && p.player_num !== null && p.player_num !== '' && supabase?.storage) {
+        const { data } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(`player_${p.player_num}/avatar.jpg`);
+        if (data?.publicUrl) {
+          return addCacheBust(data.publicUrl);
+        }
+      }
+
+      return '../Avatars/bee.png';
+    }
 
     const druidKey = `bp_druid_buffs_${player.id}`;
     let druidBuffs = {};
@@ -496,6 +673,30 @@
       document.getElementById('sec-prog').textContent = d.secProg;
       document.getElementById('sec-combat').textContent = d.secCombat;
 
+      const avatarImg = document.getElementById('hero-avatar-img');
+      const targetAvatar = resolvePlayerAvatarUrl(player);
+      avatarImg.onerror = () => {
+        if (!avatarImg.src.endsWith('/Avatars/bee.png') && !avatarImg.src.endsWith('../Avatars/bee.png')) {
+          avatarImg.src = '../Avatars/bee.png';
+        }
+      };
+      if (avatarImg.getAttribute('data-loaded-url') !== targetAvatar) {
+        avatarImg.setAttribute('data-loaded-url', targetAvatar);
+        avatarImg.src = targetAvatar;
+      }
+
+      const displayName =
+        player.nickname ||
+        player.username ||
+        player.name ||
+        (player.player_num ? `Пасечник #${player.player_num}` : 'Пасечник');
+
+      document.getElementById('hero-name').textContent = displayName;
+      document.getElementById('hero-rank').textContent = d.levelLine(lvlState.level, lvlState.title);
+      document.getElementById('hero-xp').innerHTML = d.xpEarned(lvlState.exp, lvlState.nextLevelExp);
+      document.getElementById('hero-xp-left').innerHTML = d.xpLeft(lvlState.expToNext, lvlState.level + 1);
+      document.getElementById('hero-xp-bar').style.width = `${lvlState.progressPct}%`;
+
       document.getElementById('lbl-str').textContent = d.str;
       document.getElementById('lbl-pwr').textContent = d.pwr;
       document.getElementById('lbl-spd').textContent = d.spd;
@@ -556,7 +757,6 @@
     await mountHud(player, { requireAuth: true });
     await loadCombatStats();
     await render();
-    setInterval(render, 1000);
   </script>
 </body>
 </html>
