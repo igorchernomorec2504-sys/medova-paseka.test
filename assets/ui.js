@@ -1,4 +1,4 @@
-import { supabase, getCurrentPlayer, setOnlineStatus, setSessionPlayerId } from './supabase.js';
+Import { supabase, getCurrentPlayer, setOnlineStatus, setSessionPlayerId } from './supabase.js';
 import { calculateLevelState, syncPlayerLevel } from './levels.js';
 
 const LANG_KEY = 'bp_lang';
@@ -333,7 +333,7 @@ function ensureHudStyles() {
       z-index: 25;
       max-width: 480px;
       width: 100%;
-      margin: 0 auto;
+      margin: auto auto 0;
       background: #141922;
       border-left: 1px solid #2b3546;
       border-right: 1px solid #2b3546;
