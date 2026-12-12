@@ -1,4 +1,4 @@
-import { supabase, getCurrentPlayer, setOnlineStatus } from './supabase.js';
+import { supabase, getCurrentPlayer, setOnlineStatus, setSessionPlayerId } from './supabase.js';
 import { calculateLevelState, syncPlayerLevel } from './levels.js';
 
 const LANG_KEY = 'bp_lang';
@@ -16,6 +16,9 @@ const DICT = {
     home: 'Главная',
     chat: 'Чат',
     forum: 'Форум',
+    settings: 'Настройки',
+    logout: 'Выход',
+    footerCopy: 'Пчелиные Войны • Браузерная RPG',
     lvl: 'Ур.',
     hp: 'Здоровье',
     honey: 'Мёд',
@@ -31,6 +34,9 @@ const DICT = {
     home: 'Головна',
     chat: 'Чат',
     forum: 'Форум',
+    settings: 'Налаштування',
+    logout: 'Вихід',
+    footerCopy: 'Бджолині Війни • Браузерна RPG',
     lvl: 'Рів.',
     hp: 'Здоров’я',
     honey: 'Мед',
@@ -321,11 +327,17 @@ function ensureHudStyles() {
       font-weight: 700;
       margin-left: 2px;
     }
-    .bp-bottom-nav {
-      display: block;
+    .bp-sticky-bottom {
+      position: sticky;
+      bottom: 0;
+      z-index: 25;
+      max-width: 480px;
       width: 100%;
-      background: #141c27;
-      border-top: 2px solid #f6c445;
+      margin: auto auto 0;
+      background: #141922;
+      border-left: 1px solid #2b3546;
+      border-right: 1px solid #2b3546;
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.45);
       font-family: Arial, Helvetica, sans-serif;
       box-sizing: border-box;
     }
@@ -337,16 +349,13 @@ function ensureHudStyles() {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 12px;
+      padding: 8px 12px;
       color: #eef3fa;
       text-decoration: none;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       background: linear-gradient(180deg, #1f3044 0%, #141e2b 100%);
       border-bottom: 1px solid #233246;
-    }
-    .bp-bottom-nav-row:last-child {
-      border-bottom: none;
     }
     .bp-bottom-nav-row:hover {
       background: linear-gradient(180deg, #2a405a 0%, #1a283a 100%);
@@ -361,6 +370,43 @@ function ensureHudStyles() {
       color: #7ea1c9;
       font-weight: 700;
       letter-spacing: -1px;
+    }
+    .bp-yellow-strip {
+      height: 2px;
+      width: 100%;
+      background: #f6c445;
+    }
+    .bp-sticky-footer {
+      padding: 8px 8px 9px;
+      background: #141922;
+      text-align: center;
+      font-size: 11px;
+      color: #8f9fb5;
+    }
+    .bp-sticky-footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+    .bp-footer-btn,
+    .bp-footer-link {
+      background: none;
+      border: none;
+      color: #c5d2e3;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+      text-decoration: none;
+    }
+    .bp-footer-btn:hover,
+    .bp-footer-btn.active,
+    .bp-footer-link:hover {
+      color: #f6c445;
+      text-decoration: underline;
     }
   `;
   document.head.appendChild(style);
@@ -379,16 +425,17 @@ export async function getUnreadMailCount(playerId) {
 }
 
 export function mountBottomNav(options = {}) {
-  const { hide = false, exclude = [] } = options;
+  const { hide = false, exclude = [], onLangChange = null } = options;
   ensureHudStyles();
 
-  let navEl = document.getElementById('bp-bottom-nav');
+  let wrapEl = document.getElementById('bp-sticky-bottom');
   if (hide || isExcludedFromBottomNav(exclude)) {
-    if (navEl) navEl.remove();
+    if (wrapEl) wrapEl.remove();
     return;
   }
 
   const prefix = basePrefix();
+  const lang = getLang();
   const links = [
     { icon: '↩️', label: t('home'), href: `${prefix}game.html` },
     { icon: '✉️', label: t('mail'), href: `${prefix}pages/mail.html` },
@@ -396,14 +443,14 @@ export function mountBottomNav(options = {}) {
     { icon: '📌', label: t('forum'), href: `${prefix}pages/forum.html` }
   ];
 
-  if (!navEl) {
-    navEl = document.createElement('nav');
-    navEl.id = 'bp-bottom-nav';
-    navEl.className = 'bp-bottom-nav';
+  if (!wrapEl) {
+    wrapEl = document.createElement('div');
+    wrapEl.id = 'bp-sticky-bottom';
+    wrapEl.className = 'bp-sticky-bottom';
   }
 
-  navEl.innerHTML = `
-    <div class="bp-bottom-nav-list">
+  wrapEl.innerHTML = `
+    <nav class="bp-bottom-nav-list">
       ${links
         .map(
           (item) => `
@@ -414,22 +461,57 @@ export function mountBottomNav(options = {}) {
           `
         )
         .join('')}
-    </div>
+    </nav>
+    <div class="bp-yellow-strip"></div>
+    <footer class="bp-sticky-footer">
+      <div class="bp-sticky-footer-links">
+        <a class="bp-footer-link" href="${prefix}pages/settings.html">${t('settings')}</a>
+        <button type="button" class="bp-footer-btn ${lang === 'ru' ? 'active' : ''}" data-bp-lang="ru">RU</button>
+        <button type="button" class="bp-footer-btn ${lang === 'ua' ? 'active' : ''}" data-bp-lang="ua">UA</button>
+        <button type="button" class="bp-footer-btn" id="bp-footer-logout">${t('logout')}</button>
+      </div>
+      <div>${t('footerCopy')}</div>
+    </footer>
   `;
 
   const shell = document.querySelector('.page-shell');
-  const footer = shell ? shell.querySelector('.footer-bar') : null;
-  if (shell && footer) {
-    shell.insertBefore(navEl, footer);
-  } else if (shell) {
-    shell.appendChild(navEl);
-  } else if (!navEl.parentElement) {
-    document.body.appendChild(navEl);
+  const legacyFooter = shell ? shell.querySelector('.footer-bar') : null;
+  if (legacyFooter) {
+    legacyFooter.remove();
+  }
+
+  if (shell) {
+    shell.appendChild(wrapEl);
+  } else if (!wrapEl.parentElement) {
+    document.body.appendChild(wrapEl);
+  }
+
+  wrapEl.querySelectorAll('[data-bp-lang]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextLang = btn.getAttribute('data-bp-lang');
+      setLang(nextLang);
+      if (typeof onLangChange === 'function') {
+        onLangChange(nextLang);
+      } else {
+        window.location.reload();
+      }
+    });
+  });
+
+  const logoutBtn = wrapEl.querySelector('#bp-footer-logout');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      try {
+        await setOnlineStatus(false);
+      } catch (_) {}
+      setSessionPlayerId(null);
+      window.location.href = `${prefix}index.html`;
+    });
   }
 }
 
 export async function mountHud(player, options = {}) {
-  const { requireAuth = true, hideBottomNav = false, excludeBottomNav = [] } = options;
+  const { requireAuth = true, hideBottomNav = false, excludeBottomNav = [], onLangChange = null } = options;
   const prefix = basePrefix();
 
   if (!player && requireAuth) {
@@ -568,7 +650,7 @@ export async function mountHud(player, options = {}) {
     </div>
   `;
 
-  mountBottomNav({ hide: hideBottomNav, exclude: excludeBottomNav });
+  mountBottomNav({ hide: hideBottomNav, exclude: excludeBottomNav, onLangChange });
 
   const clockEl = document.getElementById('bp-hud-clock');
   const battlesEl = document.getElementById('bp-hud-battles');
