@@ -333,7 +333,7 @@ function ensureHudStyles() {
       z-index: 25;
       max-width: 480px;
       width: 100%;
-      margin: auto auto 0;
+      margin: 0 auto;
       background: #141922;
       border-left: 1px solid #2b3546;
       border-right: 1px solid #2b3546;
