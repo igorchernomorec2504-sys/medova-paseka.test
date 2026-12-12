@@ -640,7 +640,7 @@
 
   <script type="module">
     import { supabase } from '../assets/supabase.js';
-    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
+    import { initGamePage, mountHud, getLang, updateHudStats } from '../assets/ui.js';
     import { calculateLevelState } from '../assets/levels.js';
 
     const DEFAULT_MAX_BATTLES = 3;
@@ -902,7 +902,6 @@
 
     saveLocalBattleState(battlesLeft, nextRegenAt);
 
-    // viewMode: 'arena' | 'result' | 'chars'
     let viewMode = 'arena';
     let showDetails = false;
     let lastBattle = null;
@@ -1438,6 +1437,8 @@
           battles_reset_at: nextResetIso
         };
 
+        updateHudStats(player);
+
         if (fameDelta > 0) await addFame();
 
         const summaryLines = [];
@@ -1702,6 +1703,7 @@
         } catch (_) {}
       }
 
+      updateHudStats(player);
       await syncBattleRegen(Date.now(), false);
 
       const lang = getLang();
