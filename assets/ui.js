@@ -1,4 +1,4 @@
-Import { supabase, getCurrentPlayer, setOnlineStatus } from './supabase.js';
+import { supabase, getCurrentPlayer, setOnlineStatus, setSessionPlayerId } from './supabase.js';
 import { calculateLevelState, syncPlayerLevel } from './levels.js';
 
 const LANG_KEY = 'bp_lang';
@@ -16,6 +16,9 @@ const DICT = {
     home: 'Главная',
     chat: 'Чат',
     forum: 'Форум',
+    settings: 'Настройки',
+    logout: 'Выход',
+    footerCopy: 'Пчелиные Войны • Браузерная RPG',
     lvl: 'Ур.',
     hp: 'Здоровье',
     honey: 'Мёд',
@@ -31,6 +34,9 @@ const DICT = {
     home: 'Головна',
     chat: 'Чат',
     forum: 'Форум',
+    settings: 'Налаштування',
+    logout: 'Вихід',
+    footerCopy: 'Бджолині Війни • Браузерна RPG',
     lvl: 'Рів.',
     hp: 'Здоров’я',
     honey: 'Мед',
@@ -207,15 +213,6 @@ function getBattleConfig(player, nowMs = Date.now(), cachedBuffs = null) {
   };
 }
 
-function isExcludedFromBottomNav(excludeList = []) {
-  const path = (window.location.pathname || '').toLowerCase();
-  const defaults = ['chat.html', 'forum.html'];
-  const extra = excludeList.map((item) =>
-    item.endsWith('.html') ? item.toLowerCase() : `${item.toLowerCase()}.html`
-  );
-  return [...defaults, ...extra].some((file) => path.endsWith(`/${file}`) || path === `/${file}`);
-}
-
 function ensureHudStyles() {
   if (document.getElementById('bp-sticky-hud-styles')) return;
   const style = document.createElement('style');
@@ -321,115 +318,34 @@ function ensureHudStyles() {
       font-weight: 700;
       margin-left: 2px;
     }
-    .bp-bottom-nav {
-      display: block;
-      width: 100%;
-      background: #141c27;
-      border-top: 2px solid #f6c445;
-      font-family: Arial, Helvetica, sans-serif;
-      box-sizing: border-box;
-    }
-    .bp-bottom-nav-list {
-      display: flex;
-      flex-direction: column;
-    }
-    .bp-bottom-nav-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      color: #eef3fa;
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 700;
-      background: linear-gradient(180deg, #1f3044 0%, #141e2b 100%);
-      border-bottom: 1px solid #233246;
-    }
-    .bp-bottom-nav-row:last-child {
-      border-bottom: none;
-    }
-    .bp-bottom-nav-row:hover {
-      background: linear-gradient(180deg, #2a405a 0%, #1a283a 100%);
-      color: #ffd55a;
-    }
-    .bp-bottom-nav-left {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .bp-bottom-nav-arrow {
-      color: #7ea1c9;
-      font-weight: 700;
-      letter-spacing: -1px;
-    }
   `;
   document.head.appendChild(style);
 }
 
 export async function getUnreadMailCount(playerId) {
   if (!playerId) return 0;
-  const { count, error } = await supabase
-    .from('messages')
-    .select('*', { count: 'exact', head: true })
-    .eq('to_player_id', playerId)
-    .eq('is_read', false);
+  try {
+    const { count, error } = await supabase
+      .from('messages')
+      .select('*', { count: 'exact', head: true })
+      .eq('to_player_id', playerId)
+      .eq('is_read', false);
 
-  if (error) return 0;
-  return count || 0;
+    if (error) return 0;
+    return count || 0;
+  } catch (_) {
+    return 0;
+  }
 }
 
-export function mountBottomNav(options = {}) {
-  const { hide = false, exclude = [] } = options;
-  ensureHudStyles();
-
-  let navEl = document.getElementById('bp-bottom-nav');
-  if (hide || isExcludedFromBottomNav(exclude)) {
-    if (navEl) navEl.remove();
-    return;
-  }
-
-  const prefix = basePrefix();
-  const links = [
-    { icon: '↩️', label: t('home'), href: `${prefix}game.html` },
-    { icon: '✉️', label: t('mail'), href: `${prefix}pages/mail.html` },
-    { icon: '💬', label: t('chat'), href: `${prefix}pages/chat.html` },
-    { icon: '📌', label: t('forum'), href: `${prefix}pages/forum.html` }
-  ];
-
-  if (!navEl) {
-    navEl = document.createElement('nav');
-    navEl.id = 'bp-bottom-nav';
-    navEl.className = 'bp-bottom-nav';
-  }
-
-  navEl.innerHTML = `
-    <div class="bp-bottom-nav-list">
-      ${links
-        .map(
-          (item) => `
-            <a class="bp-bottom-nav-row" href="${item.href}">
-              <span class="bp-bottom-nav-left"><span>${item.icon}</span><span>${item.label}</span></span>
-              <span class="bp-bottom-nav-arrow">&gt;&gt;</span>
-            </a>
-          `
-        )
-        .join('')}
-    </div>
-  `;
-
-  const shell = document.querySelector('.page-shell');
-  const footer = shell ? shell.querySelector('.footer-bar') : null;
-  if (shell && footer) {
-    shell.insertBefore(navEl, footer);
-  } else if (shell) {
-    shell.appendChild(navEl);
-  } else if (!navEl.parentElement) {
-    document.body.appendChild(navEl);
-  }
+// Отключено по умолчанию, чтобы нижний блок не накладывался на страницы
+export function mountBottomNav() {
+  const existing = document.getElementById('bp-sticky-bottom') || document.getElementById('bp-bottom-nav');
+  if (existing) existing.remove();
 }
 
 export async function mountHud(player, options = {}) {
-  const { requireAuth = true, hideBottomNav = false, excludeBottomNav = [] } = options;
+  const { requireAuth = true } = options;
   const prefix = basePrefix();
 
   if (!player && requireAuth) {
@@ -438,7 +354,9 @@ export async function mountHud(player, options = {}) {
   }
 
   if (player) {
-    player = await syncPlayerLevel(player);
+    try {
+      player = await syncPlayerLevel(player);
+    } catch (_) {}
   }
 
   if (player?.lang) {
@@ -448,8 +366,14 @@ export async function mountHud(player, options = {}) {
   const lang = getLang();
   ensureHudStyles();
 
-  let activeBuffs = player ? await syncDruidBuffsFromCloud(player) : null;
-  const unreadCount = player ? await getUnreadMailCount(player.id) : 0;
+  let activeBuffs = null;
+  let unreadCount = 0;
+  if (player) {
+    try {
+      activeBuffs = await syncDruidBuffsFromCloud(player);
+    } catch (_) {}
+    unreadCount = await getUnreadMailCount(player.id);
+  }
 
   let hudEl = document.getElementById('bp-sticky-hud');
   if (!hudEl) {
@@ -568,7 +492,7 @@ export async function mountHud(player, options = {}) {
     </div>
   `;
 
-  mountBottomNav({ hide: hideBottomNav, exclude: excludeBottomNav });
+  mountBottomNav();
 
   const clockEl = document.getElementById('bp-hud-clock');
   const battlesEl = document.getElementById('bp-hud-battles');
@@ -648,10 +572,14 @@ export async function mountHud(player, options = {}) {
   }, 1000);
 
   if (player) {
-    setOnlineStatus(true);
+    try {
+      setOnlineStatus(true);
+    } catch (_) {}
     window.addEventListener('beforeunload', () => {
       clearInterval(window.__bpHudClockInterval);
-      setOnlineStatus(false);
+      try {
+        setOnlineStatus(false);
+      } catch (_) {}
     });
   }
 
@@ -659,9 +587,12 @@ export async function mountHud(player, options = {}) {
 }
 
 export async function initGamePage(options = {}) {
-  let player = await getCurrentPlayer();
-  if (player) {
-    player = await syncPlayerLevel(player);
-  }
+  let player = null;
+  try {
+    player = await getCurrentPlayer();
+    if (player) {
+      player = await syncPlayerLevel(player);
+    }
+  } catch (_) {}
   return mountHud(player, options);
 }
