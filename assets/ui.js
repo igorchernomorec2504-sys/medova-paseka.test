@@ -99,6 +99,38 @@ export function formatClock(date = new Date()) {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+export function updateHudStats(nextPlayer) {
+  if (!nextPlayer) return;
+
+  const hpCur = nextPlayer.hp_current ?? nextPlayer.current_hp ?? nextPlayer.hp ?? 50;
+  const hpMax = nextPlayer.hp_max ?? nextPlayer.max_hp ?? 50;
+  const hpEl = document.getElementById('bp-hud-hp');
+  if (hpEl) {
+    hpEl.textContent = `${hpCur}/${hpMax}`;
+  }
+
+  const honeyEl = document.getElementById('bp-hud-honey');
+  if (honeyEl && nextPlayer.honey !== undefined && nextPlayer.honey !== null) {
+    honeyEl.textContent = String(nextPlayer.honey);
+  }
+
+  const pollenEl = document.getElementById('bp-hud-pollen');
+  if (pollenEl && nextPlayer.pollen !== undefined && nextPlayer.pollen !== null) {
+    pollenEl.textContent = String(nextPlayer.pollen);
+  }
+
+  const pergaEl = document.getElementById('bp-hud-perga');
+  if (pergaEl && nextPlayer.perga !== undefined && nextPlayer.perga !== null) {
+    pergaEl.textContent = String(nextPlayer.perga);
+  }
+
+  const lvlEl = document.getElementById('bp-hud-lvl');
+  const expVal = nextPlayer.exp ?? nextPlayer.xp;
+  if (lvlEl && expVal !== undefined && expVal !== null) {
+    lvlEl.textContent = String(calculateLevelState(Number(expVal) || 0, getLang()).level);
+  }
+}
+
 function getLocalDruidBuffs(playerId) {
   if (!playerId) return null;
   try {
@@ -665,13 +697,13 @@ export async function mountHud(player, options = {}) {
           <a href="${prefix}pages/mail.html" class="bp-hud-mail" title="${t('mail')}">✉️${unreadCount > 0 ? `<span class="bp-hud-badge">${unreadCount}</span>` : ''}</a>
           <a href="${prefix}account.html" class="bp-hud-nick">${nick}</a>
         </span>
-        <span class="bp-hud-item" title="${t('lvl')}">⭐ <span>${levelState.level}</span></span>
+        <span class="bp-hud-item" title="${t('lvl')}">⭐ <span id="bp-hud-lvl">${levelState.level}</span></span>
         <span class="bp-hud-item" title="${t('hp')}">
-          <a href="${prefix}pages/stats.html" class="bp-hud-link">❤️ <span>${hpText}</span></a>
+          <a href="${prefix}pages/stats.html" class="bp-hud-link">❤️ <span id="bp-hud-hp">${hpText}</span></a>
         </span>
-        <span class="bp-hud-item" title="${t('honey')}">🍯 <span>${honey}</span></span>
-        <span class="bp-hud-item" title="${t('pollen')}">🌼 <span>${pollen}</span></span>
-        <span class="bp-hud-item" title="${t('perga')}">🥖 <span>${perga}</span></span>
+        <span class="bp-hud-item" title="${t('honey')}">🍯 <span id="bp-hud-honey">${honey}</span></span>
+        <span class="bp-hud-item" title="${t('pollen')}">🌼 <span id="bp-hud-pollen">${pollen}</span></span>
+        <span class="bp-hud-item" title="${t('perga')}">🥖 <span id="bp-hud-perga">${perga}</span></span>
         <span class="bp-hud-item" title="${t('battles')}">
           <a href="${prefix}pages/battles.html" class="bp-hud-link">⚔️ <span id="bp-hud-battles">${battlesLeft}/${maxBattles}</span></a><span id="bp-hud-regen" class="bp-hud-regen">${regenText ? ` (${regenText})` : ''}</span>
         </span>
