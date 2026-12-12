@@ -154,23 +154,33 @@
       font-weight: 700;
       letter-spacing: -1px;
     }
-    .footer-bar {
+    .yellow-divider {
+      height: 2px;
+      width: 100%;
+      background: #f6c445;
       margin-top: auto;
+    }
+    .footer-bar {
+      position: sticky;
+      bottom: 0;
+      z-index: 25;
       padding: 10px 8px 12px;
       background: #141922;
       border-top: 1px solid #293344;
       text-align: center;
       font-size: 11px;
       color: #8f9fb5;
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.45);
     }
     .footer-links {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 10px;
+      gap: 12px;
       margin-bottom: 6px;
     }
-    .footer-btn {
+    .footer-btn,
+    .footer-link {
       background: none;
       border: none;
       color: #c5d2e3;
@@ -178,9 +188,11 @@
       font-weight: 700;
       cursor: pointer;
       padding: 0;
+      text-decoration: none;
     }
     .footer-btn:hover,
-    .footer-btn.active {
+    .footer-btn.active,
+    .footer-link:hover {
       color: #f6c445;
       text-decoration: underline;
     }
@@ -201,8 +213,11 @@
 
     <nav class="nav-list" id="main-menu"></nav>
 
+    <div class="yellow-divider"></div>
+
     <footer class="footer-bar">
       <div class="footer-links">
+        <a class="footer-link" href="./pages/settings.html" id="link-settings">Настройки</a>
         <button type="button" class="footer-btn" id="lang-ru">RU</button>
         <button type="button" class="footer-btn" id="lang-ua">UA</button>
         <button type="button" class="footer-btn" id="btn-logout">Выход</button>
@@ -221,12 +236,13 @@
         onlinePrefix: 'Рядом с тобой пчёл (онлайн):',
         claimGift: 'Забрать подарок',
         giftClaimedMsg: 'Подарок зачислен на ваш склад!',
+        settings: 'Настройки',
         logout: 'Выход',
         copy: 'Пчелиные Войны • Браузерная RPG',
         menu: [
           { icon: '👤', label: 'Аккаунт и уровни', href: './account.html' },
           { icon: '📋', label: 'Ежедневные задания', href: './pages/events.html' },
-          { icon: '👑', label: 'Герой / Пасечник', href: './pages/hero.html' },
+          { icon: '📊', label: 'Характеристики', href: './pages/stats.html' },
           { icon: '⚔️', label: 'Схватки и бои', href: './pages/battles.html' },
           { icon: '🏡', label: 'Пасека', href: './pages/paseka.html' },
           { icon: '📜', label: 'История ресурсов и боёв', href: './pages/history.html' },
@@ -238,12 +254,13 @@
         onlinePrefix: 'Поряд з тобою бджіл (онлайн):',
         claimGift: 'Забрати подарунок',
         giftClaimedMsg: 'Подарунок зараховано на ваш склад!',
+        settings: 'Налаштування',
         logout: 'Вихід',
         copy: 'Бджолині Війни • Браузерна RPG',
         menu: [
           { icon: '👤', label: 'Акаунт і рівні', href: './account.html' },
           { icon: '📋', label: 'Щоденні завдання', href: './pages/events.html' },
-          { icon: '👑', label: 'Герой / Пасічник', href: './pages/hero.html' },
+          { icon: '📊', label: 'Характеристики', href: './pages/stats.html' },
           { icon: '⚔️', label: 'Сутички та бої', href: './pages/battles.html' },
           { icon: '🏡', label: 'Пасіка', href: './pages/paseka.html' },
           { icon: '📜', label: 'Історія ресурсів та боїв', href: './pages/history.html' },
@@ -258,6 +275,7 @@
     const langRuBtn = document.getElementById('lang-ru');
     const langUaBtn = document.getElementById('lang-ua');
     const btnLogout = document.getElementById('btn-logout');
+    const linkSettings = document.getElementById('link-settings');
     const menuEl = document.getElementById('main-menu');
     const giftSlotEl = document.getElementById('global-gift-slot');
     const giftToastEl = document.getElementById('gift-toast');
@@ -294,7 +312,6 @@
       const d = I18N[lang] || I18N.ru;
       const nowIso = new Date().toISOString();
 
-      // Берём только самый свежий активный подарок (не старше 48 часов)
       const { data: activeGift } = await supabase
         .from('global_gifts')
         .select('*')
@@ -309,7 +326,6 @@
         return;
       }
 
-      // Проверяем, не забрал ли игрок уже этот подарок
       const { data: existingClaim } = await supabase
         .from('global_gift_claims')
         .select('id')
@@ -363,13 +379,11 @@
         const btn = e.currentTarget;
         btn.disabled = true;
 
-        // Повторная проверка срока действия
         if (Date.now() >= endMs) {
           giftSlotEl.innerHTML = '';
           return;
         }
 
-        // Фиксируем получение (уникальный индекс защищает от повторного клика)
         const { error: claimErr } = await supabase.from('global_gift_claims').insert({
           gift_id: activeGift.id,
           player_id: player.id
@@ -412,6 +426,7 @@
 
       document.getElementById('welcome-title').textContent = d.welcome;
       document.getElementById('online-prefix').textContent = d.onlinePrefix;
+      linkSettings.textContent = d.settings;
       btnLogout.textContent = d.logout;
       document.getElementById('footer-copy').textContent = d.copy;
 
