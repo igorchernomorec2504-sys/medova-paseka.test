@@ -154,11 +154,35 @@
       font-weight: 700;
       letter-spacing: -1px;
     }
+    .game-bottom-block {
+      margin-top: auto;
+      background: #141922;
+      border-top: 2px solid #f6c445;
+    }
+    .game-bottom-nav {
+      display: flex;
+      flex-direction: column;
+    }
+    .game-bottom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      color: #eef3fa;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #1f3044 0%, #141e2b 100%);
+      border-bottom: 1px solid #233246;
+    }
+    .game-bottom-row:hover {
+      background: linear-gradient(180deg, #2a405a 0%, #1a283a 100%);
+      color: #ffd55a;
+    }
     .yellow-divider {
       height: 2px;
       width: 100%;
       background: #f6c445;
-      margin-top: auto;
     }
     .footer-bar {
       padding: 10px 8px 12px;
@@ -208,17 +232,19 @@
 
     <nav class="nav-list" id="main-menu"></nav>
 
-    <div class="yellow-divider"></div>
-
-    <footer class="footer-bar">
-      <div class="footer-links">
-        <a class="footer-link" href="./pages/settings.html" id="link-settings">Настройки</a>
-        <button type="button" class="footer-btn" id="lang-ru">RU</button>
-        <button type="button" class="footer-btn" id="lang-ua">UA</button>
-        <button type="button" class="footer-btn" id="btn-logout">Выход</button>
-      </div>
-      <div id="footer-copy">Пчелиные Войны • Браузерная RPG</div>
-    </footer>
+    <div class="game-bottom-block">
+      <nav class="game-bottom-nav" id="game-bottom-nav"></nav>
+      <div class="yellow-divider"></div>
+      <footer class="footer-bar">
+        <div class="footer-links">
+          <a class="footer-link" href="./pages/settings.html" id="link-settings">Настройки</a>
+          <button type="button" class="footer-btn" id="lang-ru">RU</button>
+          <button type="button" class="footer-btn" id="lang-ua">UA</button>
+          <button type="button" class="footer-btn" id="btn-logout">Выход</button>
+        </div>
+        <div id="footer-copy">Пчелиные Войны • Браузерная RPG</div>
+      </footer>
+    </div>
   </div>
 
   <script type="module">
@@ -242,6 +268,12 @@
           { icon: '🏡', label: 'Пасека', href: './pages/paseka.html' },
           { icon: '📜', label: 'История ресурсов и боёв', href: './pages/history.html' },
           { icon: '✉️', label: 'Почта и подарки', href: './pages/mail.html' }
+        ],
+        bottomNav: [
+          { icon: '↩️', label: 'Главная', href: './game.html' },
+          { icon: '✉️', label: 'Почта', href: './pages/mail.html' },
+          { icon: '💬', label: 'Чат', href: './pages/chat.html' },
+          { icon: '📌', label: 'Форум', href: './pages/forum.html' }
         ]
       },
       ua: {
@@ -260,6 +292,12 @@
           { icon: '🏡', label: 'Пасіка', href: './pages/paseka.html' },
           { icon: '📜', label: 'Історія ресурсів та боїв', href: './pages/history.html' },
           { icon: '✉️', label: 'Пошта та подарунки', href: './pages/mail.html' }
+        ],
+        bottomNav: [
+          { icon: '↩️', label: 'Головна', href: './game.html' },
+          { icon: '✉️', label: 'Пошта', href: './pages/mail.html' },
+          { icon: '💬', label: 'Чат', href: './pages/chat.html' },
+          { icon: '📌', label: 'Форум', href: './pages/forum.html' }
         ]
       }
     };
@@ -272,6 +310,7 @@
     const btnLogout = document.getElementById('btn-logout');
     const linkSettings = document.getElementById('link-settings');
     const menuEl = document.getElementById('main-menu');
+    const bottomNavEl = document.getElementById('game-bottom-nav');
     const giftSlotEl = document.getElementById('global-gift-slot');
     const giftToastEl = document.getElementById('gift-toast');
 
@@ -452,6 +491,19 @@
           .map(
             (item) => `
               <a class="nav-row" href="${item.href}">
+                <span class="nav-left"><span>${item.icon}</span><span>${item.label}</span></span>
+                <span class="nav-arrow">&gt;&gt;</span>
+              </a>
+            `
+          )
+          .join('');
+      }
+
+      if (bottomNavEl) {
+        bottomNavEl.innerHTML = d.bottomNav
+          .map(
+            (item) => `
+              <a class="game-bottom-row" href="${item.href}">
                 <span class="nav-left"><span>${item.icon}</span><span>${item.label}</span></span>
                 <span class="nav-arrow">&gt;&gt;</span>
               </a>
