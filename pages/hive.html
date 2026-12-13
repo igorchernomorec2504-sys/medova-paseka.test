@@ -259,6 +259,8 @@
     const MAX_HIVES = 5;
     const MAX_ACCUM_HOURS = 24;
     const HOUR_MS = 60 * 60 * 1000;
+    const BASE_FRAME_COST = 25;
+    const FRAME_COST_STEP = 10;
     const HIVE_PRICES = [25, 60, 110, 175, 250];
 
     const I18N = {
@@ -267,9 +269,9 @@
         lblHoney: '🍯 Ваш мёд:',
         lblPollen: '🌼 Ваша пыльца:',
         lblRate: '⚡ Добыча в час (2 пыльцы/рамка):',
-        hiveName: (idx) => `Улей №${idx}`,
+        hiveName: (idx) => `Улей Дадан №${idx}`,
         framesInfo: (cur, max) => `Рамки: ${cur} / ${max}`,
-        rateInfo: (rate) => `+${rate} пыльцы/ч`,
+        rateInfo: (rate, dayRate) => `+${rate} пыльцы/ч (${dayRate}/сут)`,
         storedInfo: (stored, cap) => `Накоплено: ${stored} / ${cap} пыльцы`,
         fullCap: 'Склад полон (24ч)',
         nextTick: (mmss) => `След. шаг: ${mmss}`,
@@ -277,17 +279,18 @@
         collectEmpty: 'Пока пусто',
         frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🍯)`,
         frameMax: 'Макс. рамок (10)',
-        buyFirstTitle: 'Построить Улей №1',
-        buyFirstSub: 'В комплекте 1 рамка (+2 пыльцы в час). Накопление до 24 часов.',
-        buyFirstBtn: 'Купить Улей №1 за 25 🍯',
-        buyNextTitle: (idx) => `Построить Улей №${idx}`,
-        buyNextSub: (idx) => `Новый улей №${idx} с 1 рамкой (+2 пыльцы в час).`,
-        buyNextBtn: (idx, cost) => `Купить Улей №${idx} за ${cost} 🍯`,
-        maxHivesReached: 'Построено максимум ульев (5/5).',
+        buyFirstTitle: 'Создать Улей Дадан №1',
+        buyFirstSub: 'Сразу создаётся 1 рамка с пчёлами (+2 пыльцы/ч, 48 пыльцы/сут). Накопление до 24 часов.',
+        buyFirstBtn: 'Создать Улей Дадан №1 за 25 🍯',
+        buyNextTitle: (idx) => `Создать Улей Дадан №${idx}`,
+        buyNextSub: (idx) => `Новый Улей Дадан №${idx} с 1 рамкой (+2 пыльцы/ч, 48 пыльцы/сут).`,
+        buyNextBtn: (idx, cost) => `Создать Улей Дадан №${idx} за ${cost} 🍯`,
+        maxHivesReached: 'Создано максимум ульев Дадан (5/5).',
         notEnoughHoney: 'Недостаточно мёда!',
         collectedOk: (amt) => `Собрано ${amt} пыльцы и получено +5 XP!`,
-        frameBoughtOk: (hiveIdx, frames) => `Улей №${hiveIdx} улучшен до ${frames} рамок!`,
-        hiveBoughtOk: (hiveIdx) => `Построен Улей №${hiveIdx} с 1 рамкой!`,
+        frameBoughtOk: (hiveIdx, frames) => `Улей Дадан №${hiveIdx} улучшен до ${frames} рамок!`,
+        hiveBoughtOk: (hiveIdx) => `Создан Улей Дадан №${hiveIdx} с 1 рамкой!`,
+        saveErr: 'Не удалось сохранить в базу, проверьте сеть.',
         mShop: '🛒 Лавка ресурсов',
         mApiary: '🏡 Назад на пасеку',
         mHome: '↩️ На главную'
@@ -297,9 +300,9 @@
         lblHoney: '🍯 Ваш мед:',
         lblPollen: '🌼 Ваш пилок:',
         lblRate: '⚡ Видобуток за годину (2 пилку/рамка):',
-        hiveName: (idx) => `Вулик №${idx}`,
+        hiveName: (idx) => `Вулик Дадан №${idx}`,
         framesInfo: (cur, max) => `Рамки: ${cur} / ${max}`,
-        rateInfo: (rate) => `+${rate} пилку/год`,
+        rateInfo: (rate, dayRate) => `+${rate} пилку/год (${dayRate}/доб)`,
         storedInfo: (stored, cap) => `Накопичено: ${stored} / ${cap} пилку`,
         fullCap: 'Склад повний (24год)',
         nextTick: (mmss) => `Наст. крок: ${mmss}`,
@@ -307,18 +310,19 @@
         collectEmpty: 'Поки порожньо',
         frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🍯)`,
         frameMax: 'Макс. рамок (10)',
-        buyFirstTitle: 'Побудувати Вулик №1',
-        buyFirstSub: 'У комплекті 1 рамка (+2 пилку за годину). Накопичення до 24 годин.',
-        buyFirstBtn: 'Купити Вулик №1 за 25 🍯',
-        buyNextTitle: (idx) => `Побудувати Вулик №${idx}`,
-        buyNextSub: (idx) => `Новий вулик №${idx} з 1 рамкою (+2 пилку за годину).`,
-        buyNextBtn: (idx, cost) => `Купити Вулик №${idx} за ${cost} 🍯',
-        maxHivesReached: 'Побудовано максимум вуликів (5/5).',
+        buyFirstTitle: 'Створити Вулик Дадан №1',
+        buyFirstSub: 'Одразу створюється 1 рамка з бджолами (+2 пилку/год, 48 пилку/доб). Накопичення до 24 годин.',
+        buyFirstBtn: 'Створити Вулик Дадан №1 за 25 🍯',
+        buyNextTitle: (idx) => `Створити Вулик Дадан №${idx}`,
+        buyNextSub: (idx) => `Новий Вулик Дадан №${idx} з 1 рамкою (+2 пилку/год, 48 пилку/доб).`,
+        buyNextBtn: (idx, cost) => `Створити Вулик Дадан №${idx} за ${cost} 🍯`,
+        maxHivesReached: 'Створено максимум вуликів Дадан (5/5).',
         notEnoughHoney: 'Недостатньо меду!',
         collectedOk: (amt) => `Зібрано ${amt} пилку та отримано +5 XP!`,
-        frameBoughtOk: (hiveIdx, frames) => `Вулик №${hiveIdx} покращено до ${frames} рамок!`,
-        hiveBoughtOk: (hiveIdx) => `Побудовано Вулик №${hiveIdx} з 1 рамкою!`,
-        mShop: '🛒 Лавка ресурсів',
+        frameBoughtOk: (hiveIdx, frames) => `Вулик Дадан №${hiveIdx} покращено до ${frames} рамок!`,
+        hiveBoughtOk: (hiveIdx) => `Створено Вулик Дадан №${hiveIdx} з 1 рамкою!`,
+        saveErr: 'Не вдалося зберегти в базу, перевірте мережу.',
+        mShop: '🛒 Крамниця ресурсів',
         mApiary: '🏡 Назад на пасеку',
         mHome: '↩️ На головну'
       }
@@ -329,9 +333,10 @@
 
     const storageKey = `bp_hive_state_${player.id}`;
 
+    // Рамка №2 стоит 25 мёда, каждая следующая рамка (3..10) дорожает на +10 мёда
     function getFrameCost(targetFrameNumber) {
-      if (targetFrameNumber <= 2) return 50;
-      return 50 + (targetFrameNumber - 2) * 25;
+      const stepIndex = Math.max(0, Number(targetFrameNumber) - 2);
+      return BASE_FRAME_COST + stepIndex * FRAME_COST_STEP;
     }
 
     function normalizeHives(rawHives) {
@@ -346,11 +351,11 @@
     function loadLocalHiveState() {
       try {
         const raw = localStorage.getItem(storageKey);
-        if (!raw) return { hives: [] };
+        if (!raw) return null;
         const parsed = JSON.parse(raw);
         return { hives: normalizeHives(parsed?.hives) };
       } catch (_) {
-        return { hives: [] };
+        return null;
       }
     }
 
@@ -363,51 +368,58 @@
     async function persistHiveStateToCloud(state) {
       const cleanHives = normalizeHives(state?.hives);
       saveLocalHiveState({ hives: cleanHives });
-      if (!player?.id) return;
+      if (!player?.id) return false;
 
-      try {
-        await supabase.from('player_history').insert({
-          player_id: player.id,
-          kind: 'hive_state',
-          res_type: 'pollen',
-          amount: cleanHives.length,
-          details: { hives: cleanHives, saved_at: Date.now() }
-        });
-      } catch (_) {}
+      const { error } = await supabase.from('player_history').insert({
+        player_id: player.id,
+        kind: 'hive_state',
+        res_type: 'pollen',
+        amount: cleanHives.length,
+        title: 'Состояние ульев Дадан',
+        details: JSON.stringify({ hives: cleanHives, saved_at: Date.now() })
+      });
+
+      if (error) {
+        console.warn('Ошибка сохранения состояния ульев:', error.message);
+        return false;
+      }
+      return true;
     }
 
     async function loadHiveState() {
       const localState = loadLocalHiveState();
-      if (!player?.id) return localState;
+      if (!player?.id) return localState || { hives: [] };
 
       try {
         const { data, error } = await supabase
           .from('player_history')
-          .select('details, created_at')
+          .select('details, created_at, id')
           .eq('player_id', player.id)
           .eq('kind', 'hive_state')
-          .order('created_at', { ascending: false })
           .order('id', { ascending: false })
           .limit(1);
 
-        if (!error && Array.isArray(data) && data.length > 0) {
+        if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
           const det =
             typeof data[0].details === 'string'
               ? JSON.parse(data[0].details)
               : data[0].details;
-          const cloudHives = normalizeHives(det?.hives);
-          if (cloudHives.length > 0) {
-            const cloudState = { hives: cloudHives };
+          if (Array.isArray(det?.hives)) {
+            const cloudState = { hives: normalizeHives(det.hives) };
             saveLocalHiveState(cloudState);
             return cloudState;
           }
         }
-      } catch (_) {}
-
-      if (localState.hives.length > 0) {
-        await persistHiveStateToCloud(localState);
+      } catch (err) {
+        console.warn('Ошибка чтения состояния ульев из Supabase:', err);
       }
-      return localState;
+
+      if (localState) {
+        await persistHiveStateToCloud(localState);
+        return localState;
+      }
+
+      return { hives: [] };
     }
 
     let hiveState = await loadHiveState();
@@ -421,6 +433,10 @@
 
     function getHiveRatePerHour(hive) {
       return hive.frames * POLLEN_PER_FRAME_PER_HOUR;
+    }
+
+    function getHiveRatePerDay(hive) {
+      return getHiveRatePerHour(hive) * MAX_ACCUM_HOURS;
     }
 
     function getHiveCap(hive) {
@@ -475,7 +491,7 @@
       } catch (_) {}
     }
 
-    async function logHistory(kind, resType, amount, details = {}) {
+    async function logHistory(kind, resType, amount, title, details = {}) {
       if (!player?.id) return;
       try {
         await supabase.from('player_history').insert({
@@ -483,7 +499,8 @@
           kind,
           res_type: resType,
           amount,
-          details
+          title,
+          details: JSON.stringify(details)
         });
       } catch (_) {}
     }
@@ -515,6 +532,7 @@
         .map((hive, idx) => {
           const hiveNum = idx + 1;
           const rate = getHiveRatePerHour(hive);
+          const dayRate = getHiveRatePerDay(hive);
           const cap = getHiveCap(hive);
           const stored = getHiveAccumulated(hive, nowMs);
           const nextMs = getNextPollenMs(hive, nowMs);
@@ -526,7 +544,7 @@
             <div class="hive-card">
               <div class="hive-top">
                 <span class="hive-title">🍯 ${d.hiveName(hiveNum)}</span>
-                <span class="hive-rate">${d.rateInfo(rate)}</span>
+                <span class="hive-rate">${d.rateInfo(rate, dayRate)}</span>
               </div>
               <div class="hive-meta">
                 <span>${d.framesInfo(hive.frames, MAX_FRAMES_PER_HIVE)}</span>
@@ -621,9 +639,10 @@
         }
 
         hive.lastCollectMs = nowMs;
-        await persistHiveStateToCloud(hiveState);
+        const saved = await persistHiveStateToCloud(hiveState);
+        if (!saved) return showMsg(d.saveErr, 'err');
 
-        await logHistory('resource', 'pollen', amount, {
+        await logHistory('resource', 'pollen', amount, d.hiveName(idx + 1), {
           source: 'hive',
           hive_num: idx + 1,
           frames: hive.frames
@@ -664,9 +683,10 @@
 
         hive.frames += 1;
         hive.lastCollectMs = nowMs;
-        await persistHiveStateToCloud(hiveState);
+        const saved = await persistHiveStateToCloud(hiveState);
+        if (!saved) return showMsg(d.saveErr, 'err');
 
-        await logHistory('resource', 'honey', -cost, {
+        await logHistory('resource', 'honey', -cost, d.hiveName(idx + 1), {
           source: 'hive_frame',
           hive_num: idx + 1,
           frames: hive.frames
@@ -701,9 +721,10 @@
           frames: 1,
           lastCollectMs: Date.now()
         });
-        await persistHiveStateToCloud(hiveState);
+        const saved = await persistHiveStateToCloud(hiveState);
+        if (!saved) return showMsg(d.saveErr, 'err');
 
-        await logHistory('resource', 'honey', -price, {
+        await logHistory('resource', 'honey', -price, d.hiveName(newHiveNum), {
           source: 'buy_hive',
           hive_num: newHiveNum
         });
@@ -725,6 +746,9 @@
       if (action === 'buy-hive') await handleBuyHive();
     });
 
+    try {
+      await mountHud(player, { requireAuth: true });
+    } catch (_) {}
     renderAll();
     setInterval(() => {
       if (!busy) renderAll();
