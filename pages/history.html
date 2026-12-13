@@ -319,6 +319,10 @@
     import { supabase } from '../assets/supabase.js';
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
 
+    // Срок хранения записей истории (в сутках): можно поменять на 1, 2, 3 или 7
+    const HISTORY_RETENTION_DAYS = 2;
+    const RETENTION_MS = HISTORY_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+
     const I18N = {
       ru: {
         secHead: '📜 История ресурсов и боёв',
@@ -433,13 +437,33 @@
       }
     }
 
+    async function pruneExpiredLogs() {
+      if (!player?.id) return;
+      const cutoffIso = new Date(Date.now() - RETENTION_MS).toISOString();
+      try {
+        await supabase
+          .from('player_history')
+          .delete()
+          .eq('player_id', player.id)
+          .in('kind', ['battle', 'resource'])
+          .lt('created_at', cutoffIso);
+      } catch (err) {
+        console.warn('Ошибка автоочистки старой истории:', err);
+      }
+    }
+
     async function loadHistoryFromDb() {
+      await pruneExpiredLogs();
+
+      const cutoffIso = new Date(Date.now() - RETENTION_MS).toISOString();
       const { data, error } = await supabase
         .from('player_history')
         .select('*')
         .eq('player_id', player.id)
+        .in('kind', ['battle', 'resource'])
+        .gte('created_at', cutoffIso)
         .order('created_at', { ascending: false })
-        .limit(100);
+        .limit(150);
 
       if (error) {
         logListEl.innerHTML = `<div class="empty-box">${esc(error.message)}</div>`;
