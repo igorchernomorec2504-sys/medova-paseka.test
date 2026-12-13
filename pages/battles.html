@@ -674,6 +674,7 @@
         reasonNoHp: 'Причина — У проигравшего не осталось здоровья',
         rewardLbl: 'Награда:',
         lossLbl: 'Потеря:',
+        chestSavedHoney: 'Шкатулка защитила мёд от разворовывания',
         dmgLbl: 'Нанесённый урон:',
         hpLbl: 'Осталось здоровья:',
         detailsLbl: 'ДЕТАЛИ (3 УДАРА С КАЖДОЙ СТОРОНЫ)',
@@ -716,6 +717,7 @@
         reasonNoHp: 'Причина — У того, хто програв, не залишилось здоров’я',
         rewardLbl: 'Нагорода:',
         lossLbl: 'Втрата:',
+        chestSavedHoney: 'Скринька захистила мед від розкрадання',
         dmgLbl: 'Завдана шкода:',
         hpLbl: 'Залишилось здоров’я:',
         detailsLbl: 'ДЕТАЛІ (3 УДАРИ З КОЖНОГО БОКУ)',
@@ -743,7 +745,10 @@
 
     const buffKey = `bp_druid_buffs_${player.id}`;
     const battleStateKey = `bp_battle_state_${player.id}`;
+    const myHomeKey = `bp_home_state_${player.id}`;
     let druidState = {};
+    let myHomeState = { fenceLvl: 0, chestExpiresAt: 0 };
+    const opponentHomeCache = new Map();
 
     function loadLocalDruidState() {
       try {
@@ -754,6 +759,83 @@
         }
       } catch (_) {}
       return {};
+    }
+
+    function loadLocalHomeState(targetId) {
+      try {
+        const raw = localStorage.getItem(`bp_home_state_${targetId}`);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            fenceLvl: Math.max(0, Number(parsed.fenceLvl) || 0),
+            chestExpiresAt: Number(parsed.chestExpiresAt) || 0
+          };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function loadPlayerHomeFromCloud(targetId, isSelf = false) {
+      const localSt = loadLocalHomeState(targetId);
+      if (!isSelf && opponentHomeCache.has(targetId)) {
+        return opponentHomeCache.get(targetId);
+      }
+
+      if (!targetId) {
+        return localSt || { fenceLvl: 0, chestExpiresAt: 0 };
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('player_history')
+          .select('details, id')
+          .eq('player_id', targetId)
+          .eq('kind', 'home_state')
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
+          const det =
+            typeof data[0].details === 'string'
+              ? JSON.parse(data[0].details)
+              : data[0].details;
+          if (det?.home) {
+            const st = {
+              fenceLvl: Math.max(0, Number(det.home.fenceLvl) || 0),
+              chestExpiresAt: Number(det.home.chestExpiresAt) || 0
+            };
+            if (isSelf) {
+              try {
+                localStorage.setItem(myHomeKey, JSON.stringify({ ...det.home, ...st }));
+              } catch (_) {}
+            } else {
+              opponentHomeCache.set(targetId, st);
+            }
+            return st;
+          }
+        }
+      } catch (_) {}
+
+      const fallback = localSt || { fenceLvl: 0, chestExpiresAt: 0 };
+      if (!isSelf) opponentHomeCache.set(targetId, fallback);
+      return fallback;
+    }
+
+    function applyFenceToDefense(baseDef, fenceLvl) {
+      const lvl = Math.max(0, Number(fenceLvl) || 0);
+      const flat = lvl * 4;
+      const pct = lvl * 2;
+      const totalDef = Math.round((baseDef + flat) * (1 + pct / 100));
+      return {
+        totalDef,
+        fenceBonus: totalDef - baseDef,
+        fenceLvl: lvl
+      };
+    }
+
+    function isHoneyChestActive(homeSt, nowMs = Date.now()) {
+      return (Number(homeSt?.chestExpiresAt) || 0) > nowMs;
     }
 
     function loadLocalBattleState() {
@@ -876,6 +958,7 @@
     let isAttacking = false;
 
     await syncDruidStateFromCloud();
+    myHomeState = await loadPlayerHomeFromCloud(player.id, true);
 
     const initLimits = getBattleLimits(Date.now());
     const localInit = loadLocalBattleState();
@@ -1110,7 +1193,7 @@
       return min + Math.random() * (max - min);
     }
 
-    function getCurrentOpponentSpec(lang) {
+    async function getCurrentOpponentSpec(lang) {
       if (!currentMode) return null;
       const d = I18N[lang] || I18N.ru;
       const baseMe = getHeroStats(player, false);
@@ -1148,7 +1231,8 @@
           str: finalS,
           def: finalD,
           agi: finalA,
-          hpMax: finalHp
+          hpMax: finalHp,
+          honeyChestProtected: false
         };
       }
 
@@ -1183,7 +1267,8 @@
           str: finalS,
           def: finalD,
           agi: finalA,
-          hpMax: finalHp
+          hpMax: finalHp,
+          honeyChestProtected: false
         };
       }
 
@@ -1218,40 +1303,51 @@
           str: finalS,
           def: finalD,
           agi: finalA,
-          hpMax: finalHp
+          hpMax: finalHp,
+          honeyChestProtected: false
         };
       }
 
       if (pvpPool.length > 0) {
         const op = pvpPool[pvpIndex % pvpPool.length];
         const opStats = getHeroStats(op, false);
+        const opHome = await loadPlayerHomeFromCloud(op.id, false);
         const opName = op.nickname || op.username || `Игрок #${op.player_num || ''}`;
+
         const finalS = Math.max(1, Math.round(opStats.str * randFactor(0.92, 1.1)));
-        const finalD = Math.max(0, Math.round(opStats.def * randFactor(0.92, 1.1)));
+        const rolledDef = Math.max(0, Math.round(opStats.def * randFactor(0.92, 1.1)));
+        const fenceApplied = applyFenceToDefense(rolledDef, opHome.fenceLvl);
         const finalA = Math.max(1, Math.round(opStats.agi * randFactor(0.92, 1.1)));
         const finalHp = Math.max(30, Math.round(opStats.hpMax * randFactor(0.95, 1.1)));
+
+        const fenceNote =
+          fenceApplied.fenceLvl > 0
+            ? ` · ${lang === 'ua' ? 'Паркан у захисті' : 'Забор в защите'} +${fenceApplied.fenceBonus} 🛡️`
+            : '';
+
         return {
           kind: 'pvp',
           mercType: null,
           name: opName,
           lvl: opStats.lvl,
-          desc: `${lang === 'ua' ? 'Суперник рівня' : 'Соперник уровня'} ${opStats.lvl}`,
+          desc: `${lang === 'ua' ? 'Суперник рівня' : 'Соперник уровня'} ${opStats.lvl}${fenceNote}`,
           avatarUrl: op.avatar_url || op.photo_url || op.avatar || '',
           placeholderGlyph: '🛡️',
           placeholderSub: `${lang === 'ua' ? 'Рів.' : 'Ур.'} ${opStats.lvl}`,
           winTargetChance: null,
           baseStr: opStats.str,
           bonusStr: finalS - opStats.str,
-          baseDef: opStats.def,
-          bonusDef: finalD - opStats.def,
+          baseDef: rolledDef,
+          bonusDef: fenceApplied.totalDef - rolledDef,
           baseAgi: opStats.agi,
           bonusAgi: finalA - opStats.agi,
           baseHp: opStats.hpMax,
           bonusHp: finalHp - opStats.hpMax,
           str: finalS,
-          def: finalD,
+          def: fenceApplied.totalDef,
           agi: finalA,
-          hpMax: finalHp
+          hpMax: finalHp,
+          honeyChestProtected: isHoneyChestActive(opHome, Date.now())
         };
       }
 
@@ -1338,6 +1434,7 @@
         }
 
         const nowMs = Date.now();
+        myHomeState = await loadPlayerHomeFromCloud(player.id, true);
         const { maxBattles, regenMs } = getBattleLimits(nowMs);
         const nextBattlesLeft = Math.max(0, battlesLeft - 1);
         const nextResetMs =
@@ -1353,7 +1450,7 @@
         const me = getHeroStats(player, true);
         myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
 
-        const opp = getCurrentOpponentSpec(lang);
+        const opp = await getCurrentOpponentSpec(lang);
         if (!opp) return;
 
         const duel = runThreeStrikeExchange(me, opp, opp.winTargetChance, lang);
@@ -1368,6 +1465,7 @@
         let pergaDelta = 0;
         let xpDelta = 0;
         let fameDelta = 0;
+        let chestProtectedLoss = false;
 
         if (duel.won) {
           if (opp.mercType === 'wasp') {
@@ -1379,7 +1477,7 @@
             honeyDelta = 10;
             pergaDelta = 1;
           } else {
-            honeyDelta = Math.max(2, Math.round(curHoney * 0.1) + 2);
+            honeyDelta = opp.honeyChestProtected ? 0 : Math.max(2, Math.round(curHoney * 0.1) + 2);
             pollenDelta = Math.random() < 0.5 ? 1 : 0;
           }
 
@@ -1392,7 +1490,12 @@
             xpDelta = 1;
           }
         } else {
-          honeyDelta = -Math.floor(curHoney * 0.01);
+          if (isHoneyChestActive(myHomeState, nowMs)) {
+            honeyDelta = 0;
+            chestProtectedLoss = true;
+          } else {
+            honeyDelta = -Math.floor(curHoney * 0.01);
+          }
           pollenDelta = -Math.floor(curPollen * 0.01);
         }
 
@@ -1449,9 +1552,13 @@
           if (pollenDelta > 0) summaryLines.push(`🌼 ${pollenDelta} ${d.pollenWord}`);
           if (pergaDelta > 0) summaryLines.push(`🥖 ${pergaDelta}`);
         } else {
-          summaryLines.push(
-            `🍯 ${Math.abs(honeyDelta)} ${d.honeyWord}, 🌼 ${Math.abs(pollenDelta)} ${d.pollenWord}`
-          );
+          if (chestProtectedLoss) {
+            summaryLines.push(`${d.chestSavedHoney}, 🌼 ${Math.abs(pollenDelta)} ${d.pollenWord}`);
+          } else {
+            summaryLines.push(
+              `🍯 ${Math.abs(honeyDelta)} ${d.honeyWord}, 🌼 ${Math.abs(pollenDelta)} ${d.pollenWord}`
+            );
+          }
         }
 
         if (honeyDelta !== 0) {
@@ -1709,7 +1816,7 @@
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const me = getHeroStats(player, true);
-      const currentOpp = getCurrentOpponentSpec(lang);
+      const currentOpp = await getCurrentOpponentSpec(lang);
       myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
 
       document.documentElement.lang = lang;
