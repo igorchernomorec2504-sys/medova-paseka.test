@@ -239,6 +239,7 @@
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
 
     const HOUR_MS = 60 * 60 * 1000;
+    const CHEST_DURATION_HOURS = 240;
     const MAX_GARDEN_LVL = 10;
     const MAX_FENCE_LVL = 10;
     const MAX_STORAGE_LVL = 10;
@@ -255,7 +256,7 @@
         storageNext: (slots) => `Следующий уровень: ${slots} мест`,
         storageMax: 'Достигнут максимум (100 мест).',
         fenceTitle: '🪵 Забор пасеки',
-        fenceDesc: 'Укрепляет защиту героя и снижает потери при нападениях.',
+        fenceDesc: 'Укрепляет защиту героя только при нападении на вас.',
         fenceCur: (flat, pct) => `Этот уровень: +${flat} и +${pct}% защиты`,
         fenceNext: (flat, pct) => `Следующий уровень: +${flat} и +${pct}% защиты`,
         fenceMax: 'Забор прокачан до максимума (10/10).',
@@ -266,8 +267,8 @@
         gardenNext: (rate, beds) => `Следующий уровень: ${rate} мёда/ч · Грядок: ${beds}`,
         gardenMax: 'Огород прокачан до максимума (10/10).',
         chestTitle: '🧰 Медовая шкатулка',
-        chestDesc: 'Бережёт часть ресурсов при проигрыше на арене (на 240 часов).',
-        chestActive: (h, m) => `Активна ещё ${h}ч ${m}м (защита 25% добычи)`,
+        chestDesc: 'Защищает мёд от разворовывания (на 240 часов).',
+        chestActive: (h, m) => `Активна ещё ${h}ч ${m}м (мёд под защитой)`,
         chestInactive: 'Не активна · Длительность: 240 часов',
         btnUpgrade: (cost, unit) => `Улучшить (${cost} ${unit})`,
         btnCollect: (amt) => `Собрать мёд (${amt})`,
@@ -278,6 +279,7 @@
         upgradedOk: (name, lvl) => `«${name}» улучшен до ${lvl} ур.!`,
         collectedOk: (amt) => `Собрано с огорода ${amt} мёда!`,
         chestOk: 'Медовая шкатулка активирована на 240 часов!',
+        saveErr: 'Не удалось сохранить в базу, проверьте подключение к сети.',
         mLavka: '🎩 Лавка',
         mHive: '🐝 Улей и добыча',
         mShop: '🛒 Лавка ресурсов',
@@ -296,7 +298,7 @@
         storageNext: (slots) => `Наступний рівень: ${slots} місць`,
         storageMax: 'Досягнуто максимуму (100 місць).',
         fenceTitle: '🪵 Паркан пасіки',
-        fenceDesc: 'Підсилює захист героя та зменшує втрати під час нападів.',
+        fenceDesc: 'Підсилює захист героя лише під час нападу на вас.',
         fenceCur: (flat, pct) => `Цей рівень: +${flat} та +${pct}% захисту`,
         fenceNext: (flat, pct) => `Наступний рівень: +${flat} та +${pct}% захисту`,
         fenceMax: 'Паркан прокачано до максимуму (10/10).',
@@ -307,8 +309,8 @@
         gardenNext: (rate, beds) => `Наступний рівень: ${rate} меду/год · Грядок: ${beds}`,
         gardenMax: 'Город прокачано до максимуму (10/10).',
         chestTitle: '🧰 Медова скринька',
-        chestDesc: 'Зберігає частину ресурсів при поразці на арені (на 240 годин).',
-        chestActive: (h, m) => `Активна ще ${h}год ${m}хв (захист 25% видобутку)`,
+        chestDesc: 'Захищає мед від розкрадання (на 240 годин).',
+        chestActive: (h, m) => `Активна ще ${h}год ${m}хв (мед під захистом)`,
         chestInactive: 'Не активна · Тривалість: 240 годин',
         btnUpgrade: (cost, unit) => `Покращити (${cost} ${unit})`,
         btnCollect: (amt) => `Зібрати мед (${amt})`,
@@ -319,6 +321,7 @@
         upgradedOk: (name, lvl) => `«${name}» покращено до ${lvl} рів.!`,
         collectedOk: (amt) => `Зібрано з городу ${amt} меду!`,
         chestOk: 'Медову скриньку активовано на 240 годин!',
+        saveErr: 'Не вдалося зберегти в базу, перевірте з’єднання з мережею.',
         mLavka: '🎩 Лавка',
         mHive: '🐝 Вулик та видобуток',
         mShop: '🛒 Крамниця ресурсів',
@@ -332,7 +335,6 @@
     if (!player) throw new Error('Unauthorized');
 
     const stateKey = `bp_home_state_${player.id}`;
-    const baseDefKey = `bp_home_base_def_${player.id}`;
 
     function defaultHomeState() {
       return {
@@ -359,10 +361,10 @@
     function loadLocalHome() {
       try {
         const raw = localStorage.getItem(stateKey);
-        if (!raw) return defaultHomeState();
+        if (!raw) return null;
         return normalizeHomeState(JSON.parse(raw));
       } catch (_) {
-        return defaultHomeState();
+        return null;
       }
     }
 
@@ -375,32 +377,38 @@
     async function persistHomeToCloud(st) {
       const clean = normalizeHomeState(st);
       saveLocalHome(clean);
-      if (!player?.id) return;
-      try {
-        await supabase.from('player_history').insert({
-          player_id: player.id,
-          kind: 'home_state',
-          res_type: 'honey',
-          amount: clean.gardenLvl,
-          details: { home: clean, saved_at: Date.now() }
-        });
-      } catch (_) {}
+      if (!player?.id) return false;
+
+      const { error } = await supabase.from('player_history').insert({
+        player_id: player.id,
+        kind: 'home_state',
+        res_type: 'honey',
+        amount: clean.gardenLvl,
+        title: 'Состояние дома',
+        details: JSON.stringify({ home: clean, saved_at: Date.now() })
+      });
+
+      if (error) {
+        console.warn('Ошибка сохранения состояния дома:', error.message);
+        return false;
+      }
+      return true;
     }
 
     async function loadHomeState() {
       const localSt = loadLocalHome();
-      if (!player?.id) return localSt;
+      if (!player?.id) return localSt || defaultHomeState();
+
       try {
         const { data, error } = await supabase
           .from('player_history')
-          .select('details, created_at')
+          .select('details, created_at, id')
           .eq('player_id', player.id)
           .eq('kind', 'home_state')
-          .order('created_at', { ascending: false })
           .order('id', { ascending: false })
           .limit(1);
 
-        if (!error && Array.isArray(data) && data.length > 0) {
+        if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
           const det =
             typeof data[0].details === 'string'
               ? JSON.parse(data[0].details)
@@ -411,10 +419,16 @@
             return cloudSt;
           }
         }
-      } catch (_) {}
+      } catch (err) {
+        console.warn('Ошибка чтения состояния дома из Supabase:', err);
+      }
 
-      await persistHomeToCloud(localSt);
-      return localSt;
+      if (localSt) {
+        await persistHomeToCloud(localSt);
+        return localSt;
+      }
+
+      return defaultHomeState();
     }
 
     function getStorageSlots(lvl) {
@@ -477,27 +491,6 @@
       try {
         await mountHud(player, { requireAuth: true });
       } catch (_) {}
-    }
-
-    async function applyFenceToPlayer(fenceLvl) {
-      let baseDef = Number(player.defense ?? player.armor ?? 10) || 10;
-      try {
-        const raw = localStorage.getItem(baseDefKey);
-        if (raw) {
-          baseDef = Number(raw) || baseDef;
-        } else {
-          localStorage.setItem(baseDefKey, String(baseDef));
-        }
-      } catch (_) {}
-
-      const { flat, pct } = getFenceBonus(fenceLvl);
-      const nextDef = Math.round((baseDef + flat) * (1 + pct / 100));
-      const updates = {};
-      if ('defense' in player) updates.defense = nextDef;
-      if ('armor' in player) updates.armor = nextDef;
-      if (Object.keys(updates).length > 0) {
-        await updatePlayerRow(updates);
-      }
     }
 
     function renderAll() {
@@ -636,7 +629,8 @@
           if (honey < cost) return showMsg(d.notEnough, 'err');
           await updatePlayerRow({ honey: honey - cost });
           homeState.storageLvl += 1;
-          await persistHomeToCloud(homeState);
+          const saved = await persistHomeToCloud(homeState);
+          if (!saved) return showMsg(d.saveErr, 'err');
           showMsg(d.upgradedOk(d.storageTitle, homeState.storageLvl), 'ok');
         }
 
@@ -646,8 +640,8 @@
           if (honey < cost) return showMsg(d.notEnough, 'err');
           await updatePlayerRow({ honey: honey - cost });
           homeState.fenceLvl += 1;
-          await applyFenceToPlayer(homeState.fenceLvl);
-          await persistHomeToCloud(homeState);
+          const saved = await persistHomeToCloud(homeState);
+          if (!saved) return showMsg(d.saveErr, 'err');
           showMsg(d.upgradedOk(d.fenceTitle, homeState.fenceLvl), 'ok');
         }
 
@@ -658,14 +652,15 @@
           const nextHoney = (Number(player.honey) || 0) + amt;
           await updatePlayerRow({ honey: nextHoney });
           homeState.gardenLastCollectMs = nowMs;
-          await persistHomeToCloud(homeState);
+          const saved = await persistHomeToCloud(homeState);
+          if (!saved) return showMsg(d.saveErr, 'err');
           try {
             await supabase.from('player_history').insert({
               player_id: player.id,
               kind: 'resource',
               res_type: 'honey',
               amount: amt,
-              details: { source: 'home_garden', level: homeState.gardenLvl }
+              title: lang === 'ua' ? 'Збір з городу' : 'Сбор с огорода'
             });
           } catch (_) {}
           showMsg(d.collectedOk(amt), 'ok');
@@ -680,7 +675,8 @@
           await updatePlayerRow({ honey: honey - cost + pending });
           homeState.gardenLvl += 1;
           homeState.gardenLastCollectMs = nowMs;
-          await persistHomeToCloud(homeState);
+          const saved = await persistHomeToCloud(homeState);
+          if (!saved) return showMsg(d.saveErr, 'err');
           showMsg(d.upgradedOk(d.gardenTitle, homeState.gardenLvl), 'ok');
         }
 
@@ -688,8 +684,9 @@
           const perga = Number(player.perga) || 0;
           if (perga < 15) return showMsg(d.notEnough, 'err');
           await updatePlayerRow({ perga: perga - 15 });
-          homeState.chestExpiresAt = Date.now() + 240 * HOUR_MS;
-          await persistHomeToCloud(homeState);
+          homeState.chestExpiresAt = Date.now() + CHEST_DURATION_HOURS * HOUR_MS;
+          const saved = await persistHomeToCloud(homeState);
+          if (!saved) return showMsg(d.saveErr, 'err');
           showMsg(d.chestOk, 'ok');
         }
       } finally {
