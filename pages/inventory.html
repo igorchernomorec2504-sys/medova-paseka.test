@@ -105,7 +105,7 @@
       border: 1px solid #304c6b;
       border-radius: 7px;
       padding: 7px 6px;
-      min-height: 76px;
+      min-height: 78px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -166,7 +166,7 @@
     .item-title {
       font-size: 13px;
       font-weight: 700;
-      color: #7cc4ff;
+      color: #ffffff;
     }
     .item-cnt {
       font-size: 12px;
@@ -174,27 +174,47 @@
       color: #ffd55a;
       font-variant-numeric: tabular-nums;
     }
+    .item-req-lvl {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 0 5px;
+      margin-bottom: 3px;
+      border-bottom: 1px solid #2c4a6b;
+      font-variant-numeric: tabular-nums;
+    }
+    .item-req-lvl.req-ok {
+      color: #5eead4;
+    }
+    .item-req-lvl.req-bad {
+      color: #ff9aa2;
+    }
     .item-line {
       font-size: 12px;
       color: #e2ecf8;
       font-variant-numeric: tabular-nums;
     }
-    .item-line.req-ok {
-      color: #7ee787;
-      font-weight: 700;
-    }
-    .item-line.req-bad {
+    .item-line.neg {
       color: #ff9aa2;
+    }
+    .item-price-center {
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px solid #233a54;
+      text-align: center;
+      font-size: 12px;
       font-weight: 700;
+      color: #ffd55a;
+      font-variant-numeric: tabular-nums;
     }
     .item-actions {
       margin-top: 6px;
       display: flex;
       flex-wrap: wrap;
+      justify-content: center;
       gap: 8px;
     }
     .btn {
-      padding: 6px 12px;
+      padding: 6px 14px;
       border-radius: 6px;
       border: 1px solid #4973a3;
       background: linear-gradient(180deg, #2b4d75 0%, #182b42 100%);
@@ -350,7 +370,7 @@
         btnUse: 'Выпить',
         btnDrop: 'Выбросить',
         needLvl: (lvl) => `Нужен ${lvl} ур.`,
-        equippedOk: (name) => `Надето: «${name}». Бонусы учтены!`,
+        equippedOk: (name) => `Надето: «${name}». Бонусы учтены в характеристиках и боях!`,
         unequippedOk: (name) => `Снято: «${name}» в мешок.`,
         usedPotionOk: (name, healed) => `Выпито «${name}» (+${healed} ХП).`,
         droppedOk: (name) => `Предмет «${name}» убран из мешка.`,
@@ -383,7 +403,7 @@
         btnUse: 'Випити',
         btnDrop: 'Викинути',
         needLvl: (lvl) => `Потрібен ${lvl} рів.`,
-        equippedOk: (name) => `Одягнуто: «${name}». Бонуси враховано!`,
+        equippedOk: (name) => `Одягнуто: «${name}». Бонуси враховано в характеристиках і боях!`,
         unequippedOk: (name) => `Знято: «${name}» у мішок.`,
         usedPotionOk: (name, healed) => `Випито «${name}» (+${healed} ХП).`,
         droppedOk: (name) => `Предмет «${name}» прибрано з мішка.`,
@@ -400,7 +420,6 @@
     let resolveLvlFn = (p) => Number(p?.level) || 1;
     let player = { id: 'local', level: 1, hp_current: 100, hp_max: 100, honey: 0 };
 
-    // Состояние: equipped = { weapon: itemId|null, armor: itemId|null, helmet: itemId|null, shield: itemId|null }, bag = { [itemId]: qty }
     let invState = {
       equipped: { weapon: null, armor: null, helmet: null, shield: null },
       bag: {}
@@ -409,10 +428,6 @@
 
     function getInvKey() {
       return `bp_inventory_state_${player?.id || 'local'}`;
-    }
-
-    function getLavkaKey() {
-      return `bp_lavka_items_${player?.id || 'local'}`;
     }
 
     function getHomeKey() {
@@ -449,32 +464,6 @@
         }
       }
       return { equipped: eq, bag };
-    }
-
-    function mergeLavkaPurchasesIntoBag(state) {
-      try {
-        const rawLavka = localStorage.getItem(getLavkaKey());
-        if (!rawLavka) return state;
-        const parsed = JSON.parse(rawLavka);
-        if (!parsed || typeof parsed !== 'object') return state;
-
-        // Если в lavka_items лежат покупки, которых ещё нет в invState — подтягиваем в мешок
-        const nextBag = { ...state.bag };
-        let changed = false;
-        for (const [itemId, cnt] of Object.entries(parsed)) {
-          const n = Math.max(0, Math.floor(Number(cnt) || 0));
-          if (CATALOG[itemId] && n > 0 && !nextBag[itemId]) {
-            const isEq = Object.values(state.equipped).includes(itemId);
-            if (!isEq) {
-              nextBag[itemId] = n;
-              changed = true;
-            }
-          }
-        }
-        return changed ? { ...state, bag: nextBag } : state;
-      } catch (_) {
-        return state;
-      }
     }
 
     function getUsedSlots(state = invState) {
@@ -532,20 +521,16 @@
                 ? JSON.parse(data[0].details)
                 : data[0].details;
             const cloudObj = normalizeInv(det);
-            const merged = mergeLavkaPurchasesIntoBag(cloudObj);
-            saveLocalInv(merged);
-            return merged;
+            saveLocalInv(cloudObj);
+            return cloudObj;
           }
         } catch (_) {}
       }
 
-      const base = localObj || {
+      return localObj || {
         equipped: { weapon: null, armor: null, helmet: null, shield: null },
         bag: {}
       };
-      const merged = mergeLavkaPurchasesIntoBag(base);
-      saveLocalInv(merged);
-      return merged;
     }
 
     function showMsg(text, type = 'ok') {
@@ -599,7 +584,6 @@
       document.getElementById('m-battles').textContent = d.mBattles;
       document.getElementById('m-home').textContent = d.mHome;
 
-      // Верхний блок: Надето (слоты)
       const eqGrid = document.getElementById('equipped-grid');
       eqGrid.innerHTML = EQUIP_SLOTS.map((s) => {
         const itemId = invState.equipped[s.slot];
@@ -628,7 +612,6 @@
         `;
       }).join('');
 
-      // Разделяем содержимое мешка на зелья (расходуемые) и экипировку (доступно)
       const bagEntries = Object.entries(invState.bag || {}).filter(([, cnt]) => cnt > 0);
       const potions = bagEntries.filter(([id]) => CATALOG[id]?.slot === 'potion');
       const gearItems = bagEntries.filter(([id]) => CATALOG[id]?.slot !== 'potion');
@@ -647,9 +630,9 @@
                   <span class="item-title">🧪 ${it.name}</span>
                   <span class="item-cnt">x${cnt}</span>
                 </div>
-                <div class="item-line ${lvlOk ? 'req-ok' : 'req-bad'}">${d.reqLvl(it.reqLvl)}</div>
+                <div class="item-req-lvl ${lvlOk ? 'req-ok' : 'req-bad'}">${d.reqLvl(it.reqLvl)}</div>
                 <div class="item-line">${d.healLine(it.healHp)}</div>
-                <div class="item-line">${d.priceLine(it.priceHoney)}</div>
+                <div class="item-price-center">${d.priceLine(it.priceHoney)}</div>
                 <div class="item-actions">
                   <button
                     type="button"
@@ -682,12 +665,11 @@
           .map(([id, cnt]) => {
             const it = CATALOG[id];
             const lvlOk = lvl >= it.reqLvl;
-            const statLines = [`<div class="item-line ${lvlOk ? 'req-ok' : 'req-bad'}">${d.reqLvl(it.reqLvl)}</div>`];
-            if (it.str !== 0) statLines.push(`<div class="item-line">${d.strLine(it.str)}</div>`);
-            if (it.def !== 0) statLines.push(`<div class="item-line">${d.defLine(it.def)}</div>`);
-            if (it.dex !== 0) statLines.push(`<div class="item-line">${d.dexLine(it.dex)}</div>`);
-            if (it.luck !== 0) statLines.push(`<div class="item-line">${d.luckLine(it.luck)}</div>`);
-            statLines.push(`<div class="item-line">${d.priceLine(it.priceHoney)}</div>`);
+            const statLines = [];
+            if (it.str !== 0) statLines.push(`<div class="item-line ${it.str < 0 ? 'neg' : ''}">${d.strLine(it.str)}</div>`);
+            if (it.def !== 0) statLines.push(`<div class="item-line ${it.def < 0 ? 'neg' : ''}">${d.defLine(it.def)}</div>`);
+            if (it.dex !== 0) statLines.push(`<div class="item-line ${it.dex < 0 ? 'neg' : ''}">${d.dexLine(it.dex)}</div>`);
+            if (it.luck !== 0) statLines.push(`<div class="item-line ${it.luck < 0 ? 'neg' : ''}">${d.luckLine(it.luck)}</div>`);
 
             return `
               <div class="item-card">
@@ -695,7 +677,9 @@
                   <span class="item-title">${it.name}</span>
                   <span class="item-cnt">x${cnt}</span>
                 </div>
+                <div class="item-req-lvl ${lvlOk ? 'req-ok' : 'req-bad'}">${d.reqLvl(it.reqLvl)}</div>
                 ${statLines.join('')}
+                <div class="item-price-center">${d.priceLine(it.priceHoney)}</div>
                 <div class="item-actions">
                   <button
                     type="button"
@@ -727,7 +711,6 @@
       const d = I18N[lang] || I18N.ru;
       const lvl = Math.max(1, Number(resolveLvlFn(player)) || 1);
 
-      // Надеть предмет из мешка
       const eqBtn = e.target.closest('button[data-equip-item]');
       if (eqBtn) {
         const itemId = eqBtn.getAttribute('data-equip-item');
@@ -761,17 +744,11 @@
         return;
       }
 
-      // Снять надетый предмет в мешок
       const unBtn = e.target.closest('button[data-unequip-slot]');
       if (unBtn) {
         const slot = unBtn.getAttribute('data-unequip-slot');
         const itemId = invState.equipped[slot];
         if (!itemId || !CATALOG[itemId]) return;
-
-        const usedSlots = getUsedSlots(invState);
-        const maxSlots = getMaxSlots();
-        // Снятие оставляет общее количество вещей тем же (из слота в мешок), но проверяем лимит на всякий случай
-        if (usedSlots > maxSlots) return;
 
         busy = true;
         renderAll();
@@ -787,7 +764,6 @@
         return;
       }
 
-      // Выпить зелье
       const useBtn = e.target.closest('button[data-use-potion]');
       if (useBtn) {
         const itemId = useBtn.getAttribute('data-use-potion');
@@ -821,7 +797,6 @@
         return;
       }
 
-      // Выбросить предмет из мешка
       const dropBtn = e.target.closest('button[data-drop-item]');
       if (dropBtn) {
         const itemId = dropBtn.getAttribute('data-drop-item');
