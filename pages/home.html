@@ -207,6 +207,10 @@
     <section class="build-list" id="build-list"></section>
 
     <nav class="menu-stack">
+      <a class="menu-item" href="./flight.html">
+        <span id="m-flight">🐝 Поход (полёт пчелы)</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
       <a class="menu-item" href="./lavka.html">
         <span id="m-lavka">🎩 Лавка</span>
         <span class="menu-arrow">&gt;&gt;</span>
@@ -240,6 +244,8 @@
 
     const HOUR_MS = 60 * 60 * 1000;
     const CHEST_DURATION_HOURS = 240;
+    const EVANS_DURATION_HOURS = 7 * 24; // 7 дней = 168 часов
+    const EVANS_COST_PERGA = 15;
     const MAX_GARDEN_LVL = 10;
     const MAX_FENCE_LVL = 10;
     const MAX_STORAGE_LVL = 10;
@@ -270,16 +276,25 @@
         chestDesc: 'Защищает мёд от разворовывания (на 240 часов).',
         chestActive: (h, m) => `Активна ещё ${h}ч ${m}м (мёд под защитой)`,
         chestInactive: 'Не активна · Длительность: 240 часов',
+        evansTitle: '🐝 Помощник Эванс (поход 360 мин)',
+        evansDesc: 'Открывает дальний поход пчелы на 360 минут (6 часов) на 7 дней.',
+        evansActive: (days, h, m) => `Активен ещё ${days}д ${h}ч ${m}м (доступен поход на 360 мин)`,
+        evansInactive: 'Не активен · Длительность: 7 дней (168 часов)',
         btnUpgrade: (cost, unit) => `Улучшить (${cost} ${unit})`,
         btnCollect: (amt) => `Собрать мёд (${amt})`,
         btnCollectEmpty: 'Грядки пусты',
         btnChest: 'Активировать (15 🥖)',
         btnChestActive: 'Шкатулка активна',
+        btnEvans: 'Активировать (15 🥖)',
+        btnEvansExtend: 'Продлить +7 дн. (15 🥖)',
         notEnough: 'Недостаточно ресурсов!',
         upgradedOk: (name, lvl) => `«${name}» улучшен до ${lvl} ур.!`,
         collectedOk: (amt) => `Собрано с огорода ${amt} мёда!`,
         chestOk: 'Медовая шкатулка активирована на 240 часов!',
+        evansOk: 'Эванс активирован на 7 дней! Поход на 360 мин открыт.',
+        evansExtendedOk: 'Эванс продлён ещё на 7 дней!',
         saveErr: 'Не удалось сохранить в базу, проверьте подключение к сети.',
+        mFlight: '🐝 Поход (полёт пчелы)',
         mLavka: '🎩 Лавка',
         mHive: '🐝 Улей и добыча',
         mShop: '🛒 Лавка ресурсов',
@@ -312,16 +327,25 @@
         chestDesc: 'Захищає мед від розкрадання (на 240 годин).',
         chestActive: (h, m) => `Активна ще ${h}год ${m}хв (мед під захистом)`,
         chestInactive: 'Не активна · Тривалість: 240 годин',
+        evansTitle: '🐝 Помічник Еванс (похід 360 хв)',
+        evansDesc: 'Відкриває дальній похід бджоли на 360 хвилин (6 годин) на 7 днів.',
+        evansActive: (days, h, m) => `Активний ще ${days}д ${h}год ${m}хв (доступний похід на 360 хв)`,
+        evansInactive: 'Не активний · Тривалість: 7 днів (168 годин)',
         btnUpgrade: (cost, unit) => `Покращити (${cost} ${unit})`,
         btnCollect: (amt) => `Зібрати мед (${amt})`,
         btnCollectEmpty: 'Грядки порожні',
         btnChest: 'Активувати (15 🥖)',
         btnChestActive: 'Скринька активна',
+        btnEvans: 'Активувати (15 🥖)',
+        btnEvansExtend: 'Продовжити +7 дн. (15 🥖)',
         notEnough: 'Недостатньо ресурсів!',
         upgradedOk: (name, lvl) => `«${name}» покращено до ${lvl} рів.!`,
         collectedOk: (amt) => `Зібрано з городу ${amt} меду!`,
         chestOk: 'Медову скриньку активовано на 240 годин!',
+        evansOk: 'Еванса активовано на 7 днів! Похід на 360 хв відкрито.',
+        evansExtendedOk: 'Еванса продовжено ще на 7 днів!',
         saveErr: 'Не вдалося зберегти в базу, перевірте з’єднання з мережею.',
+        mFlight: '🐝 Похід (політ бджоли)',
         mLavka: '🎩 Лавка',
         mHive: '🐝 Вулик та видобуток',
         mShop: '🛒 Крамниця ресурсів',
@@ -342,7 +366,8 @@
         fenceLvl: 0,
         gardenLvl: 1,
         gardenLastCollectMs: Date.now(),
-        chestExpiresAt: 0
+        chestExpiresAt: 0,
+        evansExpiresAt: 0
       };
     }
 
@@ -354,7 +379,8 @@
         fenceLvl: Math.max(0, Math.min(MAX_FENCE_LVL, Number(raw.fenceLvl) || 0)),
         gardenLvl: Math.max(1, Math.min(MAX_GARDEN_LVL, Number(raw.gardenLvl) || 1)),
         gardenLastCollectMs: Number(raw.gardenLastCollectMs) || Date.now(),
-        chestExpiresAt: Number(raw.chestExpiresAt) || 0
+        chestExpiresAt: Number(raw.chestExpiresAt) || 0,
+        evansExpiresAt: Number(raw.evansExpiresAt) || 0
       };
     }
 
@@ -505,6 +531,7 @@
       document.getElementById('lbl-honey').textContent = d.lblHoney;
       document.getElementById('lbl-perga').textContent = d.lblPerga;
       document.getElementById('lbl-slots').textContent = d.lblSlots;
+      document.getElementById('m-flight').textContent = d.mFlight;
       document.getElementById('m-lavka').textContent = d.mLavka;
       document.getElementById('m-hive').textContent = d.mHive;
       document.getElementById('m-shop').textContent = d.mShop;
@@ -539,7 +566,29 @@
       const chestH = Math.floor(chestLeftMin / 60);
       const chestM = chestLeftMin % 60;
 
+      const evansActive = homeState.evansExpiresAt > nowMs;
+      const evansLeftMin = Math.max(0, Math.floor((homeState.evansExpiresAt - nowMs) / 60000));
+      const evansDays = Math.floor(evansLeftMin / (60 * 24));
+      const evansH = Math.floor((evansLeftMin % (60 * 24)) / 60);
+      const evansM = evansLeftMin % 60;
+
       document.getElementById('build-list').innerHTML = `
+        <div class="build-card">
+          <div class="build-top">
+            <span class="build-title">${d.evansTitle}</span>
+            <span class="build-lvl">${evansActive ? '7д' : '—'}</span>
+          </div>
+          <div class="build-desc">${d.evansDesc}</div>
+          <div class="build-stats">
+            <span>${evansActive ? d.evansActive(evansDays, evansH, evansM) : d.evansInactive}</span>
+          </div>
+          <div class="build-actions">
+            <button type="button" class="btn ${evansActive ? 'btn-collect' : ''}" data-act="buy-evans" ${busy || perga < EVANS_COST_PERGA ? 'disabled' : ''}>
+              ${evansActive ? d.btnEvansExtend : d.btnEvans}
+            </button>
+          </div>
+        </div>
+
         <div class="build-card">
           <div class="build-top">
             <span class="build-title">${d.storageTitle}</span>
@@ -623,6 +672,19 @@
       busy = true;
       renderAll();
       try {
+        if (act === 'buy-evans') {
+          const perga = Number(player.perga) || 0;
+          if (perga < EVANS_COST_PERGA) return showMsg(d.notEnough, 'err');
+          const nowMs = Date.now();
+          const wasActive = homeState.evansExpiresAt > nowMs;
+          const baseTime = wasActive ? homeState.evansExpiresAt : nowMs;
+          await updatePlayerRow({ perga: perga - EVANS_COST_PERGA });
+          homeState.evansExpiresAt = baseTime + EVANS_DURATION_HOURS * HOUR_MS;
+          const saved = await persistHomeToCloud(homeState);
+          if (!saved) return showMsg(d.saveErr, 'err');
+          showMsg(wasActive ? d.evansExtendedOk : d.evansOk, 'ok');
+        }
+
         if (act === 'upgrade-storage') {
           const cost = getStorageCost(homeState.storageLvl + 1);
           const honey = Number(player.honey) || 0;
