@@ -140,6 +140,15 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .empty-cat-box {
+      padding: 16px 12px;
+      text-align: center;
+      color: #9cb4cf;
+      background: #152538;
+      border: 1px dashed #2a4563;
+      border-radius: 8px;
+      font-size: 12px;
+    }
     .item-card {
       background: #152538;
       border: 1px solid #2a4563;
@@ -152,25 +161,54 @@
     .item-title {
       font-size: 14px;
       font-weight: 700;
-      color: #7cc4ff;
-      margin-bottom: 2px;
+      color: #ffffff;
+    }
+    .item-req-lvl {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 0 5px;
+      margin-bottom: 3px;
+      border-bottom: 1px solid #2c4a6b;
+      font-variant-numeric: tabular-nums;
+    }
+    .item-req-lvl.ok {
+      color: #5eead4;
+    }
+    .item-req-lvl.locked {
+      color: #ff8b94;
     }
     .item-line {
       font-size: 12px;
       color: #e2ecf8;
       font-variant-numeric: tabular-nums;
     }
-    .item-line.muted {
+    .item-line.neg {
+      color: #ff9aa2;
+    }
+    .item-price-center {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid #233a54;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffd55a;
+      font-variant-numeric: tabular-nums;
+    }
+    .item-owned-center {
+      text-align: center;
+      font-size: 11px;
       color: #9cb4cf;
     }
     .item-actions {
       margin-top: 6px;
       display: flex;
-      align-items: center;
-      gap: 8px;
+      justify-content: center;
     }
     .btn-buy {
-      padding: 7px 20px;
+      width: 100%;
+      max-width: 220px;
+      padding: 8px 16px;
       border-radius: 6px;
       border: 1px solid #527fb3;
       background: linear-gradient(180deg, #2f537d 0%, #1a304a 100%);
@@ -238,6 +276,10 @@
     </div>
 
     <nav class="menu-stack">
+      <a class="menu-item" href="./inventory.html">
+        <span id="m-inv">🎒 Инвентарь</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
       <a class="menu-item" href="./paseka.html">
         <span id="m-pasika">🏡 Пасека</span>
         <span class="menu-arrow">&gt;&gt;</span>
@@ -264,93 +306,39 @@
       { id: 'weapons', icon: '🗡️', nameRu: 'Оружие', nameUa: 'Зброя' },
       { id: 'armor', icon: '🦺', nameRu: 'Доспехи', nameUa: 'Обладунки' },
       { id: 'helmets', icon: '⛑️', nameRu: 'Шлемы', nameUa: 'Шоломи' },
-      { id: 'shields', icon: '🛡️', nameRu: 'Щиты', nameUa: 'Щити' },
-      { id: 'gloves', icon: '🧤', nameRu: 'Перчатки', nameUa: 'Рукавиці' },
-      { id: 'legs', icon: '🩳', nameRu: 'Поножи', nameUa: 'Поножі' },
-      { id: 'wings', icon: '🪽', nameRu: 'Шлейки', nameUa: 'Шлейки' },
-      { id: 'gifts', icon: '🎁', nameRu: 'Подарки', nameUa: 'Подарунки' },
-      { id: 'curses', icon: '💀', nameRu: 'Проклятия', nameUa: 'Прокляття' },
-      { id: 'amulets', icon: '📿', nameRu: 'Амулеты', nameUa: 'Амулети' },
-      { id: 'collars', icon: '🪢', nameRu: 'Ошейники', nameUa: 'Нашийники' },
-      { id: 'chests', icon: '🧰', nameRu: 'Сундуки', nameUa: 'Скрині' },
-      { id: 'city', icon: '🏘️', nameRu: 'Город', nameUa: 'Місто' }
+      { id: 'shields', icon: '🛡️', nameRu: 'Щиты', nameUa: 'Щити' }
     ];
 
     const ITEMS_BY_CAT = {
       potions: [
-        { id: 'pot_str_1', name: 'Нектар силы пчелы', reqLvl: 1, str: 3, def: 0, dex: 0, luck: 1, priceHoney: 12 },
-        { id: 'pot_def_2', name: 'Настой восковой защиты', reqLvl: 2, str: 0, def: 4, dex: 0, luck: 1, priceHoney: 18 },
-        { id: 'pot_dex_3', name: 'Эликсир полёта шмеля', reqLvl: 3, str: 1, def: 1, dex: 5, luck: 2, priceHoney: 30 },
-        { id: 'pot_luck_5', name: 'Цветочная роса везения', reqLvl: 5, str: 2, def: 2, dex: 3, luck: 8, priceHoney: 55 }
+        { id: 'pot_str_1', slot: 'potion', name: 'Нектар силы пчелы', reqLvl: 5, healHp: 50, str: 0, def: 0, dex: 0, luck: 0, priceHoney: 50 },
+        { id: 'pot_def_2', slot: 'potion', name: 'Настойка восковой защиты', reqLvl: 7, healHp: 100, str: 0, def: 0, dex: 0, luck: 0, priceHoney: 100 },
+        { id: 'pot_dex_3', slot: 'potion', name: 'Эликсир полёта шмеля', reqLvl: 10, healHp: 200, str: 0, def: 0, dex: 0, luck: 0, priceHoney: 200 },
+        { id: 'pot_luck_5', slot: 'potion', name: 'Цветочная роса везения', reqLvl: 12, healHp: 1000, str: 0, def: 0, dex: 0, luck: 0, priceHoney: 500 }
       ],
-      scrolls: [
-        { id: 'scr_str_1', name: 'Свиток ярости роя', reqLvl: 1, str: 4, def: 0, dex: 1, luck: 0, priceHoney: 15 },
-        { id: 'scr_def_3', name: 'Свиток сотовой стены', reqLvl: 3, str: 0, def: 6, dex: 0, luck: 2, priceHoney: 34 },
-        { id: 'scr_dex_5', name: 'Свиток вихря крыльев', reqLvl: 5, str: 2, def: 2, dex: 8, luck: 3, priceHoney: 62 },
-        { id: 'scr_luck_7', name: 'Свиток золотой удачи', reqLvl: 7, str: 4, def: 4, dex: 5, luck: 12, priceHoney: 110 }
-      ],
+      scrolls: [],
       weapons: [
-        { id: 'wep_1', name: 'Жало разведчика', reqLvl: 1, str: 4, def: 0, dex: 2, luck: 1, priceHoney: 16 },
-        { id: 'wep_3', name: 'Острое жало', reqLvl: 3, str: 8, def: 0, dex: 4, luck: 3, priceHoney: 38 },
-        { id: 'wep_5', name: 'Тонкое жало', reqLvl: 5, str: 13, def: 1, dex: 7, luck: 5, priceHoney: 72 },
-        { id: 'wep_7', name: 'Сверхспособное жало', reqLvl: 7, str: 20, def: 2, dex: 10, luck: 8, priceHoney: 125 },
-        { id: 'wep_10', name: 'Королевское жало матки', reqLvl: 10, str: 32, def: 4, dex: 15, luck: 14, priceHoney: 220 }
+        { id: 'wep_1', slot: 'weapon', name: 'Жало разведчика', reqLvl: 1, healHp: 0, str: 1, def: 0, dex: 2, luck: 1, priceHoney: 50 },
+        { id: 'wep_3', slot: 'weapon', name: 'Острое жало', reqLvl: 3, healHp: 0, str: 4, def: 0, dex: 2, luck: 2, priceHoney: 250 },
+        { id: 'wep_5', slot: 'weapon', name: 'Тонкое жало', reqLvl: 5, healHp: 0, str: 6, def: 1, dex: 3, luck: 2, priceHoney: 470 },
+        { id: 'wep_7', slot: 'weapon', name: 'Сверхспособное жало', reqLvl: 7, healHp: 0, str: 10, def: 2, dex: 5, luck: 4, priceHoney: 680 },
+        { id: 'wep_10', slot: 'weapon', name: 'Королевское жало матки', reqLvl: 10, healHp: 0, str: 15, def: 7, dex: 8, luck: 6, priceHoney: 1250 }
       ],
       armor: [
-        { id: 'arm_1', name: 'Восковая накидка', reqLvl: 1, str: 0, def: 4, dex: 1, luck: 1, priceHoney: 16 },
-        { id: 'arm_3', name: 'Сотовый панцирь', reqLvl: 3, str: 1, def: 8, dex: 2, luck: 3, priceHoney: 40 },
-        { id: 'arm_5', name: 'Прополисный доспех', reqLvl: 5, str: 2, def: 14, dex: 3, luck: 6, priceHoney: 78 },
-        { id: 'arm_10', name: 'Броня древнего улья', reqLvl: 10, str: 5, def: 30, dex: 6, luck: 12, priceHoney: 230 }
+        { id: 'arm_1', slot: 'armor', name: 'Восковые накидки', reqLvl: 1, healHp: 0, str: 0, def: 4, dex: 1, luck: 1, priceHoney: 100 },
+        { id: 'arm_3', slot: 'armor', name: 'Сотовый панцирь', reqLvl: 3, healHp: 0, str: 1, def: 8, dex: 2, luck: 3, priceHoney: 270 },
+        { id: 'arm_5', slot: 'armor', name: 'Прополисный доспех', reqLvl: 5, healHp: 0, str: 3, def: 10, dex: 2, luck: 3, priceHoney: 530 },
+        { id: 'arm_10', slot: 'armor', name: 'Броня древнего улья', reqLvl: 10, healHp: 0, str: 5, def: 10, dex: 6, luck: 7, priceHoney: 970 }
       ],
       helmets: [
-        { id: 'hel_1', name: 'Пыльцовая шапочка', reqLvl: 1, str: 1, def: 2, dex: 2, luck: 2, priceHoney: 14 },
-        { id: 'hel_4', name: 'Шлем трутня-стража', reqLvl: 4, str: 3, def: 7, dex: 4, luck: 4, priceHoney: 52 },
-        { id: 'hel_8', name: 'Венец медового короля', reqLvl: 8, str: 7, def: 15, dex: 8, luck: 10, priceHoney: 150 }
+        { id: 'hel_1', slot: 'helmet', name: 'Шапочка', reqLvl: 1, healHp: 0, str: 1, def: 1, dex: 0, luck: 0, priceHoney: 35 },
+        { id: 'hel_4', slot: 'helmet', name: 'Шлем трутня-стража', reqLvl: 4, healHp: 0, str: 3, def: 2, dex: 1, luck: 0, priceHoney: 120 },
+        { id: 'hel_8', slot: 'helmet', name: 'Венец медового короля', reqLvl: 8, healHp: 0, str: 7, def: 3, dex: 8, luck: 10, priceHoney: 630 }
       ],
       shields: [
-        { id: 'shd_1', name: 'Липовый щит', reqLvl: 1, str: 0, def: 4, dex: 0, luck: 2, priceHoney: 15 },
-        { id: 'shd_5', name: 'Круглый сотовый щит', reqLvl: 5, str: 2, def: 12, dex: 1, luck: 6, priceHoney: 70 },
-        { id: 'shd_9', name: 'Щит янтарного роя', reqLvl: 9, str: 4, def: 22, dex: 3, luck: 11, priceHoney: 185 }
-      ],
-      gloves: [
-        { id: 'glv_1', name: 'Перчатки сборщика', reqLvl: 1, str: 2, def: 1, dex: 3, luck: 2, priceHoney: 14 },
-        { id: 'glv_5', name: 'Перчатки ловкого пчеловода', reqLvl: 5, str: 6, def: 3, dex: 9, luck: 6, priceHoney: 68 },
-        { id: 'glv_9', name: 'Перчатки мастера нектара', reqLvl: 9, str: 12, def: 7, dex: 16, luck: 12, priceHoney: 175 }
-      ],
-      legs: [
-        { id: 'leg_1', name: 'Поножи лугового бегуна', reqLvl: 1, str: 1, def: 2, dex: 3, luck: 1, priceHoney: 14 },
-        { id: 'leg_5', name: 'Поножи быстрого трутня', reqLvl: 5, str: 4, def: 7, dex: 9, luck: 5, priceHoney: 66 },
-        { id: 'leg_10', name: 'Поножи лесного вихря', reqLvl: 10, str: 9, def: 15, dex: 18, luck: 11, priceHoney: 205 }
-      ],
-      wings: [
-        { id: 'wng_1', name: 'Шлейка рабочего пчелёнка', reqLvl: 1, str: 2, def: 1, dex: 4, luck: 2, priceHoney: 18 },
-        { id: 'wng_5', name: 'Крылья медоносного ветра', reqLvl: 5, str: 7, def: 4, dex: 11, luck: 7, priceHoney: 80 },
-        { id: 'wng_10', name: 'Крылья златокрылой матки', reqLvl: 10, str: 15, def: 10, dex: 22, luck: 15, priceHoney: 240 }
-      ],
-      gifts: [
-        { id: 'gft_1', name: 'Банка свежего мёда', reqLvl: 1, str: 1, def: 1, dex: 1, luck: 4, priceHoney: 12 },
-        { id: 'gft_6', name: 'Подарок лесного духа', reqLvl: 6, str: 5, def: 5, dex: 5, luck: 12, priceHoney: 95 }
-      ],
-      curses: [
-        { id: 'crs_2', name: 'Проклятие осиного жала', reqLvl: 2, str: 6, def: 0, dex: 3, luck: 4, priceHoney: 28 },
-        { id: 'crs_7', name: 'Проклятие дикого шершня', reqLvl: 7, str: 16, def: 2, dex: 8, luck: 9, priceHoney: 135 }
-      ],
-      amulets: [
-        { id: 'amu_1', name: 'Янтарный амулет удачи', reqLvl: 1, str: 1, def: 1, dex: 1, luck: 5, priceHoney: 18 },
-        { id: 'amu_5', name: 'Кулон клеверного листа', reqLvl: 5, str: 4, def: 4, dex: 5, luck: 11, priceHoney: 76 },
-        { id: 'amu_10', name: 'Амулет счастливой пасеки', reqLvl: 10, str: 10, def: 10, dex: 12, luck: 22, priceHoney: 215 }
-      ],
-      collars: [
-        { id: 'col_1', name: 'Ошейник стража улья', reqLvl: 1, str: 1, def: 3, dex: 1, luck: 2, priceHoney: 15 },
-        { id: 'col_6', name: 'Ошейник вожака роя', reqLvl: 6, str: 6, def: 10, dex: 6, luck: 8, priceHoney: 90 }
-      ],
-      chests: [
-        { id: 'chs_2', name: 'Малый восковой сундук', reqLvl: 2, str: 3, def: 3, dex: 3, luck: 5, priceHoney: 25 },
-        { id: 'chs_7', name: 'Большой медовый сундук', reqLvl: 7, str: 10, def: 10, dex: 10, luck: 14, priceHoney: 145 }
-      ],
-      city: [
-        { id: 'cit_1', name: 'Навес над пасекой', reqLvl: 1, str: 2, def: 4, dex: 1, luck: 3, priceHoney: 22 },
-        { id: 'cit_5', name: 'Цветочная аллея у дома', reqLvl: 5, str: 6, def: 8, dex: 6, luck: 10, priceHoney: 85 }
+        { id: 'shd_1', slot: 'shield', name: 'Липовый щит', reqLvl: 3, healHp: 0, str: 0, def: 1, dex: 0, luck: 0, priceHoney: 100 },
+        { id: 'shd_5', slot: 'shield', name: 'Крупный сотовый щит', reqLvl: 5, healHp: 0, str: 2, def: 1, dex: 1, luck: -3, priceHoney: 370 },
+        { id: 'shd_9', slot: 'shield', name: 'Щит янтарного роя', reqLvl: 9, healHp: 0, str: 4, def: 10, dex: 3, luck: -5, priceHoney: 930 }
       ]
     };
 
@@ -360,18 +348,21 @@
         secTitle: 'ЛАВКА',
         lvlShort: (lvl) => `⭐ Ур. ${lvl}`,
         backCat: '← Назад к разделам лавки',
+        emptyCat: 'В этом разделе пока пусто — скоро добавим.',
         reqLvl: (lvl) => `Уровень: ${lvl}`,
-        statStr: (v) => `Сила: +${v}`,
-        statDef: (v) => `Защита: +${v}`,
-        statDex: (v) => `Ловкость: +${v}`,
-        statLuck: (v) => `Везение: +${v}`,
+        healHp: (v) => `Восстанавливает: +${v} ХП`,
+        statStr: (v) => `Сила: ${v > 0 ? `+${v}` : v}`,
+        statDef: (v) => `Защита: ${v > 0 ? `+${v}` : v}`,
+        statDex: (v) => `Ловкость: ${v > 0 ? `+${v}` : v}`,
+        statLuck: (v) => `Везение: ${v > 0 ? `+${v}` : v}`,
         priceHoney: (p) => `Цена: ${p} мёда`,
-        ownedCnt: (n) => `Куплено: ${n} шт.`,
+        ownedCnt: (n) => `В инвентаре: ${n} шт.`,
         btnBuy: 'Купить',
         needLvl: (lvl) => `Нужен ${lvl} ур.`,
         noHoney: 'Недостаточно мёда!',
-        noSlots: 'Нет свободных мест в хранилище! Улучшите Хранилище в Доме.',
-        boughtOk: (name) => `Куплено «${name}» — бонус добавлен персонажу!`,
+        noSlots: 'Нет свободных мест в инвентаре! Улучшите Хранилище в Доме.',
+        boughtOk: (name) => `Куплено «${name}» — предмет отправлен в мешок инвентаря!`,
+        mInv: '🎒 Инвентарь',
         mPasika: '🏡 Пасека',
         mHomeHouse: '🏠 Дом',
         mDruid: '🌿 Друид',
@@ -382,18 +373,21 @@
         secTitle: 'ЛАВКА',
         lvlShort: (lvl) => `⭐ Рів. ${lvl}`,
         backCat: '← Назад до розділів лавки',
+        emptyCat: 'У цьому розділі поки порожньо — скоро додамо.',
         reqLvl: (lvl) => `Рівень: ${lvl}`,
-        statStr: (v) => `Сила: +${v}`,
-        statDef: (v) => `Захист: +${v}`,
-        statDex: (v) => `Спритність: +${v}`,
-        statLuck: (v) => `Везіння: +${v}`,
+        healHp: (v) => `Відновлює: +${v} ХП`,
+        statStr: (v) => `Сила: ${v > 0 ? `+${v}` : v}`,
+        statDef: (v) => `Захист: ${v > 0 ? `+${v}` : v}`,
+        statDex: (v) => `Спритність: ${v > 0 ? `+${v}` : v}`,
+        statLuck: (v) => `Везіння: ${v > 0 ? `+${v}` : v}`,
         priceHoney: (p) => `Ціна: ${p} меду`,
-        ownedCnt: (n) => `Куплено: ${n} шт.`,
+        ownedCnt: (n) => `В інвентарі: ${n} шт.`,
         btnBuy: 'Купити',
         needLvl: (lvl) => `Потрібен ${lvl} рів.`,
         noHoney: 'Недостатньо меду!',
-        noSlots: 'Немає вільних місць у сховищі! Покращте Сховище в Будинку.',
-        boughtOk: (name) => `Куплено «${name}» — бонус додано персонажу!`,
+        noSlots: 'Немає вільних місць в інвентарі! Покращте Сховище в Будинку.',
+        boughtOk: (name) => `Куплено «${name}» — предмет відправлено в мішок інвентаря!`,
+        mInv: '🎒 Інвентар',
         mPasika: '🏡 Пасіка',
         mHomeHouse: '🏠 Будинок',
         mDruid: '🌿 Друїд',
@@ -406,86 +400,105 @@
     let getLangFn = () => 'ru';
     let resolveLvlFn = (p) => Number(p?.level) || 1;
     let player = { id: 'local', level: 1, honey: 0 };
-    let owned = {};
+    let invState = {
+      equipped: { weapon: null, armor: null, helmet: null, shield: null },
+      bag: {}
+    };
     let activeCategoryId = null;
     let busy = false;
 
-    function getItemsKey() {
-      return `bp_lavka_items_${player?.id || 'local'}`;
+    function getInvKey() {
+      return `bp_inventory_state_${player?.id || 'local'}`;
     }
 
     function getHomeKey() {
       return `bp_home_state_${player?.id || 'local'}`;
     }
 
-    function normalizeOwned(raw) {
-      if (!raw || typeof raw !== 'object') return {};
-      const out = {};
-      for (const [k, v] of Object.entries(raw)) {
-        const cnt = Math.max(0, Math.floor(Number(v) || 0));
-        if (cnt > 0) out[k] = cnt;
+    function normalizeInv(raw) {
+      const eq = {
+        weapon: raw?.equipped?.weapon || null,
+        armor: raw?.equipped?.armor || null,
+        helmet: raw?.equipped?.helmet || null,
+        shield: raw?.equipped?.shield || null
+      };
+      const bag = {};
+      if (raw?.bag && typeof raw.bag === 'object') {
+        for (const [k, v] of Object.entries(raw.bag)) {
+          const cnt = Math.max(0, Math.floor(Number(v) || 0));
+          if (cnt > 0) bag[k] = cnt;
+        }
       }
-      return out;
+      return { equipped: eq, bag };
     }
 
-    function loadLocalOwned() {
-      try {
-        const raw = localStorage.getItem(getItemsKey());
-        return raw ? normalizeOwned(JSON.parse(raw)) : {};
-      } catch (_) {
-        return {};
-      }
+    function getUsedSlots(state = invState) {
+      const eqCount = Object.values(state.equipped || {}).filter(Boolean).length;
+      const bagCount = Object.values(state.bag || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+      return eqCount + bagCount;
     }
 
-    function saveLocalOwned(obj) {
+    function getOwnedCountForItem(itemId) {
+      const inBag = Number(invState.bag?.[itemId]) || 0;
+      const inEq = Object.values(invState.equipped || {}).includes(itemId) ? 1 : 0;
+      return inBag + inEq;
+    }
+
+    function saveLocalInv(state) {
       try {
-        localStorage.setItem(getItemsKey(), JSON.stringify(normalizeOwned(obj)));
+        localStorage.setItem(getInvKey(), JSON.stringify(normalizeInv(state)));
       } catch (_) {}
     }
 
-    async function persistOwnedToCloud(obj) {
-      const clean = normalizeOwned(obj);
-      saveLocalOwned(clean);
+    async function persistInvStateToCloud(state) {
+      const clean = normalizeInv(state);
+      saveLocalInv(clean);
       if (!player?.id || player.id === 'local' || !supabase) return;
       try {
         await supabase.from('player_history').insert({
           player_id: player.id,
-          kind: 'lavka_items',
+          kind: 'inventory_state',
           res_type: 'honey',
-          amount: Object.values(clean).reduce((a, b) => a + b, 0),
-          details: { items: clean, saved_at: Date.now() }
+          amount: getUsedSlots(clean),
+          title: 'Состояние инвентаря',
+          details: JSON.stringify({
+            equipped: clean.equipped,
+            bag: clean.bag,
+            saved_at: Date.now()
+          })
         });
       } catch (_) {}
     }
 
-    async function loadOwned() {
-      const localObj = loadLocalOwned();
-      if (!player?.id || player.id === 'local' || !supabase) return localObj;
+    async function loadInvState() {
+      let localObj = null;
       try {
-        const { data, error } = await supabase
-          .from('player_history')
-          .select('details, created_at')
-          .eq('player_id', player.id)
-          .eq('kind', 'lavka_items')
-          .order('created_at', { ascending: false })
-          .order('id', { ascending: false })
-          .limit(1);
-
-        if (!error && Array.isArray(data) && data.length > 0) {
-          const det =
-            typeof data[0].details === 'string'
-              ? JSON.parse(data[0].details)
-              : data[0].details;
-          if (det?.items && typeof det.items === 'object') {
-            const cloudObj = normalizeOwned(det.items);
-            if (Object.keys(cloudObj).length > 0) {
-              saveLocalOwned(cloudObj);
-              return cloudObj;
-            }
-          }
-        }
+        const raw = localStorage.getItem(getInvKey());
+        if (raw) localObj = normalizeInv(JSON.parse(raw));
       } catch (_) {}
-      return localObj;
+
+      if (player?.id && player.id !== 'local' && supabase) {
+        try {
+          const { data, error } = await supabase
+            .from('player_history')
+            .select('details, id')
+            .eq('player_id', player.id)
+            .eq('kind', 'inventory_state')
+            .order('id', { ascending: false })
+            .limit(1);
+
+          if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
+            const det =
+              typeof data[0].details === 'string'
+                ? JSON.parse(data[0].details)
+                : data[0].details;
+            const cloudObj = normalizeInv(det);
+            saveLocalInv(cloudObj);
+            return cloudObj;
+          }
+        } catch (_) {}
+      }
+      return localObj || { equipped: { weapon: null, armor: null, helmet: null, shield: null }, bag: {} };
     }
 
     function getMaxSlots() {
@@ -530,21 +543,12 @@
       }
     }
 
-    function addStatToUpdates(updates, primaryKeys, addVal) {
-      if (!addVal || addVal <= 0) return;
-      for (const k of primaryKeys) {
-        if (k in player) {
-          updates[k] = (Number(player[k]) || 0) + addVal;
-        }
-      }
-    }
-
     function renderAll() {
       const lang = getLangFn();
       const d = I18N[lang] || I18N.ru;
       const lvl = Math.max(1, Number(resolveLvlFn(player)) || 1);
       const honey = Number(player.honey) || 0;
-      const usedSlots = Object.values(owned).reduce((a, b) => a + b, 0);
+      const usedSlots = getUsedSlots(invState);
       const maxSlots = getMaxSlots();
 
       document.documentElement.lang = lang;
@@ -553,6 +557,7 @@
       document.getElementById('w-lvl').textContent = d.lvlShort(lvl);
       document.getElementById('w-honey').textContent = `🍯 ${honey}`;
       document.getElementById('w-slots').textContent = `📦 ${usedSlots} / ${maxSlots}`;
+      document.getElementById('m-inv').textContent = d.mInv;
       document.getElementById('m-pasika').textContent = d.mPasika;
       document.getElementById('m-home-house').textContent = d.mHomeHouse;
       document.getElementById('m-druid').textContent = d.mDruid;
@@ -588,28 +593,41 @@
         const items = ITEMS_BY_CAT[activeCategoryId] || [];
         const wrap = document.getElementById('items-wrap');
 
+        if (items.length === 0) {
+          wrap.innerHTML = `
+            <button type="button" class="back-cat-btn" id="btn-back-cat">${d.backCat}</button>
+            <div class="empty-cat-box">${d.emptyCat}</div>
+          `;
+          return;
+        }
+
         const cardsHtml = items
           .map((it) => {
-            const cnt = owned[it.id] || 0;
+            const cnt = getOwnedCountForItem(it.id);
             const lvlOk = lvl >= it.reqLvl;
             const honeyOk = honey >= it.priceHoney;
             const slotsOk = usedSlots < maxSlots;
             const canBuy = !busy && lvlOk && honeyOk && slotsOk;
 
-            const lines = [`<div class="item-line">${d.reqLvl(it.reqLvl)}</div>`];
-            if (it.str > 0) lines.push(`<div class="item-line">${d.statStr(it.str)}</div>`);
-            if (it.def > 0) lines.push(`<div class="item-line">${d.statDef(it.def)}</div>`);
-            if (it.dex > 0) lines.push(`<div class="item-line">${d.statDex(it.dex)}</div>`);
-            if (it.luck > 0) lines.push(`<div class="item-line">${d.statLuck(it.luck)}</div>`);
-            lines.push(`<div class="item-line">${d.priceHoney(it.priceHoney)}</div>`);
-            lines.push(`<div class="item-line muted">${d.ownedCnt(cnt)}</div>`);
+            const lines = [];
+            if (it.slot === 'potion') {
+              lines.push(`<div class="item-line">${d.healHp(it.healHp)}</div>`);
+            } else {
+              if (it.str !== 0) lines.push(`<div class="item-line ${it.str < 0 ? 'neg' : ''}">${d.statStr(it.str)}</div>`);
+              if (it.def !== 0) lines.push(`<div class="item-line ${it.def < 0 ? 'neg' : ''}">${d.statDef(it.def)}</div>`);
+              if (it.dex !== 0) lines.push(`<div class="item-line ${it.dex < 0 ? 'neg' : ''}">${d.statDex(it.dex)}</div>`);
+              if (it.luck !== 0) lines.push(`<div class="item-line ${it.luck < 0 ? 'neg' : ''}">${d.statLuck(it.luck)}</div>`);
+            }
 
             const btnLabel = !lvlOk ? d.needLvl(it.reqLvl) : d.btnBuy;
 
             return `
               <div class="item-card">
                 <div class="item-title">${it.name}</div>
+                <div class="item-req-lvl ${lvlOk ? 'ok' : 'locked'}">${d.reqLvl(it.reqLvl)}</div>
                 ${lines.join('')}
+                <div class="item-price-center">${d.priceHoney(it.priceHoney)}</div>
+                <div class="item-owned-center">${d.ownedCnt(cnt)}</div>
                 <div class="item-actions">
                   <button
                     type="button"
@@ -663,7 +681,7 @@
         const d = I18N[lang] || I18N.ru;
         const lvl = Math.max(1, Number(resolveLvlFn(player)) || 1);
         const honey = Number(player.honey) || 0;
-        const usedSlots = Object.values(owned).reduce((a, b) => a + b, 0);
+        const usedSlots = getUsedSlots(invState);
         const maxSlots = getMaxSlots();
 
         if (lvl < item.reqLvl) {
@@ -682,15 +700,9 @@
         busy = true;
         renderAll();
         try {
-          const updates = { honey: honey - item.priceHoney };
-          addStatToUpdates(updates, ['strength', 'attack'], item.str);
-          addStatToUpdates(updates, ['defense', 'armor'], item.def);
-          addStatToUpdates(updates, ['dexterity', 'agility'], item.dex);
-          addStatToUpdates(updates, ['luck', 'fortune'], item.luck);
-
-          await updatePlayerRow(updates);
-          owned[item.id] = (owned[item.id] || 0) + 1;
-          await persistOwnedToCloud(owned);
+          await updatePlayerRow({ honey: honey - item.priceHoney });
+          invState.bag[item.id] = (invState.bag[item.id] || 0) + 1;
+          await persistInvStateToCloud(invState);
 
           if (player?.id && player.id !== 'local' && supabase) {
             try {
@@ -699,16 +711,13 @@
                 kind: 'resource',
                 res_type: 'honey',
                 amount: -item.priceHoney,
-                details: {
+                title: item.name,
+                details: JSON.stringify({
                   source: 'lavka',
                   category: catId,
                   item_id: item.id,
-                  name: item.name,
-                  str: item.str,
-                  def: item.def,
-                  dex: item.dex,
-                  luck: item.luck
-                }
+                  name: item.name
+                })
               });
             } catch (_) {}
           }
@@ -737,7 +746,7 @@
       const loadedPlayer = await uiMod.initGamePage({ requireAuth: true });
       if (loadedPlayer) {
         player = loadedPlayer;
-        owned = await loadOwned();
+        invState = await loadInvState();
         renderAll();
       }
     } catch (_) {}
