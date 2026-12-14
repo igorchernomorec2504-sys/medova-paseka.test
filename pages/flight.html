@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Пчелиные Войны — Полёт пчелы</title>
+  <title>Пчелиные Войны — Поход</title>
   <style>
     * {
       box-sizing: border-box;
@@ -11,261 +11,394 @@
       padding: 0;
     }
     body {
-      background: #14171d;
-      color: #eef1f6;
+      background: #0c1722;
+      color: #eef4fa;
       font-family: Arial, Helvetica, sans-serif;
-      font-size: 13px;
-      line-height: 1.35;
+      font-size: 14px;
+      line-height: 1.4;
       min-height: 100vh;
     }
     .page-shell {
       max-width: 480px;
       margin: 0 auto;
-      min-height: calc(100vh - 86px);
-      background: #131c26;
-      border-left: 1px solid #263545;
-      border-right: 1px solid #263545;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #0d2236 0%, #091726 55%, #07121e 100%);
+      border-left: 1px solid #1c3650;
+      border-right: 1px solid #1c3650;
       display: flex;
       flex-direction: column;
     }
-    .sec-head {
-      padding: 7px 12px;
-      text-align: center;
-      font-size: 13px;
-      font-weight: 700;
-      color: #f6c445;
-      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
-      border-top: 1px solid #2d4157;
-      border-bottom: 1px solid #2d4157;
+    .hero-banner {
+      width: 100%;
+      height: 124px;
+      background: linear-gradient(135deg, #2d1b36 0%, #5c2828 45%, #243b55 100%);
+      border-bottom: 2px solid #c99a2e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
     }
-    .summary-box {
+    .hero-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 35%, rgba(255, 215, 90, 0.25), transparent 68%);
+    }
+    .hero-art {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+      padding: 0 12px;
+    }
+    .hero-emblem {
+      font-size: 40px;
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.65));
+    }
+    .hero-sub {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #ffe28a;
+      text-transform: uppercase;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+    .flight-main {
+      padding: 16px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+    .flight-heading {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #7cc4ff;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-transform: uppercase;
+    }
+    .promo-box {
+      font-size: 14px;
+      color: #d6e6f5;
+      max-width: 340px;
+    }
+    .promo-link {
+      display: inline-block;
+      margin-top: 2px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #67b7ff;
+      text-decoration: none;
+    }
+    .promo-link:hover {
+      color: #ffd55a;
+      text-decoration: underline;
+    }
+    .info-block {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .info-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #79b8f2;
+    }
+    .info-text {
+      font-size: 14px;
+      color: #e6eff8;
+    }
+    .info-reward {
+      font-size: 15px;
+      font-style: italic;
+      font-weight: 700;
+      color: #ffd55a;
+    }
+    .remain-line {
+      font-size: 14px;
+      color: #dce9f7;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .picker-trigger {
+      width: 100%;
+      max-width: 280px;
+      margin-top: 4px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid #35526e;
+      background: linear-gradient(180deg, #1b2f45 0%, #122132 100%);
+      color: #eef5fc;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .picker-trigger:hover:not(:disabled) {
+      border-color: #f6c445;
+      color: #ffd55a;
+    }
+    .picker-trigger:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    .picker-chevron {
+      color: #9bb8d6;
+      font-size: 14px;
+      margin-left: 10px;
+    }
+    .btn-send {
+      width: 100%;
+      max-width: 260px;
+      margin-top: 2px;
+      padding: 10px 18px;
+      border-radius: 6px;
+      border: 1px solid #8bb8e8;
+      background: linear-gradient(180deg, #2b68a8 0%, #163b63 100%);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+    }
+    .btn-send:hover:not(:disabled) {
+      filter: brightness(1.12);
+      border-color: #ffd55a;
+    }
+    .btn-send:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .btn-collect {
+      background: linear-gradient(180deg, #2e7d43 0%, #1a4d28 100%);
+      border-color: #6ee787;
+    }
+    .active-flight-box {
+      width: 100%;
+      max-width: 340px;
       padding: 10px 12px;
-      background: #182330;
-      border-bottom: 1px solid #223042;
+      border-radius: 8px;
+      background: rgba(20, 42, 66, 0.85);
+      border: 1px solid #3c628a;
       display: flex;
       flex-direction: column;
       gap: 6px;
       font-variant-numeric: tabular-nums;
     }
-    .summary-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-      gap: 8px;
-    }
-    .summary-label {
-      color: #c5d4e8;
-    }
-    .summary-val {
+    .active-flight-title {
+      font-size: 14px;
       font-weight: 700;
       color: #ffd55a;
-      text-align: right;
     }
-    .banner-msg {
-      margin: 8px 12px 0;
-      padding: 8px 10px;
+    .active-flight-timer {
+      font-size: 15px;
+      font-weight: 700;
+      color: #6ee787;
+    }
+    .status-toast {
+      width: 100%;
+      max-width: 340px;
+      padding: 7px 10px;
       border-radius: 6px;
       font-size: 12px;
       font-weight: 700;
       display: none;
     }
-    .banner-msg.ok {
+    .status-toast.ok {
       display: block;
       background: rgba(46, 160, 67, 0.2);
       border: 1px solid #3fb950;
       color: #7ee787;
     }
-    .banner-msg.err {
+    .status-toast.err {
       display: block;
       background: rgba(229, 72, 77, 0.2);
       border: 1px solid #e5484d;
       color: #ff9aa2;
     }
-    .active-card {
-      margin: 10px 12px 0;
-      padding: 12px;
-      border-radius: 8px;
-      background: linear-gradient(180deg, #1d2d40 0%, #152130 100%);
-      border: 1px solid #3a5573;
+    .bottom-menu {
+      margin-top: auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      border-top: 1px solid #223b54;
     }
-    .active-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: #ffd55a;
-    }
-    .active-meta {
-      font-size: 12px;
-      color: #c5d4e8;
-    }
-    .progress-wrap {
-      width: 100%;
-      height: 10px;
-      border-radius: 999px;
-      background: #0f1620;
-      border: 1px solid #2b3f57;
-      overflow: hidden;
-    }
-    .progress-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #f6c445 0%, #7ee787 100%);
-      transition: width 0.4s ease;
-    }
-    .timer-line {
-      font-size: 13px;
-      font-weight: 700;
-      color: #7ee787;
-      font-variant-numeric: tabular-nums;
-    }
-    .routes-list {
-      padding: 10px 12px;
+    .bottom-row {
       display: flex;
-      flex-direction: column;
+      align-items: center;
       gap: 10px;
-    }
-    .route-card {
-      background: #182330;
-      border: 1px solid #2a3d52;
-      border-radius: 8px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .route-card.locked {
-      opacity: 0.78;
-      border-style: dashed;
-    }
-    .route-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .route-title {
-      font-size: 14px;
+      padding: 11px 14px;
+      color: #eef4fa;
+      text-decoration: none;
+      background: none;
+      border: none;
+      border-bottom: 1px solid #182c40;
+      font-size: 15px;
       font-weight: 700;
-      color: #ffffff;
-    }
-    .route-time {
-      font-size: 12px;
-      font-weight: 700;
-      color: #7ea1c9;
-      white-space: nowrap;
-    }
-    .route-desc {
-      font-size: 12px;
-      color: #b7c8de;
-    }
-    .route-reward {
-      display: inline-flex;
-      align-items: center;
-      align-self: flex-start;
-      gap: 5px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(246, 196, 69, 0.14);
-      border: 1px solid rgba(246, 196, 69, 0.45);
-      color: #ffd55a;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .btn {
-      margin-top: 2px;
+      text-align: left;
+      cursor: pointer;
       width: 100%;
-      padding: 9px 12px;
-      border-radius: 7px;
-      border: 1px solid #4c6f96;
-      font-size: 13px;
+    }
+    .bottom-row:hover {
+      background: rgba(42, 82, 122, 0.35);
+      color: #ffd55a;
+    }
+    .bottom-icon {
+      font-size: 18px;
+      width: 24px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .time-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .time-modal-backdrop.open {
+      display: flex;
+    }
+    .time-modal-sheet {
+      width: 100%;
+      max-width: 360px;
+      background: #ffffff;
+      color: #161c24;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+    .time-option-btn {
+      width: 100%;
+      padding: 15px 18px;
+      background: #ffffff;
+      color: #161c24;
+      border: none;
+      border-bottom: 1px solid #e3e8ee;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 18px;
       font-weight: 700;
       cursor: pointer;
-      color: #fff8dc;
-      background: linear-gradient(180deg, #2d4766 0%, #1a2a3d 100%);
+      text-align: left;
     }
-    .btn.collect {
-      border-color: #3fb950;
-      color: #e6ffed;
-      background: linear-gradient(180deg, #2d6a3e 0%, #1b4326 100%);
+    .time-option-btn:last-child {
+      border-bottom: none;
     }
-    .btn:hover:not(:disabled) {
-      border-color: #f6c445;
-      color: #ffd55a;
+    .time-option-btn:hover {
+      background: #f3f7fc;
     }
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
+    .time-option-btn.locked {
+      color: #7a8696;
+      background: #f8fafc;
     }
-    .menu-stack {
+    .time-option-left {
       display: flex;
       flex-direction: column;
-      margin-top: auto;
+      gap: 2px;
     }
-    .menu-item {
-      display: flex;
+    .time-option-sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: #526378;
+    }
+    .radio-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #5c6672;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 9px 12px;
-      color: #eef3fa;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 700;
-      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
-      border-top: 1px solid #2c4159;
-      border-bottom: 1px solid #0e151d;
+      justify-content: center;
+      flex-shrink: 0;
     }
-    .menu-item:hover {
-      background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
-      color: #ffd55a;
+    .radio-circle.checked {
+      border-color: #2563eb;
     }
-    .menu-arrow {
-      color: #55a6ff;
-      font-weight: 700;
-      letter-spacing: -1px;
+    .radio-circle.checked::after {
+      content: "";
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #2563eb;
     }
   </style>
 </head>
 <body>
   <div class="page-shell">
-    <div class="sec-head" id="sec-title">🐝 Поход (полёт пчелы)</div>
-
-    <section class="summary-box">
-      <div class="summary-row">
-        <span class="summary-label" id="lbl-lvl">⭐ Уровень пчелы:</span>
-        <span class="summary-val" id="val-lvl">1</span>
+    <div class="hero-banner">
+      <div class="hero-art">
+        <div class="hero-emblem">🐝⚔️🍯</div>
+        <div class="hero-sub" id="hero-sub">Разведка и сбор нектара</div>
       </div>
-      <div class="summary-row">
-        <span class="summary-label" id="lbl-honey">🍯 Мёд на складе:</span>
-        <span class="summary-val" id="val-honey">0</span>
+    </div>
+
+    <main class="flight-main">
+      <h1 class="flight-heading" id="flight-heading">ПОХОД</h1>
+
+      <div class="promo-box">
+        <div id="promo-line">Хочешь увеличить доступное время походов до 360 минут? Арендуй Эванса.</div>
+        <a class="promo-link" href="./home.html" id="promo-link">Арендовать?</a>
       </div>
-      <div class="summary-row">
-        <span class="summary-label" id="lbl-max-time">⏱️ Доступный поход:</span>
-        <span class="summary-val" id="val-max-time">до 180 мин</span>
+
+      <div class="info-block">
+        <div class="info-label" id="last-label">Последний поход:</div>
+        <div class="info-text" id="last-summary">Ты ещё не ходил в поход.</div>
+        <div class="info-reward" id="last-reward"></div>
       </div>
-    </section>
 
-    <div class="banner-msg" id="banner-msg"></div>
+      <div class="remain-line" id="remain-line">Осталось времени на поход: 180 минут</div>
 
-    <div id="active-slot"></div>
+      <div class="status-toast" id="status-toast"></div>
 
-    <section class="routes-list" id="routes-list"></section>
+      <div id="active-flight-slot"></div>
 
-    <nav class="menu-stack">
-      <a class="menu-item" href="./home.html">
-        <span id="m-house">🏠 Дом (активировать Эванса)</span>
-        <span class="menu-arrow">&gt;&gt;</span>
+      <button type="button" class="picker-trigger" id="btn-open-picker">
+        <span id="selected-time-text">10 минут</span>
+        <span class="picker-chevron">⌄</span>
+      </button>
+
+      <button type="button" class="btn-send" id="btn-send-flight">Отправиться</button>
+    </main>
+
+    <nav class="bottom-menu">
+      <button type="button" class="bottom-row" id="btn-refresh">
+        <span class="bottom-icon">🔄</span>
+        <span id="m-refresh">Обновить</span>
+      </button>
+      <a class="bottom-row" href="./home.html">
+        <span class="bottom-icon">🏠</span>
+        <span id="m-house">Дом</span>
       </a>
-      <a class="menu-item" href="./paseka.html">
-        <span id="m-paseka">🏡 Посёлок</span>
-        <span class="menu-arrow">&gt;&gt;</span>
+      <a class="bottom-row" href="../game.html">
+        <span class="bottom-icon">🏡</span>
+        <span id="m-main">Главная</span>
       </a>
-      <a class="menu-item" href="../game.html">
-        <span id="m-home">↩️ На главную</span>
-        <span class="menu-arrow">&gt;&gt;</span>
+      <a class="bottom-row" href="./paseka.html">
+        <span class="bottom-icon">🐝</span>
+        <span id="m-paseka">Пасека</span>
       </a>
     </nav>
+  </div>
+
+  <div class="time-modal-backdrop" id="time-modal" aria-hidden="true">
+    <div class="time-modal-sheet" id="time-modal-list"></div>
   </div>
 
   <script type="module">
@@ -273,98 +406,70 @@
     import { initGamePage, mountHud, getLang, formatDuration } from '../assets/ui.js';
     import { resolveEffectiveLevel, getLevelEntry } from '../assets/levels.js';
 
-    const ROUTES = [
-      {
-        minutes: 10,
-        mult: 0.032,
-        minBase: 8,
-        name: { ru: '🌸 Ближняя поляна', ua: '🌸 Ближня галявина' },
-        desc: { ru: 'Короткий разведывательный вылет за свежим нектаром.', ua: 'Короткий розвідувальний виліт за свіжим нектаром.' }
-      },
-      {
-        minutes: 20,
-        mult: 0.062,
-        minBase: 16,
-        name: { ru: '🌼 Клеверный луг', ua: '🌼 Конюшиновий луг' },
-        desc: { ru: 'Сбор нектара с цветущего клевера неподалёку от улья.', ua: 'Збір нектару з квітучої конюшини неподалік від вулика.' }
-      },
-      {
-        minutes: 30,
-        mult: 0.095,
-        minBase: 24,
-        name: { ru: '🌻 Подсолнуховое поле', ua: '🌻 Соняшникове поле' },
-        desc: { ru: 'Основательный сбор золотого нектара на солнечном поле.', ua: 'Ґрунтовний збір золотого нектару на сонячному полі.' }
-      },
-      {
-        minutes: 60,
-        mult: 0.185,
-        minBase: 45,
-        name: { ru: '🌳 Липовая роща', ua: '🌳 Липовий гай' },
-        desc: { ru: 'Часовой поход в цветущую липовую рощу с богатым взятком.', ua: 'Годинний похід у квітучий липовий гай із багатим взятком.' }
-      },
-      {
-        minutes: 180,
-        mult: 0.36,
-        minBase: 95,
-        name: { ru: '⛰️ Дальний медовый лес', ua: '⛰️ Дальній медовий ліс' },
-        desc: { ru: 'Большой трёхчасовой поход за крупным запасом мёда.', ua: 'Великий тригодинний похід за великим запасом меду.' }
-      },
-      {
-        minutes: 360,
-        mult: 0.76,
-        minBase: 205,
-        requiresEvans: true,
-        name: { ru: '👑 Заповедные луга (Эванс)', ua: '👑 Заповідні луки (Еванс)' },
-        desc: { ru: 'Шестичасовой поход (открывает помощник Эванс в Доме на 7 дней за 15 🥖).', ua: 'Шестигодинний похід (відкриває помічник Еванс у Будинку на 7 днів за 15 🥖).' }
-      }
+    const TIME_OPTIONS = [
+      { minutes: 10, mult: 0.032, minBase: 8, pollenMin: 1, pollenMax: 2 },
+      { minutes: 20, mult: 0.062, minBase: 16, pollenMin: 1, pollenMax: 3 },
+      { minutes: 30, mult: 0.095, minBase: 24, pollenMin: 2, pollenMax: 4 },
+      { minutes: 60, mult: 0.185, minBase: 45, pollenMin: 3, pollenMax: 6 },
+      { minutes: 120, mult: 0.275, minBase: 70, pollenMin: 5, pollenMax: 9 },
+      { minutes: 180, mult: 0.36, minBase: 95, pollenMin: 7, pollenMax: 12 },
+      { minutes: 360, mult: 0.76, minBase: 205, pollenMin: 12, pollenMax: 20, requiresEvans: true }
     ];
 
     const I18N = {
       ru: {
-        secTitle: '🐝 Поход (полёт пчелы)',
-        lblLvl: '⭐ Уровень пчелы:',
-        lblHoney: '🍯 Мёд на складе:',
-        lblMaxTime: '⏱️ Доступный поход:',
-        max180: 'до 180 мин',
-        max360: 'до 360 мин (Эванс активен)',
-        activeFlightTitle: (name) => `🐝 Пчела в полёте: ${name}`,
-        activeFlightDone: (name) => `🎉 Пчела вернулась: ${name}`,
-        activeMeta: (min, honey) => `Длительность: ${min} мин · Добыча: ~${honey} 🍯`,
-        timeLeft: (t) => `Осталось лететь: ${t}`,
-        readyToCollect: 'Полёт завершён! Можно забрать мёд.',
-        btnCollect: (honey) => `🍯 Забрать добычу (${honey} мёда)`,
-        rewardRange: (minH, maxH) => `Добыча: ${minH}–${maxH} 🍯`,
-        btnSend: (min) => `🚀 Отправить на ${min} мин`,
-        btnBusy: 'Пчела уже в походе',
-        btnLocked: '🔒 Нужен Эванс в Доме (15 🥖 на 7 дней)',
-        startedOk: (name, min) => `Пчела отправилась в поход «${name}» на ${min} мин!`,
-        collectedOk: (honey) => `Пчела вернулась и принесла ${honey} мёда!`,
-        mHouse: '🏠 Дом (активировать Эванса)',
-        mPaseka: '🏡 Посёлок',
-        mHome: '↩️ На главную'
+        heroSub: 'Разведка и сбор нектара',
+        heading: 'ПОХОД',
+        promoLine: 'Хочешь увеличить доступное время походов до 360 минут? Арендуй Эванса.',
+        promoLink: 'Арендовать?',
+        lastLabel: 'Последний поход:',
+        noLast: 'Ты ещё не ходил в поход.',
+        lastText: (min) => `Ты был в походе ${min} минут. Награда:`,
+        lastReward: (h, p) => `${h} мёда · ${p} пыльцы`,
+        remainLine: (maxMin) => `Осталось времени на поход: ${maxMin} минут`,
+        minUnit: (min) => `${min} минут`,
+        evansLockedSub: 'Требуется Эванс в Доме (15 перги на 7 дней)',
+        approxRewardSub: (minH, maxH, pMin, pMax) => `Добыча: ~${minH}–${maxH} мёда · ${pMin}–${pMax} пыльцы`,
+        btnSend: 'Отправиться',
+        btnInFlight: 'Пчела в походе...',
+        btnCollect: (h, p) => `Забрать (${h} 🍯 · ${p} 🌼)`,
+        activeTitle: (min) => `🐝 Поход на ${min} минут`,
+        activeLeft: (t) => `Осталось: ${t}`,
+        activeDone: 'Пчела вернулась! Можно забрать добычу.',
+        sentToast: (min) => `Пчела отправилась в поход на ${min} минут!`,
+        collectedToast: (h, p) => `Получено ${h} мёда и ${p} пыльцы!`,
+        mRefresh: 'Обновить',
+        mHouse: 'Дом',
+        mMain: 'Главная',
+        mPaseka: 'Пасека',
+        historyTitle: (min) => `Поход пчелы (${min} мин)`
       },
       ua: {
-        secTitle: '🐝 Похід (політ бджоли)',
-        lblLvl: '⭐ Рівень бджоли:',
-        lblHoney: '🍯 Мед на складі:',
-        lblMaxTime: '⏱️ Доступний похід:',
-        max180: 'до 180 хв',
-        max360: 'до 360 хв (Еванс активний)',
-        activeFlightTitle: (name) => `🐝 Бджола у польоті: ${name}`,
-        activeFlightDone: (name) => `🎉 Бджола повернулася: ${name}`,
-        activeMeta: (min, honey) => `Тривалість: ${min} хв · Здобич: ~${honey} 🍯`,
-        timeLeft: (t) => `Залишилось летіти: ${t}`,
-        readyToCollect: 'Політ завершено! Можна забрати мед.',
-        btnCollect: (honey) => `🍯 Забрати здобич (${honey} меду)`,
-        rewardRange: (minH, maxH) => `Здобич: ${minH}–${maxH} 🍯`,
-        btnSend: (min) => `🚀 Відправити на ${min} хв`,
-        btnBusy: 'Бджола вже у поході',
-        btnLocked: '🔒 Потрібен Еванс у Будинку (15 🥖 на 7 днів)',
-        startedOk: (name, min) => `Бджола вирушила у похід «${name}» на ${min} хв!`,
-        collectedOk: (honey) => `Бджола повернулася і принесла ${honey} меду!`,
-        mHouse: '🏠 Будинок (активувати Еванса)',
-        mPaseka: '🏡 Селище',
-        mHome: '↩️ На головну'
+        heroSub: 'Розвідка та збір нектару',
+        heading: 'ПОХІД',
+        promoLine: 'Хочеш збільшити доступний час походів до 360 хвилин? Орендуй Еванса.',
+        promoLink: 'Орендувати?',
+        lastLabel: 'Останній похід:',
+        noLast: 'Ти ще не ходив у похід.',
+        lastText: (min) => `Ти був у поході ${min} хвилин. Нагорода:`,
+        lastReward: (h, p) => `${h} меду · ${p} пилку`,
+        remainLine: (maxMin) => `Залишилось часу на похід: ${maxMin} хвилин`,
+        minUnit: (min) => `${min} хвилин`,
+        evansLockedSub: 'Потрібен Еванс у Будинку (15 перги на 7 днів)',
+        approxRewardSub: (minH, maxH, pMin, pMax) => `Здобич: ~${minH}–${maxH} меду · ${pMin}–${pMax} пилку`,
+        btnSend: 'Вирушити',
+        btnInFlight: 'Бджола у поході...',
+        btnCollect: (h, p) => `Забрати (${h} 🍯 · ${p} 🌼)`,
+        activeTitle: (min) => `🐝 Похід на ${min} хвилин`,
+        activeLeft: (t) => `Залишилось: ${t}`,
+        activeDone: 'Бджола повернулася! Можна забрати здобич.',
+        sentToast: (min) => `Бджола вирушила у похід на ${min} хвилин!`,
+        collectedToast: (h, p) => `Отримано ${h} меду та ${p} пилку!`,
+        mRefresh: 'Оновити',
+        mHouse: 'Будинок',
+        mMain: 'Головна',
+        mPaseka: 'Пасіка',
+        historyTitle: (min) => `Похід бджоли (${min} хв)`
       }
     };
 
@@ -372,8 +477,14 @@
     if (!player) throw new Error('Unauthorized');
 
     const flightKey = `bp_bee_flight_${player.id}`;
+    const lastKey = `bp_bee_flight_last_${player.id}`;
     const homeKey = `bp_home_state_${player.id}`;
+
+    let selectedMinutes = 10;
     let evansExpiresAt = 0;
+    let lastFlightInfo = null;
+    let currentFlight = null;
+    let busy = false;
 
     function readLocalEvansExpiry() {
       try {
@@ -386,257 +497,295 @@
       }
     }
 
-    async function syncEvansFromCloud() {
-      evansExpiresAt = readLocalEvansExpiry();
-      if (!player?.id) return;
-      try {
-        const { data, error } = await supabase
-          .from('player_history')
-          .select('details, id')
-          .eq('player_id', player.id)
-          .eq('kind', 'home_state')
-          .order('id', { ascending: false })
-          .limit(1);
-
-        if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
-          const det = typeof data[0].details === 'string' ? JSON.parse(data[0].details) : data[0].details;
-          if (det?.home) {
-            evansExpiresAt = Number(det.home.evansExpiresAt) || 0;
-            try {
-              localStorage.setItem(homeKey, JSON.stringify(det.home));
-            } catch (_) {}
-          }
-        }
-      } catch (_) {}
-    }
-
     function isEvansActive(nowMs = Date.now()) {
-      const localExp = readLocalEvansExpiry();
-      const maxExp = Math.max(evansExpiresAt, localExp);
-      return maxExp > nowMs;
+      return Math.max(evansExpiresAt, readLocalEvansExpiry()) > nowMs;
     }
 
-    function calcRouteRange(route, level) {
+    function calcRewardRange(opt, level) {
       const entry = getLevelEntry(level);
       const lvlHoney = Number(entry?.honey) || 300;
-      const base = Math.max(route.minBase, Math.round(lvlHoney * route.mult));
+      const base = Math.max(opt.minBase, Math.round(lvlHoney * opt.mult));
       const minH = Math.max(1, Math.round(base * 0.92));
       const maxH = Math.max(minH + 1, Math.round(base * 1.12));
-      return { minH, maxH };
+      return { minH, maxH, pMin: opt.pollenMin, pMax: opt.pollenMax };
     }
 
-    function rollHoneyReward(route, level) {
-      const { minH, maxH } = calcRouteRange(route, level);
-      return Math.floor(minH + Math.random() * (maxH - minH + 1));
+    function rollRewards(opt, level) {
+      const { minH, maxH, pMin, pMax } = calcRewardRange(opt, level);
+      const honeyReward = Math.floor(minH + Math.random() * (maxH - minH + 1));
+      const pollenReward = Math.floor(pMin + Math.random() * (pMax - pMin + 1));
+      return { honeyReward, pollenReward };
     }
 
-    function loadLocalFlight() {
+    function loadLocalJson(key) {
       try {
-        const raw = localStorage.getItem(flightKey);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === 'object' && parsed.endsAt ? parsed : null;
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
       } catch (_) {
         return null;
       }
     }
 
-    function saveLocalFlight(flight) {
+    function saveLocalJson(key, val) {
       try {
-        if (!flight) {
-          localStorage.removeItem(flightKey);
-        } else {
-          localStorage.setItem(flightKey, JSON.stringify(flight));
-        }
+        if (!val) localStorage.removeItem(key);
+        else localStorage.setItem(key, JSON.stringify(val));
       } catch (_) {}
     }
 
-    async function loadFlightState() {
-      const local = loadLocalFlight();
-      if (!player?.id) return local;
+    async function syncStatesFromCloud() {
+      evansExpiresAt = readLocalEvansExpiry();
+      currentFlight = loadLocalJson(flightKey);
+      lastFlightInfo = loadLocalJson(lastKey);
 
+      if (!player?.id) return;
       try {
         const { data, error } = await supabase
           .from('player_history')
-          .select('details, id')
+          .select('kind, details, id')
           .eq('player_id', player.id)
-          .eq('kind', 'bee_flight_state')
+          .in('kind', ['home_state', 'bee_flight_state'])
           .order('id', { ascending: false })
-          .limit(1);
+          .limit(10);
 
-        if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
-          const det = typeof data[0].details === 'string' ? JSON.parse(data[0].details) : data[0].details;
-          const cloudFlight = det?.flight || null;
-          saveLocalFlight(cloudFlight);
-          return cloudFlight;
+        if (!error && Array.isArray(data)) {
+          const homeRow = data.find((r) => r.kind === 'home_state');
+          if (homeRow?.details) {
+            const det = typeof homeRow.details === 'string' ? JSON.parse(homeRow.details) : homeRow.details;
+            if (det?.home) {
+              evansExpiresAt = Number(det.home.evansExpiresAt) || 0;
+              saveLocalJson(homeKey, det.home);
+            }
+          }
+
+          const flightRow = data.find((r) => r.kind === 'bee_flight_state');
+          if (flightRow?.details) {
+            const det = typeof flightRow.details === 'string' ? JSON.parse(flightRow.details) : flightRow.details;
+            if ('flight' in det) {
+              const fl = det.flight || null;
+              currentFlight = fl && !fl.claimed ? fl : null;
+              saveLocalJson(flightKey, currentFlight);
+            }
+            if (det?.lastFlight) {
+              lastFlightInfo = det.lastFlight;
+              saveLocalJson(lastKey, lastFlightInfo);
+            }
+          }
         }
       } catch (_) {}
-
-      return local;
     }
 
-    async function persistFlightState(flight) {
-      saveLocalFlight(flight);
+    async function persistFlightState(flight, lastInfo) {
+      saveLocalJson(flightKey, flight);
+      if (lastInfo) saveLocalJson(lastKey, lastInfo);
       if (!player?.id) return;
       try {
         await supabase.from('player_history').insert({
           player_id: player.id,
           kind: 'bee_flight_state',
           res_type: 'honey',
-          amount: flight ? Number(flight.honeyReward) || 0 : 0,
+          amount: flight ? Number(flight.honeyReward) || 0 : (lastInfo ? Number(lastInfo.honey) || 0 : 0),
           title: flight ? `Поход пчелы (${flight.minutes} мин)` : 'Поход завершён',
-          details: JSON.stringify({ flight, updatedAt: Date.now() })
+          details: JSON.stringify({
+            flight,
+            lastFlight: lastInfo || lastFlightInfo,
+            updatedAt: Date.now()
+          })
         });
       } catch (_) {}
     }
 
-    await syncEvansFromCloud();
-    let currentFlight = await loadFlightState();
-    let busy = false;
-
-    function showMsg(text, type = 'ok') {
-      const el = document.getElementById('banner-msg');
+    function showToast(text, type = 'ok') {
+      const el = document.getElementById('status-toast');
       el.textContent = text;
-      el.className = `banner-msg ${type}`;
+      el.className = `status-toast ${type}`;
     }
 
-    function renderAll() {
+    function openTimeModal() {
+      if (currentFlight || busy) return;
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const nowMs = Date.now();
-      const lvl = resolveEffectiveLevel(player);
-      const honey = Number(player.honey) || 0;
       const evansOn = isEvansActive(nowMs);
+      const lvl = resolveEffectiveLevel(player);
 
-      document.documentElement.lang = lang;
-      document.getElementById('sec-title').textContent = d.secTitle;
-      document.getElementById('lbl-lvl').textContent = d.lblLvl;
-      document.getElementById('lbl-honey').textContent = d.lblHoney;
-      document.getElementById('lbl-max-time').textContent = d.lblMaxTime;
-      document.getElementById('val-lvl').textContent = String(lvl);
-      document.getElementById('val-honey').textContent = String(honey);
-      document.getElementById('val-max-time').textContent = evansOn ? d.max360 : d.max180;
-
-      document.getElementById('m-house').textContent = d.mHouse;
-      document.getElementById('m-paseka').textContent = d.mPaseka;
-      document.getElementById('m-home').textContent = d.mHome;
-
-      const activeSlotEl = document.getElementById('active-slot');
-      if (currentFlight && currentFlight.endsAt) {
-        const totalMs = Math.max(1000, Number(currentFlight.endsAt) - Number(currentFlight.startedAt));
-        const leftMs = Math.max(0, Number(currentFlight.endsAt) - nowMs);
-        const done = leftMs <= 0;
-        const pct = Math.min(100, Math.max(0, Math.round(((totalMs - leftMs) / totalMs) * 100)));
-        const rName = (currentFlight.name && (currentFlight.name[lang] || currentFlight.name.ru)) || `${currentFlight.minutes} мин`;
-
-        activeSlotEl.innerHTML = `
-          <div class="active-card">
-            <div class="active-title">${done ? d.activeFlightDone(rName) : d.activeFlightTitle(rName)}</div>
-            <div class="active-meta">${d.activeMeta(currentFlight.minutes, currentFlight.honeyReward)}</div>
-            <div class="progress-wrap">
-              <div class="progress-fill" style="width:${pct}%"></div>
-            </div>
-            <div class="timer-line">
-              ${done ? d.readyToCollect : d.timeLeft(formatDuration(leftMs))}
-            </div>
-            ${
-              done
-                ? `<button type="button" class="btn collect" id="btn-collect-flight" ${busy ? 'disabled' : ''}>${d.btnCollect(currentFlight.honeyReward)}</button>`
-                : ''
-            }
-          </div>
-        `;
-      } else {
-        activeSlotEl.innerHTML = '';
-      }
-
-      const inFlight = Boolean(currentFlight && currentFlight.endsAt);
-
-      document.getElementById('routes-list').innerHTML = ROUTES.map((route) => {
-        const locked = Boolean(route.requiresEvans && !evansOn);
-        const { minH, maxH } = calcRouteRange(route, lvl);
-        const title = route.name[lang] || route.name.ru;
-        const desc = route.desc[lang] || route.desc.ru;
-
-        let btnLabel = d.btnSend(route.minutes);
-        if (locked) btnLabel = d.btnLocked;
-        else if (inFlight) btnLabel = d.btnBusy;
+      const listEl = document.getElementById('time-modal-list');
+      listEl.innerHTML = TIME_OPTIONS.map((opt) => {
+        const locked = Boolean(opt.requiresEvans && !evansOn);
+        const checked = selectedMinutes === opt.minutes;
+        const { minH, maxH, pMin, pMax } = calcRewardRange(opt, lvl);
+        const subText = locked ? d.evansLockedSub : d.approxRewardSub(minH, maxH, pMin, pMax);
 
         return `
-          <div class="route-card ${locked ? 'locked' : ''}">
-            <div class="route-top">
-              <span class="route-title">${title}</span>
-              <span class="route-time">⏱️ ${route.minutes} мин</span>
-            </div>
-            <div class="route-desc">${desc}</div>
-            <div class="route-reward">${d.rewardRange(minH, maxH)}</div>
-            <button
-              type="button"
-              class="btn"
-              data-start-min="${route.minutes}"
-              ${busy || locked || inFlight ? 'disabled' : ''}
-            >
-              ${btnLabel}
-            </button>
-          </div>
+          <button
+            type="button"
+            class="time-option-btn ${locked ? 'locked' : ''}"
+            data-select-min="${opt.minutes}"
+            ${locked ? 'disabled' : ''}
+          >
+            <span class="time-option-left">
+              <span>${d.minUnit(opt.minutes)}</span>
+              <span class="time-option-sub">${subText}</span>
+            </span>
+            <span class="radio-circle ${checked ? 'checked' : ''}"></span>
+          </button>
         `;
       }).join('');
+
+      document.getElementById('time-modal').classList.add('open');
     }
 
-    document.addEventListener('click', async (e) => {
-      const startBtn = e.target.closest('button[data-start-min]');
-      if (startBtn && !busy) {
-        const minutes = Number(startBtn.getAttribute('data-start-min'));
-        const route = ROUTES.find((r) => r.minutes === minutes);
-        if (!route || currentFlight) return;
-        if (route.requiresEvans && !isEvansActive()) return;
+    function closeTimeModal() {
+      document.getElementById('time-modal').classList.remove('open');
+    }
 
-        const lang = getLang();
-        const d = I18N[lang] || I18N.ru;
+    function renderScreen() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const nowMs = Date.now();
+      const evansOn = isEvansActive(nowMs);
+      const maxMinutes = evansOn ? 360 : 180;
+
+      if (!evansOn && selectedMinutes > 180) {
+        selectedMinutes = 180;
+      }
+
+      document.documentElement.lang = lang;
+      document.getElementById('hero-sub').textContent = d.heroSub;
+      document.getElementById('flight-heading').textContent = d.heading;
+      document.getElementById('promo-line').textContent = d.promoLine;
+      document.getElementById('promo-link').textContent = d.promoLink;
+      document.getElementById('last-label').textContent = d.lastLabel;
+      document.getElementById('remain-line').textContent = d.remainLine(maxMinutes);
+      document.getElementById('selected-time-text').textContent = d.minUnit(selectedMinutes);
+
+      document.getElementById('m-refresh').textContent = d.mRefresh;
+      document.getElementById('m-house').textContent = d.mHouse;
+      document.getElementById('m-main').textContent = d.mMain;
+      document.getElementById('m-paseka').textContent = d.mPaseka;
+
+      const lastSummaryEl = document.getElementById('last-summary');
+      const lastRewardEl = document.getElementById('last-reward');
+      if (lastFlightInfo && lastFlightInfo.minutes) {
+        lastSummaryEl.textContent = d.lastText(lastFlightInfo.minutes);
+        lastRewardEl.textContent = d.lastReward(lastFlightInfo.honey || 0, lastFlightInfo.pollen || 0);
+      } else {
+        lastSummaryEl.textContent = d.noLast;
+        lastRewardEl.textContent = '';
+      }
+
+      const activeSlotEl = document.getElementById('active-flight-slot');
+      const pickerBtn = document.getElementById('btn-open-picker');
+      const sendBtn = document.getElementById('btn-send-flight');
+
+      if (currentFlight && currentFlight.endsAt && !currentFlight.claimed) {
+        const leftMs = Math.max(0, Number(currentFlight.endsAt) - nowMs);
+        const done = leftMs <= 0;
+        const hAmt = Math.max(1, Number(currentFlight.honeyReward) || 8);
+        const pAmt = Math.max(1, Number(currentFlight.pollenReward) || 1);
+        pickerBtn.disabled = true;
+
+        activeSlotEl.innerHTML = `
+          <div class="active-flight-box">
+            <div class="active-flight-title">${d.activeTitle(currentFlight.minutes)}</div>
+            <div class="active-flight-timer">${done ? d.activeDone : d.activeLeft(formatDuration(leftMs))}</div>
+          </div>
+        `;
+
+        if (done) {
+          sendBtn.textContent = d.btnCollect(hAmt, pAmt);
+          sendBtn.className = 'btn-send btn-collect';
+          sendBtn.disabled = busy;
+          sendBtn.dataset.mode = 'collect';
+        } else {
+          sendBtn.textContent = d.btnInFlight;
+          sendBtn.className = 'btn-send';
+          sendBtn.disabled = true;
+          sendBtn.dataset.mode = 'wait';
+        }
+      } else {
+        activeSlotEl.innerHTML = '';
+        pickerBtn.disabled = busy;
+        sendBtn.textContent = d.btnSend;
+        sendBtn.className = 'btn-send';
+        sendBtn.disabled = busy;
+        sendBtn.dataset.mode = 'send';
+      }
+    }
+
+    document.getElementById('btn-open-picker').addEventListener('click', openTimeModal);
+
+    document.getElementById('time-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'time-modal') {
+        closeTimeModal();
+        return;
+      }
+      const optBtn = e.target.closest('button[data-select-min]');
+      if (!optBtn || optBtn.disabled) return;
+      const mins = Number(optBtn.getAttribute('data-select-min'));
+      const opt = TIME_OPTIONS.find((x) => x.minutes === mins);
+      if (!opt) return;
+      if (opt.requiresEvans && !isEvansActive()) return;
+      selectedMinutes = mins;
+      closeTimeModal();
+      renderScreen();
+    });
+
+    document.getElementById('btn-send-flight').addEventListener('click', async () => {
+      if (busy) return;
+      const mode = document.getElementById('btn-send-flight').dataset.mode;
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      if (mode === 'send') {
+        if (currentFlight) return;
+        const opt = TIME_OPTIONS.find((x) => x.minutes === selectedMinutes) || TIME_OPTIONS[0];
+        if (opt.requiresEvans && !isEvansActive()) return;
+
         const lvl = resolveEffectiveLevel(player);
         const nowMs = Date.now();
-        const honeyReward = rollHoneyReward(route, lvl);
+        const { honeyReward, pollenReward } = rollRewards(opt, lvl);
 
         busy = true;
-        renderAll();
+        renderScreen();
         try {
           currentFlight = {
-            minutes: route.minutes,
-            name: route.name,
+            id: `${nowMs}_${opt.minutes}`,
+            minutes: opt.minutes,
             startedAt: nowMs,
-            endsAt: nowMs + route.minutes * 60 * 1000,
-            honeyReward
+            endsAt: nowMs + opt.minutes * 60 * 1000,
+            honeyReward,
+            pollenReward,
+            claimed: false
           };
-          await persistFlightState(currentFlight);
-          showMsg(d.startedOk(route.name[lang] || route.name.ru, route.minutes), 'ok');
+          await persistFlightState(currentFlight, lastFlightInfo);
+          showToast(d.sentToast(opt.minutes), 'ok');
         } finally {
           busy = false;
-          renderAll();
+          renderScreen();
         }
         return;
       }
 
-      const collectBtn = e.target.closest('#btn-collect-flight');
-      if (collectBtn && !busy && currentFlight) {
+      if (mode === 'collect' && currentFlight) {
         if (Date.now() < Number(currentFlight.endsAt)) return;
-
-        const lang = getLang();
-        const d = I18N[lang] || I18N.ru;
-        const gainedHoney = Math.max(1, Number(currentFlight.honeyReward) || 10);
+        const gainedHoney = Math.max(1, Number(currentFlight.honeyReward) || 8);
+        const gainedPollen = Math.max(1, Number(currentFlight.pollenReward) || 1);
         const flightMinutes = Number(currentFlight.minutes) || 10;
 
         busy = true;
-        renderAll();
+        renderScreen();
         try {
           const nextHoney = (Number(player.honey) || 0) + gainedHoney;
+          const nextPollen = (Number(player.pollen) || 0) + gainedPollen;
           const { data: updated, error } = await supabase
             .from('players')
-            .update({ honey: nextHoney })
+            .update({ honey: nextHoney, pollen: nextPollen })
             .eq('id', player.id)
             .select('*')
             .maybeSingle();
 
-          player = !error && updated ? updated : { ...player, honey: nextHoney };
+          player = !error && updated ? updated : { ...player, honey: nextHoney, pollen: nextPollen };
           await mountHud(player, { requireAuth: true });
 
           try {
@@ -645,25 +794,44 @@
               kind: 'resource',
               res_type: 'honey',
               amount: gainedHoney,
-              title: lang === 'ua'
-                ? `Похід бджоли (${flightMinutes} хв)`
-                : `Поход пчелы (${flightMinutes} мин)`
+              title: d.historyTitle(flightMinutes)
+            });
+            await supabase.from('player_history').insert({
+              player_id: player.id,
+              kind: 'resource',
+              res_type: 'pollen',
+              amount: gainedPollen,
+              title: d.historyTitle(flightMinutes)
             });
           } catch (_) {}
 
+          lastFlightInfo = { minutes: flightMinutes, honey: gainedHoney, pollen: gainedPollen };
           currentFlight = null;
-          await persistFlightState(null);
-          showMsg(d.collectedOk(gainedHoney), 'ok');
+          await persistFlightState(null, lastFlightInfo);
+          showToast(d.collectedToast(gainedHoney, gainedPollen), 'ok');
         } finally {
           busy = false;
-          renderAll();
+          renderScreen();
         }
       }
     });
 
-    renderAll();
+    document.getElementById('btn-refresh').addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      renderScreen();
+      try {
+        await syncStatesFromCloud();
+      } finally {
+        busy = false;
+        renderScreen();
+      }
+    });
+
+    await syncStatesFromCloud();
+    renderScreen();
     setInterval(() => {
-      if (!busy) renderAll();
+      if (!busy) renderScreen();
     }, 1000);
   </script>
 </body>
