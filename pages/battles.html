@@ -232,18 +232,6 @@
     .stat-ico {
       font-size: 15px;
     }
-    .druid-plus {
-      color: #7ee787;
-      font-size: 12px;
-      font-weight: 700;
-      margin-left: 3px;
-    }
-    .druid-minus {
-      color: #ff9aa2;
-      font-size: 12px;
-      font-weight: 700;
-      margin-left: 3px;
-    }
     .duel-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -926,17 +914,14 @@
       return Number(targetLvl) >= getMinAttackableLevel(attackerLvl);
     }
 
-    function getMercAutoEquipped(lvl, playerEq) {
+    // Подбор экипировки для наёмников по уровню
+    function getMercAutoEquipped(lvl) {
       const targetLvl = Math.max(1, Math.floor(Number(lvl) || 1));
       const out = {};
       for (const slot of ['weapon', 'armor', 'helmet', 'shield']) {
-        if (playerEq && playerEq[slot] && EQUIP_CATALOG[playerEq[slot]]) {
-          out[slot] = playerEq[slot];
-        } else {
-          const tiers = MERC_EQUIP_TIERS[slot] || [];
-          const picked = tiers.find((t) => targetLvl >= t.minLvl) || tiers[tiers.length - 1];
-          out[slot] = picked ? picked.id : null;
-        }
+        const tiers = MERC_EQUIP_TIERS[slot] || [];
+        const picked = tiers.find((t) => targetLvl >= t.minLvl) || tiers[tiers.length - 1];
+        out[slot] = picked ? picked.id : null;
       }
       return out;
     }
@@ -1383,9 +1368,9 @@
 
     function getHeroStats(p, applyBonuses = true, equippedObj = myEquipped) {
       const lvl = resolvePlayerLevel(p);
-      const baseStr = Math.max(5, numVal(p, ['strength', 'attack', 'atk', 'str'], 10));
-      const baseDef = Math.max(2, numVal(p, ['defence', 'defense', 'armor', 'def', 'power'], 5));
-      const baseAgi = Math.max(3, numVal(p, ['speed', 'agility', 'dexterity', 'agi'], 5));
+      const baseStr = Math.max(1, numVal(p, ['strength', 'attack', 'atk', 'str'], 5));
+      const baseDef = Math.max(0, numVal(p, ['defence', 'defense', 'armor', 'def', 'power'], 2));
+      const baseAgi = Math.max(1, numVal(p, ['speed', 'agility', 'dexterity', 'agi'], 5));
       const baseLuck = Math.max(0, numVal(p, ['luck', 'fortune'], 0));
       const hpMax = Math.max(50, numVal(p, ['hp_max', 'max_hp'], 50 + lvl * 25));
       const hpCur = Math.max(1, Math.min(hpMax, numVal(p, ['hp_current', 'current_hp', 'hp'], hpMax)));
@@ -1475,25 +1460,28 @@
     async function getCurrentOpponentSpec(lang) {
       if (!currentMode) return null;
       const d = I18N[lang] || I18N.ru;
-      const baseMe = getHeroStats(player, false);
       const targetLvl = getBracketLevel(currentMode, selectedLvl);
       const lvlScale = 1 + (targetLvl - heroLvl) * 0.12;
 
       const buildMercSpec = ({ mercType, name, desc, avatarUrl, glyph, baseMult, winTargetChance }) => {
-        const mult = baseMult * lvlScale;
-        const mercEq = getMercAutoEquipped(selectedLvl, myEquipped);
+        const mercEq = getMercAutoEquipped(selectedLvl);
         const eqBonus = computeEquipBonuses(mercEq);
 
-        const baseS = Math.max(1, Math.round(baseMe.baseStr * baseMult));
-        const baseD = Math.max(0, Math.round(baseMe.baseDef * baseMult));
-        const baseA = Math.max(1, Math.round(baseMe.baseAgi * baseMult));
-        const baseHp = Math.max(25, Math.round(baseMe.hpMax * baseMult));
+        const baseS = Math.max(1, Math.round(5 * baseMult * lvlScale));
+        const baseD = Math.max(0, Math.round(2 * baseMult * lvlScale));
+        const baseA = Math.max(1, Math.round(5 * baseMult * lvlScale));
+        const baseL = 0;
+        const baseHp = Math.max(25, Math.round(50 * baseMult * lvlScale));
 
-        const finalS = Math.max(1, Math.round(baseMe.baseStr * mult) + eqBonus.str);
-        const finalD = Math.max(0, Math.round(baseMe.baseDef * mult) + eqBonus.def);
-        const finalA = Math.max(1, Math.round(baseMe.baseAgi * mult) + eqBonus.dex);
-        const finalHp = Math.max(25, Math.round(baseMe.hpMax * mult));
-        const finalLuck = Math.max(0, eqBonus.luck);
+        const bonusS = eqBonus.str;
+        const bonusD = eqBonus.def;
+        const bonusA = eqBonus.dex;
+        const bonusL = Math.max(0, eqBonus.luck);
+
+        const finalS = Math.max(1, baseS + bonusS);
+        const finalD = Math.max(0, baseD + bonusD);
+        const finalA = Math.max(1, baseA + bonusA);
+        const finalL = Math.max(0, baseL + bonusL);
 
         return {
           kind: 'merc',
@@ -1507,20 +1495,20 @@
           winTargetChance,
           equipped: mercEq,
           baseStr: baseS,
-          bonusStr: finalS - baseS,
+          bonusStr: bonusS,
           baseDef: baseD,
-          bonusDef: finalD - baseD,
+          bonusDef: bonusD,
           baseAgi: baseA,
-          bonusAgi: finalA - baseA,
-          baseLuck: 0,
-          bonusLuck: finalLuck,
+          bonusAgi: bonusA,
+          baseLuck: baseL,
+          bonusLuck: bonusL,
           baseHp: baseHp,
-          bonusHp: finalHp - baseHp,
+          bonusHp: 0,
           str: finalS,
           def: finalD,
           agi: finalA,
-          luck: finalLuck,
-          hpMax: finalHp,
+          luck: finalL,
+          hpMax: baseHp,
           honeyChestProtected: false
         };
       };
@@ -1568,11 +1556,22 @@
         const opHome = await loadPlayerHomeFromCloud(op.id, false);
         const opName = op.nickname || op.username || `Игрок #${op.player_num || ''}`;
 
-        const finalS = Math.max(1, Math.round(opStats.str * randFactor(0.92, 1.1)));
-        const rolledDef = Math.max(0, Math.round(opStats.def * randFactor(0.92, 1.1)));
-        const fenceApplied = applyFenceToDefense(rolledDef, opHome.fenceLvl);
-        const finalA = Math.max(1, Math.round(opStats.agi * randFactor(0.92, 1.1)));
+        const rolledS = Math.max(1, Math.round(opStats.baseStr * randFactor(0.92, 1.1)));
+        const rolledD = Math.max(0, Math.round(opStats.baseDef * randFactor(0.92, 1.1)));
+        const fenceApplied = applyFenceToDefense(rolledD, opHome.fenceLvl);
+        const rolledA = Math.max(1, Math.round(opStats.baseAgi * randFactor(0.92, 1.1)));
+        const rolledL = Math.max(0, opStats.baseLuck);
         const finalHp = Math.max(30, Math.round(opStats.hpMax * randFactor(0.95, 1.1)));
+
+        const bonusS = opStats.strBonus;
+        const bonusD = fenceApplied.fenceBonus + opStats.defBonus;
+        const bonusA = opStats.agiBonus;
+        const bonusL = opStats.luckBonus;
+
+        const finalS = Math.max(1, rolledS + bonusS);
+        const finalD = Math.max(0, rolledD + bonusD);
+        const finalA = Math.max(1, rolledA + bonusA);
+        const finalL = Math.max(0, rolledL + bonusL);
 
         const fenceNote =
           fenceApplied.fenceLvl > 0
@@ -1590,20 +1589,20 @@
           placeholderSub: `${lang === 'ua' ? 'Рів.' : 'Ур.'} ${opStats.lvl}`,
           winTargetChance: null,
           equipped: opEq,
-          baseStr: opStats.baseStr,
-          bonusStr: finalS - opStats.baseStr,
-          baseDef: opStats.baseDef,
-          bonusDef: fenceApplied.totalDef - opStats.baseDef,
-          baseAgi: opStats.baseAgi,
-          bonusAgi: finalA - opStats.baseAgi,
-          baseLuck: opStats.baseLuck,
-          bonusLuck: opStats.luckBonus,
+          baseStr: rolledS,
+          bonusStr: bonusS,
+          baseDef: rolledD,
+          bonusDef: bonusD,
+          baseAgi: rolledA,
+          bonusAgi: bonusA,
+          baseLuck: rolledL,
+          bonusLuck: bonusL,
           baseHp: opStats.hpMax,
           bonusHp: finalHp - opStats.hpMax,
           str: finalS,
-          def: fenceApplied.totalDef,
+          def: finalD,
           agi: finalA,
-          luck: opStats.luck,
+          luck: finalL,
           hpMax: finalHp,
           honeyChestProtected: isHoneyChestActive(opHome, Date.now())
         };
@@ -2013,23 +2012,15 @@
       `;
     }
 
-    function formatMyStatWithBonus(baseVal, bonusVal) {
-      if (bonusVal > 0) {
-        return `${baseVal} <span class="druid-plus">(+${bonusVal})</span>`;
-      }
-      if (bonusVal < 0) {
-        return `${baseVal} <span class="druid-minus">(${bonusVal})</span>`;
-      }
-      return `${baseVal}`;
-    }
-
+    // В «ХАРАКТЕРИСТИКАХ» показываем именно «база + бонус» без сложения
     function formatBasePlusBonus(baseVal, bonusVal) {
+      const safeBase = Number(baseVal) || 0;
       const safeBonus = Number(bonusVal) || 0;
       const sign = safeBonus >= 0 ? '+' : '';
-      return `${baseVal}${sign}${safeBonus}`;
+      return `${safeBase}${sign}${safeBonus}`;
     }
 
-    function renderCharsSheet(d, me, opp, lang) {
+    function renderCharsSheet(d, me, opp) {
       const mySnap = lastBattle?.meSnapshot || me;
       const oppSnap = lastBattle?.oppSnapshot || opp;
       const oppName = oppSnap ? oppSnap.name : '—';
@@ -2094,7 +2085,6 @@
     }
 
     function renderEquipSheet(d, me, opp, lang) {
-      const mySnap = lastBattle?.meSnapshot || me;
       const oppSnap = lastBattle?.oppSnapshot || opp;
       const myEq = lastBattle?.myEquipped || myEquipped || {};
       const oppEq = lastBattle?.oppEquipped || oppSnap?.equipped || {};
@@ -2203,7 +2193,7 @@
         arenaView.classList.add('hidden');
         resultView.classList.remove('hidden');
         document.getElementById('btn-next-fight').disabled = battlesLeft <= 0;
-        document.getElementById('result-slot').innerHTML = renderCharsSheet(d, me, currentOpp, lang);
+        document.getElementById('result-slot').innerHTML = renderCharsSheet(d, me, currentOpp);
         return;
       }
 
@@ -2318,10 +2308,10 @@
               ${renderPortrait(oppAvatar, opp.placeholderGlyph, opp.placeholderSub)}
             </div>
             <div class="stats-table">
-              <div class="stat-line"><span class="stat-left">${formatMyStatWithBonus(me.baseStr, me.strBonus)}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.str}</span></div>
-              <div class="stat-line"><span class="stat-left">${formatMyStatWithBonus(me.baseDef, me.defBonus)}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.def}</span></div>
-              <div class="stat-line"><span class="stat-left">${formatMyStatWithBonus(me.baseAgi, me.agiBonus)}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.agi}</span></div>
-              <div class="stat-line"><span class="stat-left">${formatMyStatWithBonus(me.baseLuck, me.luckBonus)}</span><span class="stat-ico">🍀</span><span class="stat-right">${opp.luck}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.baseStr}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.baseStr}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.baseDef}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.baseDef}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.baseAgi}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.baseAgi}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.baseLuck}</span><span class="stat-ico">🍀</span><span class="stat-right">${opp.baseLuck}</span></div>
               <div class="stat-line"><span class="stat-left">${me.hpCur}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.hpMax}</span></div>
             </div>
             <div class="duel-actions">
