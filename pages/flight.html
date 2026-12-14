@@ -530,10 +530,29 @@
       return isEvansActive(nowMs) ? 360 : 180;
     }
 
+    function getUsedTodayMinutes() {
+      const today = todayStr();
+      let used = usedTodayData.day === today ? Math.max(0, Number(usedTodayData.minutes) || 0) : 0;
+
+      if (lastFlightInfo && lastFlightInfo.day === today) {
+        const lastMin = Math.max(0, Number(lastFlightInfo.minutes) || 0);
+        if (used < lastMin) used = lastMin;
+      }
+
+      if (currentFlight && !currentFlight.claimed) {
+        const startDay = currentFlight.startedAt ? new Date(Number(currentFlight.startedAt)).toISOString().slice(0, 10) : today;
+        if (startDay === today) {
+          const flMin = Math.max(0, Number(currentFlight.minutes) || 0);
+          if (used < flMin) used = flMin;
+        }
+      }
+
+      return used;
+    }
+
     function getRemainingMinutes(nowMs = Date.now()) {
       const maxMin = getMaxMinutes(nowMs);
-      const usedMin = usedTodayData.day === todayStr() ? Number(usedTodayData.minutes) || 0 : 0;
-      return Math.max(0, maxMin - usedMin);
+      return Math.max(0, maxMin - getUsedTodayMinutes());
     }
 
     function rollRewards(opt, level) {
@@ -608,7 +627,10 @@
           if (det?.usedToday) {
             const cloudUsed = normalizeUsedData(det.usedToday);
             if (cloudUsed.day === todayStr()) {
-              usedTodayData = cloudUsed;
+              usedTodayData = {
+                day: todayStr(),
+                minutes: Math.max(usedTodayData.minutes, cloudUsed.minutes)
+              };
               saveLocalJson(usedKey, usedTodayData);
             }
           }
@@ -617,7 +639,7 @@
     }
 
     async function persistFlightState(flight, lastInfo, usedInfo) {
-      const normalizedUsed = normalizeUsedData(usedInfo || usedTodayData);
+      const normalizedUsed = normalizeUsedData(usedInfo || { day: todayStr(), minutes: getUsedTodayMinutes() });
       usedTodayData = normalizedUsed;
       saveLocalJson(flightKey, flight);
       saveLocalJson(usedKey, normalizedUsed);
@@ -805,10 +827,9 @@
         const lvl = resolveEffectiveLevel(player);
         const nowMs = Date.now();
         const { honeyReward, pollenReward } = rollRewards(opt, lvl);
-        const curUsed = normalizeUsedData(usedTodayData);
         const nextUsed = {
           day: todayStr(),
-          minutes: curUsed.minutes + opt.minutes
+          minutes: getUsedTodayMinutes() + opt.minutes
         };
 
         busy = true;
@@ -870,9 +891,15 @@
             });
           } catch (_) {}
 
-          lastFlightInfo = { minutes: flightMinutes, honey: gainedHoney, pollen: gainedPollen };
+          const currentUsedMin = getUsedTodayMinutes();
+          const nextUsed = {
+            day: todayStr(),
+            minutes: Math.max(currentUsedMin, normalizeUsedData(usedTodayData).minutes)
+          };
+
+          lastFlightInfo = { day: todayStr(), minutes: flightMinutes, honey: gainedHoney, pollen: gainedPollen };
           currentFlight = null;
-          await persistFlightState(null, lastFlightInfo, usedTodayData);
+          await persistFlightState(null, lastFlightInfo, nextUsed);
           showToast(d.collectedToast(gainedHoney, gainedPollen), 'ok');
         } finally {
           busy = false;
