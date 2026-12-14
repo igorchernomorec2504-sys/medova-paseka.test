@@ -350,10 +350,10 @@
         activeLeft: (h, m, s) => `Активно ещё ${h}ч ${m}м ${s}с`,
         inactive: 'Не активно',
         priceTag: (cost) => `Стоимость: ${cost} 🥖`,
-        btnBuy: (hours) => `✨ Купить (+${hours}ч)`,
-        btnExtend: (hours) => `♻️ Продлить (+${hours}ч)`,
+        btnBuy: () => '✨ Купить',
+        btnExtend: () => '♻️ Продлить',
         noPerga: 'Недостаточно перги!',
-        boughtOk: (name, hours) => `«${name}» активирован (+${hours} ч.)!`,
+        boughtOk: (name, hours) => `«${name}» активирован (${hours} ч.)!`,
         extendedOk: (name, hours) => `«${name}» продлён ещё на ${hours} ч.!`,
         saveErr: 'Ошибка сохранения в базу: ',
         mPaseka: '🏡 Пасека',
@@ -374,13 +374,13 @@
         activeLeft: (h, m, s) => `Активно ще ${h}год ${m}хв ${s}с`,
         inactive: 'Не активно',
         priceTag: (cost) => `Вартість: ${cost} 🥖`,
-        btnBuy: (hours) => `✨ Купити (+${hours}год)`,
-        btnExtend: (hours) => `♻️ Продовжити (+${hours}год)`,
+        btnBuy: () => '✨ Купити',
+        btnExtend: () => '♻️ Продовжити',
         noPerga: 'Недостатньо перги!',
-        boughtOk: (name, hours) => `«${name}» активовано (+${hours} год.)!`,
+        boughtOk: (name, hours) => `«${name}» активовано (${hours} год.)!`,
         extendedOk: (name, hours) => `«${name}» продовжено ще на ${hours} год.!`,
         saveErr: 'Помилка збереження у базу: ',
-        mPaseka: '🏡 Пасіка',
+        mPaseka: '🏡 Пасека',
         mHomeHouse: '🏠 Будинок',
         mLavka: '🎩 Лавка',
         mHome: '↩️ На головну'
@@ -679,7 +679,7 @@
                 data-buy="${item.id}"
                 ${busy || !canAfford ? 'disabled' : ''}
               >
-                ${isActive ? d.btnExtend(item.hours) : d.btnBuy(item.cost, item.hours)}
+                ${isActive ? d.btnExtend() : d.btnBuy()}
               </button>
             </div>
           </div>
