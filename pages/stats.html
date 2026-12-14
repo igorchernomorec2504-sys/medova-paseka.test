@@ -138,6 +138,11 @@
       font-weight: 700;
       margin-left: 3px;
     }
+    .druid-penalty {
+      color: #ff9aa2;
+      font-weight: 700;
+      margin-left: 3px;
+    }
     .hp-regen {
       color: #5ce68a;
       font-size: 12px;
@@ -286,6 +291,27 @@
     const DEFAULT_MAX_BATTLES = 3;
     const DRUID_MAX_BATTLES = 6;
     const HP_REGEN_INTERVAL_MS = 60 * 1000;
+
+    const EQUIP_CATALOG = {
+      wep_1: { str: 1, def: 0, dex: 2, luck: 1 },
+      wep_3: { str: 4, def: 0, dex: 2, luck: 2 },
+      wep_5: { str: 6, def: 1, dex: 3, luck: 2 },
+      wep_7: { str: 10, def: 2, dex: 5, luck: 4 },
+      wep_10: { str: 15, def: 7, dex: 8, luck: 6 },
+
+      arm_1: { str: 0, def: 4, dex: 1, luck: 1 },
+      arm_3: { str: 1, def: 8, dex: 2, luck: 3 },
+      arm_5: { str: 3, def: 10, dex: 2, luck: 3 },
+      arm_10: { str: 5, def: 10, dex: 6, luck: 7 },
+
+      hel_1: { str: 1, def: 1, dex: 0, luck: 0 },
+      hel_4: { str: 3, def: 2, dex: 1, luck: 0 },
+      hel_8: { str: 7, def: 3, dex: 8, luck: 10 },
+
+      shd_1: { str: 0, def: 1, dex: 0, luck: 0 },
+      shd_5: { str: 2, def: 1, dex: 1, luck: -3 },
+      shd_9: { str: 4, def: 10, dex: 3, luck: -5 }
+    };
 
     const I18N = {
       ru: {
@@ -437,7 +463,9 @@
     }
 
     const druidKey = `bp_druid_buffs_${player.id}`;
+    const invKey = `bp_inventory_state_${player.id}`;
     let druidBuffs = {};
+    let equippedMap = {};
     let hpSyncBusy = false;
 
     function parseRegenMs(raw) {
@@ -457,6 +485,60 @@
         }
       } catch (_) {}
       return {};
+    }
+
+    function loadLocalEquipped() {
+      try {
+        const raw = localStorage.getItem(invKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.equipped && typeof parsed.equipped === 'object') return parsed.equipped;
+        }
+      } catch (_) {}
+      return {};
+    }
+
+    async function syncEquippedFromHistory() {
+      equippedMap = loadLocalEquipped();
+      if (!player?.id) return equippedMap;
+
+      try {
+        const { data, error } = await supabase
+          .from('player_history')
+          .select('details, id')
+          .eq('player_id', player.id)
+          .eq('kind', 'inventory_state')
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
+          const det =
+            typeof data[0].details === 'string'
+              ? JSON.parse(data[0].details)
+              : data[0].details;
+          if (det?.equipped && typeof det.equipped === 'object') {
+            equippedMap = det.equipped;
+            try {
+              localStorage.setItem(invKey, JSON.stringify({ equipped: det.equipped, bag: det.bag || {} }));
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+
+      return equippedMap;
+    }
+
+    function getEquippedTotals() {
+      const totals = { str: 0, def: 0, dex: 0, luck: 0 };
+      for (const itemId of Object.values(equippedMap || {})) {
+        const stats = itemId ? EQUIP_CATALOG[itemId] : null;
+        if (!stats) continue;
+        totals.str += Number(stats.str) || 0;
+        totals.def += Number(stats.def) || 0;
+        totals.dex += Number(stats.dex) || 0;
+        totals.luck += Number(stats.luck) || 0;
+      }
+      return totals;
     }
 
     async function syncDruidBuffsFromHistory() {
@@ -646,6 +728,9 @@
       if (bonusVal > 0) {
         return `${baseVal} <span class="druid-bonus">(+${bonusVal})</span>`;
       }
+      if (bonusVal < 0) {
+        return `${baseVal} <span class="druid-penalty">(${bonusVal})</span>`;
+      }
       return `${baseVal}`;
     }
 
@@ -660,7 +745,16 @@
 
       const baseStr = Number(player.strength ?? 5);
       const baseDef = Number(player.defense ?? player.power ?? 5);
-      const bonuses = getActiveDruidBonuses(baseStr, baseDef, nowMs);
+      const baseSpd = Number(player.speed ?? 5);
+      const baseLck = Number(player.luck ?? 0);
+
+      const druidBonuses = getActiveDruidBonuses(baseStr, baseDef, nowMs);
+      const eqTotals = getEquippedTotals();
+
+      const totalStrBonus = druidBonuses.strBonus + eqTotals.str;
+      const totalDefBonus = druidBonuses.defBonus + eqTotals.def;
+      const totalSpdBonus = eqTotals.dex;
+      const totalLckBonus = eqTotals.luck;
 
       document.documentElement.lang = lang;
       document.getElementById('sec-main').textContent = d.secMain;
@@ -713,10 +807,10 @@
       document.getElementById('m-hist').textContent = d.mHist;
       document.getElementById('m-home').textContent = d.mHome;
 
-      document.getElementById('val-str').innerHTML = formatStatDisplay(baseStr, bonuses.strBonus);
-      document.getElementById('val-pwr').innerHTML = formatStatDisplay(baseDef, bonuses.defBonus);
-      document.getElementById('val-spd').textContent = String(player.speed ?? 5);
-      document.getElementById('val-lck').textContent = String(player.luck ?? 0);
+      document.getElementById('val-str').innerHTML = formatStatDisplay(baseStr, totalStrBonus);
+      document.getElementById('val-pwr').innerHTML = formatStatDisplay(baseDef, totalDefBonus);
+      document.getElementById('val-spd').innerHTML = formatStatDisplay(baseSpd, totalSpdBonus);
+      document.getElementById('val-lck').innerHTML = formatStatDisplay(baseLck, totalLckBonus);
 
       const hpEl = document.getElementById('val-hp');
       if (hpState.remainingMs !== null) {
@@ -732,9 +826,9 @@
       const rawBattles = Number(player.battles_left ?? DEFAULT_MAX_BATTLES);
       const battlesLeft = Math.max(
         0,
-        Math.min(bonuses.maxBattles, Number.isFinite(rawBattles) ? rawBattles : DEFAULT_MAX_BATTLES)
+        Math.min(druidBonuses.maxBattles, Number.isFinite(rawBattles) ? rawBattles : DEFAULT_MAX_BATTLES)
       );
-      document.getElementById('val-fights').textContent = `${battlesLeft}/${bonuses.maxBattles}`;
+      document.getElementById('val-fights').textContent = `${battlesLeft}/${druidBonuses.maxBattles}`;
 
       document.getElementById('val-wins').textContent = String(wins);
       document.getElementById('val-losses').textContent = String(losses);
@@ -747,6 +841,7 @@
     }
 
     await syncDruidBuffsFromHistory();
+    await syncEquippedFromHistory();
     await mountHud(player, { requireAuth: true });
     await loadCombatStats();
     await render();
