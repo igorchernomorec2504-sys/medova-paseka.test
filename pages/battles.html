@@ -235,6 +235,12 @@
       font-weight: 700;
       margin-left: 3px;
     }
+    .druid-minus {
+      color: #ff9aa2;
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: 3px;
+    }
     .duel-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -623,6 +629,10 @@
     </div>
 
     <nav class="menu-stack">
+      <a class="menu-item" href="./inventory.html">
+        <span id="m-inv">🎒 Инвентарь</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
       <a class="menu-item" href="./history.html">
         <span id="m-hist">📜 История боёв</span>
         <span class="menu-arrow">&gt;&gt;</span>
@@ -650,6 +660,27 @@
     const BIG_CUBE_REGEN_MS = 5 * 60 * 1000;
     const STRIKES_PER_SIDE = 3;
     const IMG_DIR = '../images';
+
+    const EQUIP_CATALOG = {
+      wep_1: { str: 1, def: 0, dex: 2, luck: 1 },
+      wep_3: { str: 4, def: 0, dex: 2, luck: 2 },
+      wep_5: { str: 6, def: 1, dex: 3, luck: 2 },
+      wep_7: { str: 10, def: 2, dex: 5, luck: 4 },
+      wep_10: { str: 15, def: 7, dex: 8, luck: 6 },
+
+      arm_1: { str: 0, def: 4, dex: 1, luck: 1 },
+      arm_3: { str: 1, def: 8, dex: 2, luck: 3 },
+      arm_5: { str: 3, def: 10, dex: 2, luck: 3 },
+      arm_10: { str: 5, def: 10, dex: 6, luck: 7 },
+
+      hel_1: { str: 1, def: 1, dex: 0, luck: 0 },
+      hel_4: { str: 3, def: 2, dex: 1, luck: 0 },
+      hel_8: { str: 7, def: 3, dex: 8, luck: 10 },
+
+      shd_1: { str: 0, def: 1, dex: 0, luck: 0 },
+      shd_5: { str: 2, def: 1, dex: 1, luck: -3 },
+      shd_9: { str: 4, def: 10, dex: 3, luck: -5 }
+    };
 
     const I18N = {
       ru: {
@@ -685,6 +716,7 @@
         noPlayers: 'Соперников выбранного уровня пока нет.',
         fullBattles: 'Полный запас',
         nextBattleIn: '+1 бой через',
+        mInv: '🎒 Инвентарь',
         mHist: '📜 История боёв',
         mHome: '🏠 Главная',
         mHero: '👑 Герой',
@@ -713,7 +745,7 @@
         charsPageTitle: 'ХАРАКТЕРИСТИКИ',
         winTitle: 'Ти переміг',
         lossTitle: 'Ти програв',
-        reasonDmg: 'Причина — Переможець завдав більше шкоди',
+        reasonDmg: 'Причина — Перемоць завдав більше шкоди',
         reasonNoHp: 'Причина — У того, хто програв, не залишилось здоров’я',
         rewardLbl: 'Нагорода:',
         lossLbl: 'Втрата:',
@@ -728,6 +760,7 @@
         noPlayers: 'Суперників обраного рівня поки немає.',
         fullBattles: 'Повний запас',
         nextBattleIn: '+1 бій через',
+        mInv: '🎒 Інвентар',
         mHist: '📜 Історія боїв',
         mHome: '🏠 Головна',
         mHero: '👑 Герой',
@@ -746,9 +779,12 @@
     const buffKey = `bp_druid_buffs_${player.id}`;
     const battleStateKey = `bp_battle_state_${player.id}`;
     const myHomeKey = `bp_home_state_${player.id}`;
+    const myInvKey = `bp_inventory_state_${player.id}`;
     let druidState = {};
     let myHomeState = { fenceLvl: 0, chestExpiresAt: 0 };
+    let myEquipped = {};
     const opponentHomeCache = new Map();
+    const opponentEquipCache = new Map();
 
     function loadLocalDruidState() {
       try {
@@ -759,6 +795,73 @@
         }
       } catch (_) {}
       return {};
+    }
+
+    function loadLocalEquipped(targetId) {
+      try {
+        const raw = localStorage.getItem(`bp_inventory_state_${targetId}`);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed?.equipped && typeof parsed.equipped === 'object') {
+          return parsed.equipped;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function loadPlayerEquippedFromCloud(targetId, isSelf = false) {
+      const localEq = loadLocalEquipped(targetId);
+      if (!isSelf && opponentEquipCache.has(targetId)) {
+        return opponentEquipCache.get(targetId);
+      }
+
+      if (!targetId) {
+        return localEq || {};
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('player_history')
+          .select('details, id')
+          .eq('player_id', targetId)
+          .eq('kind', 'inventory_state')
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
+          const det =
+            typeof data[0].details === 'string'
+              ? JSON.parse(data[0].details)
+              : data[0].details;
+          if (det?.equipped && typeof det.equipped === 'object') {
+            if (isSelf) {
+              try {
+                localStorage.setItem(myInvKey, JSON.stringify({ equipped: det.equipped, bag: det.bag || {} }));
+              } catch (_) {}
+            } else {
+              opponentEquipCache.set(targetId, det.equipped);
+            }
+            return det.equipped;
+          }
+        }
+      } catch (_) {}
+
+      const fallback = localEq || {};
+      if (!isSelf) opponentEquipCache.set(targetId, fallback);
+      return fallback;
+    }
+
+    function computeEquipBonuses(equippedObj) {
+      const out = { str: 0, def: 0, dex: 0, luck: 0 };
+      for (const itemId of Object.values(equippedObj || {})) {
+        const st = itemId ? EQUIP_CATALOG[itemId] : null;
+        if (!st) continue;
+        out.str += Number(st.str) || 0;
+        out.def += Number(st.def) || 0;
+        out.dex += Number(st.dex) || 0;
+        out.luck += Number(st.luck) || 0;
+      }
+      return out;
     }
 
     function loadLocalHomeState(targetId) {
@@ -959,6 +1062,7 @@
 
     await syncDruidStateFromCloud();
     myHomeState = await loadPlayerHomeFromCloud(player.id, true);
+    myEquipped = await loadPlayerEquippedFromCloud(player.id, true);
 
     const initLimits = getBattleLimits(Date.now());
     const localInit = loadLocalBattleState();
@@ -1114,25 +1218,37 @@
       }
     }
 
-    function getHeroStats(p, applyDruid = true) {
+    function getHeroStats(p, applyBonuses = true, equippedObj = myEquipped) {
       const lvl = resolvePlayerLevel(p);
       const baseStr = Math.max(5, numVal(p, ['strength', 'attack', 'atk', 'str'], 10));
       const baseDef = Math.max(2, numVal(p, ['defense', 'defence', 'armor', 'def', 'power'], 5));
       const baseAgi = Math.max(3, numVal(p, ['speed', 'agility', 'dexterity', 'agi'], 5));
+      const baseLuck = Math.max(0, numVal(p, ['luck', 'fortune'], 0));
       const hpMax = Math.max(50, numVal(p, ['hp_max', 'max_hp'], 50 + lvl * 25));
       const hpCur = Math.max(1, Math.min(hpMax, numVal(p, ['hp_current', 'current_hp', 'hp'], hpMax)));
 
-      const bonuses = applyDruid ? getDruidStatBonuses(baseStr, baseDef, Date.now()) : { strBonus: 0, defBonus: 0 };
+      const druidBonuses = applyBonuses ? getDruidStatBonuses(baseStr, baseDef, Date.now()) : { strBonus: 0, defBonus: 0 };
+      const eqBonuses = applyBonuses ? computeEquipBonuses(equippedObj) : { str: 0, def: 0, dex: 0, luck: 0 };
+
+      const strBonus = druidBonuses.strBonus + eqBonuses.str;
+      const defBonus = druidBonuses.defBonus + eqBonuses.def;
+      const agiBonus = eqBonuses.dex;
+      const luckBonus = eqBonuses.luck;
 
       return {
         lvl,
         baseStr,
         baseDef,
-        strBonus: bonuses.strBonus,
-        defBonus: bonuses.defBonus,
-        str: baseStr + bonuses.strBonus,
-        def: baseDef + bonuses.defBonus,
-        agi: baseAgi,
+        baseAgi,
+        baseLuck,
+        strBonus,
+        defBonus,
+        agiBonus,
+        luckBonus,
+        str: Math.max(1, baseStr + strBonus),
+        def: Math.max(0, baseDef + defBonus),
+        agi: Math.max(1, baseAgi + agiBonus),
+        luck: Math.max(0, baseLuck + luckBonus),
         hpCur,
         hpMax
       };
@@ -1204,11 +1320,11 @@
         const mult = 0.5 * lvlScale;
         const baseS = Math.max(1, Math.round(baseMe.baseStr * 0.5));
         const baseD = Math.max(0, Math.round(baseMe.baseDef * 0.5));
-        const baseA = Math.max(1, Math.round(baseMe.agi * 0.5));
+        const baseA = Math.max(1, Math.round(baseMe.baseAgi * 0.5));
         const baseHp = Math.max(25, Math.round(baseMe.hpMax * 0.5));
         const finalS = Math.max(1, Math.round(baseMe.baseStr * mult));
         const finalD = Math.max(0, Math.round(baseMe.baseDef * mult));
-        const finalA = Math.max(1, Math.round(baseMe.agi * mult));
+        const finalA = Math.max(1, Math.round(baseMe.baseAgi * mult));
         const finalHp = Math.max(25, Math.round(baseMe.hpMax * mult));
         return {
           kind: 'merc',
@@ -1240,11 +1356,11 @@
         const mult = 0.7 * lvlScale;
         const baseS = Math.max(1, Math.round(baseMe.baseStr * 0.7));
         const baseD = Math.max(0, Math.round(baseMe.baseDef * 0.7));
-        const baseA = Math.max(1, Math.round(baseMe.agi * 0.7));
+        const baseA = Math.max(1, Math.round(baseMe.baseAgi * 0.7));
         const baseHp = Math.max(30, Math.round(baseMe.hpMax * 0.7));
         const finalS = Math.max(1, Math.round(baseMe.baseStr * mult));
         const finalD = Math.max(0, Math.round(baseMe.baseDef * mult));
-        const finalA = Math.max(1, Math.round(baseMe.agi * mult));
+        const finalA = Math.max(1, Math.round(baseMe.baseAgi * mult));
         const finalHp = Math.max(30, Math.round(baseMe.hpMax * mult));
         return {
           kind: 'merc',
@@ -1276,11 +1392,11 @@
         const mult = 0.85 * lvlScale;
         const baseS = Math.max(1, Math.round(baseMe.baseStr * 0.85));
         const baseD = Math.max(0, Math.round(baseMe.baseDef * 0.85));
-        const baseA = Math.max(1, Math.round(baseMe.agi * 0.85));
+        const baseA = Math.max(1, Math.round(baseMe.baseAgi * 0.85));
         const baseHp = Math.max(35, Math.round(baseMe.hpMax * 0.85));
         const finalS = Math.max(1, Math.round(baseMe.baseStr * mult));
         const finalD = Math.max(0, Math.round(baseMe.baseDef * mult));
-        const finalA = Math.max(1, Math.round(baseMe.agi * mult));
+        const finalA = Math.max(1, Math.round(baseMe.baseAgi * mult));
         const finalHp = Math.max(35, Math.round(baseMe.hpMax * mult));
         return {
           kind: 'merc',
@@ -1310,7 +1426,8 @@
 
       if (pvpPool.length > 0) {
         const op = pvpPool[pvpIndex % pvpPool.length];
-        const opStats = getHeroStats(op, false);
+        const opEq = await loadPlayerEquippedFromCloud(op.id, false);
+        const opStats = getHeroStats(op, true, opEq);
         const opHome = await loadPlayerHomeFromCloud(op.id, false);
         const opName = op.nickname || op.username || `Игрок #${op.player_num || ''}`;
 
@@ -1335,12 +1452,12 @@
           placeholderGlyph: '🛡️',
           placeholderSub: `${lang === 'ua' ? 'Рів.' : 'Ур.'} ${opStats.lvl}`,
           winTargetChance: null,
-          baseStr: opStats.str,
-          bonusStr: finalS - opStats.str,
-          baseDef: rolledDef,
-          bonusDef: fenceApplied.totalDef - rolledDef,
-          baseAgi: opStats.agi,
-          bonusAgi: finalA - opStats.agi,
+          baseStr: opStats.baseStr,
+          bonusStr: finalS - opStats.baseStr,
+          baseDef: opStats.baseDef,
+          bonusDef: fenceApplied.totalDef - opStats.baseDef,
+          baseAgi: opStats.baseAgi,
+          bonusAgi: finalA - opStats.baseAgi,
           baseHp: opStats.hpMax,
           bonusHp: finalHp - opStats.hpMax,
           str: finalS,
@@ -1362,8 +1479,13 @@
       let myHp = Math.max(1, me.hpCur);
       let oppHp = Math.max(10, opp.hpMax);
 
+      // Учитываем скорость/ловкость и везение от шмота в силе удара и шансе крита
+      const myCritChance = Math.min(0.45, Math.max(0.03, 0.05 + me.luck * 0.01 + Math.max(0, me.agi - opp.agi) * 0.005));
+
       for (let r = 1; r <= STRIKES_PER_SIDE; r++) {
-        const myPower = Math.max(2, Math.round(me.str * (0.85 + Math.random() * 0.35)));
+        const isCrit = Math.random() < myCritChance;
+        const critMult = isCrit ? 1.25 : 1;
+        const myPower = Math.max(2, Math.round(me.str * (0.85 + Math.random() * 0.35) * critMult));
         const myDmg = Math.max(1, myPower - Math.round(opp.def * 0.25));
         myTotalDmg += myDmg;
         oppHp = Math.max(0, oppHp - myDmg);
@@ -1377,8 +1499,8 @@
           roundNum: r,
           meText:
             lang === 'ua'
-              ? `${myNameSafe} ударив із силою ${myPower} і завдав ${myDmg} шкоди`
-              : `${myNameSafe} ударил с силой ${myPower} и нанёс ${myDmg} урона`,
+              ? `${myNameSafe} ударив із силою ${myPower}${isCrit ? ' (крит)' : ''} і завдав ${myDmg} шкоди`
+              : `${myNameSafe} ударил с силой ${myPower}${isCrit ? ' (крит)' : ''} и нанёс ${myDmg} урона`,
           oppText:
             lang === 'ua'
               ? `${opp.name} ударив із силою ${oppPower} і завдав ${oppDmg} шкоди`
@@ -1435,6 +1557,7 @@
 
         const nowMs = Date.now();
         myHomeState = await loadPlayerHomeFromCloud(player.id, true);
+        myEquipped = await loadPlayerEquippedFromCloud(player.id, true);
         const { maxBattles, regenMs } = getBattleLimits(nowMs);
         const nextBattlesLeft = Math.max(0, battlesLeft - 1);
         const nextResetMs =
@@ -1447,7 +1570,7 @@
 
         const lang = getLang();
         const d = I18N[lang] || I18N.ru;
-        const me = getHeroStats(player, true);
+        const me = getHeroStats(player, true, myEquipped);
         myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
 
         const opp = await getCurrentOpponentSpec(lang);
@@ -1718,9 +1841,12 @@
       `;
     }
 
-    function formatMyStatWithDruid(baseVal, bonusVal) {
+    function formatMyStatWithBonus(baseVal, bonusVal) {
       if (bonusVal > 0) {
         return `${baseVal} <span class="druid-plus">(+${bonusVal})</span>`;
+      }
+      if (bonusVal < 0) {
+        return `${baseVal} <span class="druid-minus">(${bonusVal})</span>`;
       }
       return `${baseVal}`;
     }
@@ -1741,7 +1867,7 @@
 
       const myStrLine = formatBasePlusBonus(mySnap.baseStr, mySnap.strBonus);
       const myDefLine = formatBasePlusBonus(mySnap.baseDef, mySnap.defBonus);
-      const myAgiLine = formatBasePlusBonus(mySnap.agi, 0);
+      const myAgiLine = formatBasePlusBonus(mySnap.baseAgi, mySnap.agiBonus);
       const myHpLine = formatBasePlusBonus(mySnap.hpMax, 0);
       const myLvLine = formatBasePlusBonus(mySnap.lvl, 0);
 
@@ -1815,7 +1941,7 @@
 
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const me = getHeroStats(player, true);
+      const me = getHeroStats(player, true, myEquipped);
       const currentOpp = await getCurrentOpponentSpec(lang);
       myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
 
@@ -1845,6 +1971,7 @@
         viewMode === 'chars' ? d.summaryBtn : d.charsBtn;
       document.getElementById('lbl-back-arena').textContent = d.backArenaBtn;
 
+      document.getElementById('m-inv').textContent = d.mInv;
       document.getElementById('m-hist').textContent = d.mHist;
       document.getElementById('m-home').textContent = d.mHome;
       document.getElementById('m-hero').textContent = d.mHero;
@@ -1956,9 +2083,9 @@
               ${renderPortrait(oppAvatar, opp.placeholderGlyph, opp.placeholderSub)}
             </div>
             <div class="stats-table">
-              <div class="stat-line"><span class="stat-left">${formatMyStatWithDruid(me.baseStr, me.strBonus)}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.str}</span></div>
-              <div class="stat-line"><span class="stat-left">${formatMyStatWithDruid(me.baseDef, me.defBonus)}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.def}</span></div>
-              <div class="stat-line"><span class="stat-left">${me.agi}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.agi}</span></div>
+              <div class="stat-line"><span class="stat-left">${formatMyStatWithBonus(me.baseStr, me.strBonus)}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.str}</span></div>
+              <div class="stat-line"><span class="stat-left">${formatMyStatWithBonus(me.baseDef, me.defBonus)}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.def}</span></div>
+              <div class="stat-line"><span class="stat-left">${formatMyStatWithBonus(me.baseAgi, me.agiBonus)}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.agi}</span></div>
               <div class="stat-line"><span class="stat-left">${me.hpCur}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.hpMax}</span></div>
             </div>
             <div class="duel-actions">
