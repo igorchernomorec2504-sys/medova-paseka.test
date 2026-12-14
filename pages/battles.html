@@ -471,7 +471,7 @@
       display: flex;
       flex-direction: column;
       gap: 7px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
@@ -488,12 +488,49 @@
     }
     .chars-mid {
       text-align: center;
-      font-size: 18px;
+      font-size: 17px;
     }
     .chars-right {
       text-align: left;
       padding-left: 12px;
       color: #f4f8fd;
+    }
+    .equip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .equip-slot-card {
+      background: #091726;
+      border: 1px solid #254563;
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .equip-slot-head {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffd55a;
+      margin-bottom: 5px;
+    }
+    .equip-slot-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .equip-side-me {
+      color: #eef5fc;
+      text-align: left;
+    }
+    .equip-side-opp {
+      color: #ffd2d7;
+      text-align: right;
+    }
+    .equip-side-lbl {
+      display: block;
+      font-size: 10px;
+      color: #93b0ce;
+      margin-bottom: 2px;
     }
     .action-stack {
       display: flex;
@@ -627,6 +664,10 @@
           <span id="lbl-toggle-chars">📊 Характеристики</span>
           <span class="menu-arrow">&gt;&gt;</span>
         </button>
+        <button type="button" class="action-btn" id="btn-toggle-equip">
+          <span id="lbl-toggle-equip">🎒 Экипировка</span>
+          <span class="menu-arrow">&gt;&gt;</span>
+        </button>
         <button type="button" class="action-btn" id="btn-back-arena">
           <span id="lbl-back-arena">🛡️ Список соперников</span>
           <span class="menu-arrow">&gt;&gt;</span>
@@ -667,7 +708,6 @@
     const STRIKES_PER_SIDE = 3;
     const IMG_DIR = '../images';
 
-    // Диапазоны мёда по уровням (1–10)
     const HONEY_RANGE_BY_LVL = {
       1: [8, 13],
       2: [15, 25],
@@ -682,25 +722,32 @@
     };
 
     const EQUIP_CATALOG = {
-      wep_1: { str: 1, def: 0, dex: 2, luck: 1 },
-      wep_3: { str: 4, def: 0, dex: 2, luck: 2 },
-      wep_5: { str: 6, def: 1, dex: 3, luck: 2 },
-      wep_7: { str: 10, def: 2, dex: 5, luck: 4 },
-      wep_10: { str: 15, def: 7, dex: 8, luck: 6 },
+      wep_1: { ru: 'Жало новичка', ua: 'Жало новачка', str: 1, def: 0, dex: 2, luck: 1 },
+      wep_3: { ru: 'Острый стилет', ua: 'Гострий стилет', str: 4, def: 0, dex: 2, luck: 2 },
+      wep_5: { ru: 'Янтарный меч', ua: 'Бурштиновий меч', str: 6, def: 1, dex: 3, luck: 2 },
+      wep_7: { ru: 'Клинок пасечника', ua: 'Клинок пасічника', str: 10, def: 2, dex: 5, luck: 4 },
+      wep_10: { ru: 'Королевское жало', ua: 'Королівське жало', str: 15, def: 7, dex: 8, luck: 6 },
 
-      arm_1: { str: 0, def: 4, dex: 1, luck: 1 },
-      arm_3: { str: 1, def: 8, dex: 2, luck: 3 },
-      arm_5: { str: 3, def: 10, dex: 2, luck: 3 },
-      arm_10: { str: 5, def: 10, dex: 6, luck: 7 },
+      arm_1: { ru: 'Тканевый панцирь', ua: 'Тканинний панцир', str: 0, def: 4, dex: 1, luck: 1 },
+      arm_3: { ru: 'Восковая броня', ua: 'Воскова броня', str: 1, def: 8, dex: 2, luck: 3 },
+      arm_5: { ru: 'Хитиновый доспех', ua: 'Хітиновий обладунок', str: 3, def: 10, dex: 2, luck: 3 },
+      arm_10: { ru: 'Броня улья', ua: 'Броня вулика', str: 5, def: 10, dex: 6, luck: 7 },
 
-      hel_1: { str: 1, def: 1, dex: 0, luck: 0 },
-      hel_4: { str: 3, def: 2, dex: 1, luck: 0 },
-      hel_8: { str: 7, def: 3, dex: 8, luck: 10 },
+      hel_1: { ru: 'Лёгкий капюшон', ua: 'Легкий каптур', str: 1, def: 1, dex: 0, luck: 0 },
+      hel_4: { ru: 'Шлем разведчика', ua: 'Шолом розвідника', str: 3, def: 2, dex: 1, luck: 0 },
+      hel_8: { ru: 'Венец роя', ua: 'Вінець рою', str: 7, def: 3, dex: 8, luck: 10 },
 
-      shd_1: { str: 0, def: 1, dex: 0, luck: 0 },
-      shd_5: { str: 2, def: 1, dex: 1, luck: -3 },
-      shd_9: { str: 4, def: 10, dex: 3, luck: -5 }
+      shd_1: { ru: 'Сотовый щит', ua: 'Стільниковий щит', str: 0, def: 1, dex: 0, luck: 0 },
+      shd_5: { ru: 'Тяжёлый щит', ua: 'Важкий щит', str: 2, def: 1, dex: 1, luck: -3 },
+      shd_9: { ru: 'Бастион пасеки', ua: 'Бастіон пасіки', str: 4, def: 10, dex: 3, luck: -5 }
     };
+
+    const EQUIP_SLOTS = [
+      { key: 'weapon', ico: '⚔️', ru: 'Оружие', ua: 'Зброя' },
+      { key: 'armor', ico: '🛡️', ru: 'Доспех', ua: 'Обладунок' },
+      { key: 'helmet', ico: '🪖', ru: 'Шлем', ua: 'Шолом' },
+      { key: 'shield', ico: '🔰', ru: 'Щит', ua: 'Щит' }
+    ];
 
     const MERC_EQUIP_TIERS = {
       weapon: [
@@ -743,8 +790,13 @@
         backArenaBtn: '🛡️ К списку соперников',
         detailsBtn: '📋 Детали',
         charsBtn: '📊 Характеристики',
+        equipBtn: '🎒 Экипировка',
         summaryBtn: '∑ Итог',
         charsPageTitle: 'ХАРАКТЕРИСТИКИ',
+        equipPageTitle: 'ЭКИПИРОВКА',
+        emptySlot: 'Пусто',
+        youLbl: 'Ты',
+        oppLbl: 'Соперник',
         winTitle: 'Ты победил',
         lossTitle: 'Ты проиграл',
         reasonDmg: 'Причина — Победитель нанёс больше урона',
@@ -791,8 +843,13 @@
         backArenaBtn: '🛡️ До списку суперників',
         detailsBtn: '📋 Деталі',
         charsBtn: '📊 Характеристики',
+        equipBtn: '🎒 Екіпірування',
         summaryBtn: '∑ Підсумок',
         charsPageTitle: 'ХАРАКТЕРИСТИКИ',
+        equipPageTitle: 'ЕКІПІРУВАННЯ',
+        emptySlot: 'Порожньо',
+        youLbl: 'Ти',
+        oppLbl: 'Суперник',
         winTitle: 'Ти переміг',
         lossTitle: 'Ти програв',
         reasonDmg: 'Причина — Переможець завдав більше шкоди',
@@ -852,7 +909,6 @@
       return randInt(minH, maxH);
     }
 
-    // Разброс 15–20% для жука и шершня
     function applyMercSpread15to20(baseVal) {
       const val = Math.max(1, Number(baseVal) || 1);
       const pct = 0.15 + Math.random() * 0.05;
@@ -860,8 +916,6 @@
       return Math.max(1, Math.round(val * (1 + sign * pct)));
     }
 
-    // Минимальный уровень цели по коридору атак:
-    // до 5 ур. — от 1 ур.; с 5 ур. — не ниже 5 ур.; с 6 ур. — не ниже 5; с 7 ур. — не ниже 5; с 8 ур. — не ниже 6 и т.д.
     function getMinAttackableLevel(attackerLvl) {
       const lv = Math.max(1, Math.floor(Number(attackerLvl) || 1));
       if (lv < 5) return 1;
@@ -872,7 +926,6 @@
       return Number(targetLvl) >= getMinAttackableLevel(attackerLvl);
     }
 
-    // Автоматический подбор экипировки (оружие, доспех, шлем, щит) для наёмников по уровню и вещам игрока
     function getMercAutoEquipped(lvl, playerEq) {
       const targetLvl = Math.max(1, Math.floor(Number(lvl) || 1));
       const out = {};
@@ -886,6 +939,13 @@
         }
       }
       return out;
+    }
+
+    function formatEquipName(itemId, lang, emptyLabel) {
+      if (!itemId) return emptyLabel;
+      const entry = EQUIP_CATALOG[itemId];
+      if (!entry) return String(itemId);
+      return entry[lang] || entry.ru || String(itemId);
     }
 
     function loadLocalDruidState() {
@@ -1324,7 +1384,7 @@
     function getHeroStats(p, applyBonuses = true, equippedObj = myEquipped) {
       const lvl = resolvePlayerLevel(p);
       const baseStr = Math.max(5, numVal(p, ['strength', 'attack', 'atk', 'str'], 10));
-      const baseDef = Math.max(2, numVal(p, ['defense', 'defence', 'armor', 'def', 'power'], 5));
+      const baseDef = Math.max(2, numVal(p, ['defence', 'defense', 'armor', 'def', 'power'], 5));
       const baseAgi = Math.max(3, numVal(p, ['speed', 'agility', 'dexterity', 'agi'], 5));
       const baseLuck = Math.max(0, numVal(p, ['luck', 'fortune'], 0));
       const hpMax = Math.max(50, numVal(p, ['hp_max', 'max_hp'], 50 + lvl * 25));
@@ -1419,7 +1479,6 @@
       const targetLvl = getBracketLevel(currentMode, selectedLvl);
       const lvlScale = 1 + (targetLvl - heroLvl) * 0.12;
 
-      // Наёмники (Оса, Шершень, Жук): всегда БЕЗ друида, но СО шмотками (автоматом по уровню/надетым слотам)
       const buildMercSpec = ({ mercType, name, desc, avatarUrl, glyph, baseMult, winTargetChance }) => {
         const mult = baseMult * lvlScale;
         const mercEq = getMercAutoEquipped(selectedLvl, myEquipped);
@@ -1434,6 +1493,7 @@
         const finalD = Math.max(0, Math.round(baseMe.baseDef * mult) + eqBonus.def);
         const finalA = Math.max(1, Math.round(baseMe.baseAgi * mult) + eqBonus.dex);
         const finalHp = Math.max(25, Math.round(baseMe.hpMax * mult));
+        const finalLuck = Math.max(0, eqBonus.luck);
 
         return {
           kind: 'merc',
@@ -1445,18 +1505,21 @@
           placeholderGlyph: glyph,
           placeholderSub: `${name} · ${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`,
           winTargetChance,
+          equipped: mercEq,
           baseStr: baseS,
           bonusStr: finalS - baseS,
           baseDef: baseD,
           bonusDef: finalD - baseD,
           baseAgi: baseA,
           bonusAgi: finalA - baseA,
+          baseLuck: 0,
+          bonusLuck: finalLuck,
           baseHp: baseHp,
           bonusHp: finalHp - baseHp,
           str: finalS,
           def: finalD,
           agi: finalA,
-          luck: Math.max(0, eqBonus.luck),
+          luck: finalLuck,
           hpMax: finalHp,
           honeyChestProtected: false
         };
@@ -1526,12 +1589,15 @@
           placeholderGlyph: '🛡️',
           placeholderSub: `${lang === 'ua' ? 'Рів.' : 'Ур.'} ${opStats.lvl}`,
           winTargetChance: null,
+          equipped: opEq,
           baseStr: opStats.baseStr,
           bonusStr: finalS - opStats.baseStr,
           baseDef: opStats.baseDef,
           bonusDef: fenceApplied.totalDef - opStats.baseDef,
           baseAgi: opStats.baseAgi,
           bonusAgi: finalA - opStats.baseAgi,
+          baseLuck: opStats.baseLuck,
+          bonusLuck: opStats.luckBonus,
           baseHp: opStats.hpMax,
           bonusHp: finalHp - opStats.hpMax,
           str: finalS,
@@ -1635,7 +1701,6 @@
         const opp = await getCurrentOpponentSpec(lang);
         if (!opp) return;
 
-        // Проверка коридора уровней перед боем
         if (!canAttackLevel(me.lvl, opp.lvl)) {
           await renderAll({ skipHudReload: true });
           return;
@@ -1671,7 +1736,6 @@
         let chestProtectedLoss = false;
 
         if (duel.won) {
-          // 1. Расчёт мёда по таблице уровней (1–10) + разброс 15–20% для шершня и жука
           const baseHoneyRoll = rollHoneyByLevel(opp.lvl);
           if (opp.mercType === 'wasp') {
             honeyDelta = baseHoneyRoll;
@@ -1686,11 +1750,6 @@
             pollenDelta = Math.random() < 0.5 ? 1 : 0;
           }
 
-          // 2. Расчёт опыта:
-          // - с наёмников опыт идёт ТОЛЬКО до 5-го уровня включительно (me.lvl <= 5)
-          // - со старших уровней (opp.lvl > me.lvl): 99.9% -> 2 опыта, 0.1% -> 1 опыта
-          // - со своего уровня (opp.lvl === me.lvl): 70% -> 1 опыта, 30% -> 0 (не выбито)
-          // - с младших игроков (opp.lvl < me.lvl): опыт не выбивается
           if (opp.kind === 'merc') {
             if (me.lvl <= 5) {
               if (opp.lvl > me.lvl) {
@@ -1768,7 +1827,6 @@
 
         if (fameDelta > 0) await addFame();
 
-        // Формируем строку награды: когда опыт не выбит — "0 опыта" НЕ пишем
         const summaryParts = [];
         if (duel.won) {
           if (xpDelta > 0) summaryParts.push(`${xpDelta} ${d.expWord}`);
@@ -1844,6 +1902,8 @@
           myHp: duel.finalMyHp,
           oppHp: duel.oppHp,
           rounds: duel.rounds,
+          myEquipped: { ...myEquipped },
+          oppEquipped: { ...(opp.equipped || {}) },
           meSnapshot: { ...me },
           oppSnapshot: { ...opp }
         };
@@ -1969,7 +2029,7 @@
       return `${baseVal}${sign}${safeBonus}`;
     }
 
-    function renderCharsSheet(d, me, opp) {
+    function renderCharsSheet(d, me, opp, lang) {
       const mySnap = lastBattle?.meSnapshot || me;
       const oppSnap = lastBattle?.oppSnapshot || opp;
       const oppName = oppSnap ? oppSnap.name : '—';
@@ -1980,14 +2040,14 @@
       const myStrLine = formatBasePlusBonus(mySnap.baseStr, mySnap.strBonus);
       const myDefLine = formatBasePlusBonus(mySnap.baseDef, mySnap.defBonus);
       const myAgiLine = formatBasePlusBonus(mySnap.baseAgi, mySnap.agiBonus);
+      const myLuckLine = formatBasePlusBonus(mySnap.baseLuck ?? 0, mySnap.luckBonus ?? 0);
       const myHpLine = formatBasePlusBonus(mySnap.hpMax, 0);
-      const myLvLine = formatBasePlusBonus(mySnap.lvl, 0);
 
       const oppStrLine = oppSnap ? formatBasePlusBonus(oppSnap.baseStr, oppSnap.bonusStr) : '—';
       const oppDefLine = oppSnap ? formatBasePlusBonus(oppSnap.baseDef, oppSnap.bonusDef) : '—';
       const oppAgiLine = oppSnap ? formatBasePlusBonus(oppSnap.baseAgi, oppSnap.bonusAgi) : '—';
+      const oppLuckLine = oppSnap ? formatBasePlusBonus(oppSnap.baseLuck ?? 0, oppSnap.bonusLuck ?? 0) : '—';
       const oppHpLine = oppSnap ? formatBasePlusBonus(oppSnap.baseHp, oppSnap.bonusHp) : '—';
-      const oppLvLine = oppSnap ? formatBasePlusBonus(oppSnap.lvl, 0) : '—';
 
       return `
         <div class="chars-sheet">
@@ -2019,15 +2079,59 @@
               <span class="chars-right">${esc(oppAgiLine)}</span>
             </div>
             <div class="chars-row">
+              <span class="chars-left">${esc(myLuckLine)}</span>
+              <span class="chars-mid">🍀</span>
+              <span class="chars-right">${esc(oppLuckLine)}</span>
+            </div>
+            <div class="chars-row">
               <span class="chars-left">${esc(myHpLine)}</span>
               <span class="chars-mid">❤️</span>
               <span class="chars-right">${esc(oppHpLine)}</span>
             </div>
-            <div class="chars-row">
-              <span class="chars-left">${esc(myLvLine)}</span>
-              <span class="chars-mid">⭐</span>
-              <span class="chars-right">${esc(oppLvLine)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEquipSheet(d, me, opp, lang) {
+      const mySnap = lastBattle?.meSnapshot || me;
+      const oppSnap = lastBattle?.oppSnapshot || opp;
+      const myEq = lastBattle?.myEquipped || myEquipped || {};
+      const oppEq = lastBattle?.oppEquipped || oppSnap?.equipped || {};
+      const oppName = oppSnap ? oppSnap.name : d.oppLbl;
+
+      const slotsHtml = EQUIP_SLOTS.map((slot) => {
+        const slotTitle = slot[lang] || slot.ru;
+        const myItemLabel = formatEquipName(myEq[slot.key], lang, d.emptySlot);
+        const oppItemLabel = formatEquipName(oppEq[slot.key], lang, d.emptySlot);
+
+        return `
+          <div class="equip-slot-card">
+            <div class="equip-slot-head">${slot.ico} ${esc(slotTitle)}</div>
+            <div class="equip-slot-cols">
+              <div class="equip-side-me">
+                <span class="equip-side-lbl">${esc(myNameSafe)}</span>
+                <strong>${esc(myItemLabel)}</strong>
+              </div>
+              <div class="equip-side-opp">
+                <span class="equip-side-lbl">${esc(oppName)}</span>
+                <strong>${esc(oppItemLabel)}</strong>
+              </div>
             </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="chars-sheet">
+          <div class="chars-title">${esc(d.equipPageTitle)}</div>
+          <div class="chars-fighters">
+            <span>${esc(myNameSafe)}</span>
+            <span class="chars-vs">VS</span>
+            <span>${esc(oppName)}</span>
+          </div>
+          <div class="equip-list">
+            ${slotsHtml}
           </div>
         </div>
       `;
@@ -2075,212 +2179,3 @@
 
       document.getElementById('tag-equal').textContent = `${lvlPrefix} ${equalLvl}`;
       document.getElementById('tag-younger').textContent = `${lvlPrefix} ${youngerLvl}`;
-      document.getElementById('tag-older').textContent = `${lvlPrefix} ${olderLvl}`;
-
-      document.getElementById('lbl-next').textContent = d.nextBtn;
-      document.getElementById('lbl-toggle-details').textContent = d.detailsBtn;
-      document.getElementById('lbl-toggle-chars').textContent =
-        viewMode === 'chars' ? d.summaryBtn : d.charsBtn;
-      document.getElementById('lbl-back-arena').textContent = d.backArenaBtn;
-
-      document.getElementById('m-inv').textContent = d.mInv;
-      document.getElementById('m-hist').textContent = d.mHist;
-      document.getElementById('m-home').textContent = d.mHome;
-      document.getElementById('m-hero').textContent = d.mHero;
-
-      updateRegenHudText();
-
-      const arenaView = document.getElementById('arena-view');
-      const resultView = document.getElementById('result-view');
-
-      if (viewMode === 'chars' && lastBattle) {
-        arenaView.classList.add('hidden');
-        resultView.classList.remove('hidden');
-        document.getElementById('btn-next-fight').disabled = battlesLeft <= 0;
-        document.getElementById('result-slot').innerHTML = renderCharsSheet(d, me, currentOpp);
-        return;
-      }
-
-      if (viewMode === 'result' && lastBattle) {
-        arenaView.classList.add('hidden');
-        resultView.classList.remove('hidden');
-
-        const nextBtn = document.getElementById('btn-next-fight');
-        nextBtn.disabled = battlesLeft <= 0;
-
-        const detailsHtml = showDetails
-          ? `
-            <div class="details-box">
-              <div class="result-head" style="margin-bottom:2px;">${esc(d.detailsLbl)}</div>
-              ${lastBattle.rounds
-                .map(
-                  (rd) => `
-                    <div class="round-card">
-                      <div class="round-title">${esc(d.roundLbl)} ${rd.roundNum}</div>
-                      <div class="round-me">${esc(rd.meText)}</div>
-                      <div class="round-opp">${esc(rd.oppText)}</div>
-                    </div>
-                  `
-                )
-                .join('')}
-            </div>
-          `
-          : '';
-
-        document.getElementById('result-slot').innerHTML = `
-          <div class="result-wrap">
-            <div class="result-head">ИТОГ БОЯ</div>
-            <div class="outcome-verdict ${lastBattle.isWin ? 'win' : 'loss'}">${esc(lastBattle.title)}</div>
-            <div class="outcome-sub">${esc(lastBattle.reason)}</div>
-
-            <div class="outcome-block-title">${esc(lastBattle.isWin ? d.rewardLbl : d.lossLbl)}</div>
-            <div class="outcome-line">${esc(lastBattle.summaryText)}</div>
-
-            <div class="outcome-block-title">${esc(d.dmgLbl)}</div>
-            <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myDmg}</div>
-            <div class="outcome-line">${esc(lastBattle.oppName)}: ${lastBattle.oppDmg}</div>
-
-            <div class="outcome-block-title">${esc(d.hpLbl)}</div>
-            <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myHp}</div>
-            <div class="outcome-line">${esc(lastBattle.oppName)}: ${lastBattle.oppHp}</div>
-
-            ${detailsHtml}
-          </div>
-        `;
-        return;
-      }
-
-      viewMode = 'arena';
-      arenaView.classList.remove('hidden');
-      resultView.classList.add('hidden');
-
-      renderLevelStrip();
-
-      const duelSlot = document.getElementById('duel-slot');
-      const oppList = document.getElementById('opponent-list');
-
-      if (!currentMode) {
-        duelSlot.classList.add('hidden');
-        duelSlot.innerHTML = '';
-        oppList.classList.remove('hidden');
-        return;
-      }
-
-      oppList.classList.add('hidden');
-      duelSlot.classList.remove('hidden');
-
-      const opp = currentOpp;
-      if (!opp) {
-        duelSlot.innerHTML = `
-          <div class="duel-box">
-            <div class="duel-desc">${esc(d.noPlayers)}</div>
-            <div class="duel-actions" style="margin-top:10px;">
-              <button type="button" class="btn-secondary" id="btn-next-opp">${esc(d.nextBtn)}</button>
-              <button type="button" class="btn-secondary" id="btn-back-list">${esc(d.backListBtn)}</button>
-            </div>
-          </div>
-        `;
-      } else {
-        const oppAvatar = opp.avatarUrl || '';
-        const minAllowed = getMinAttackableLevel(me.lvl);
-        const lvlAllowed = canAttackLevel(me.lvl, opp.lvl);
-        const attackDisabled = battlesLeft <= 0 || !lvlAllowed;
-        const noteHtml = !lvlAllowed
-          ? `<div class="duel-desc warn">${esc(d.lvlBlocked(minAllowed))}</div>`
-          : battlesLeft <= 0
-            ? `<div class="duel-desc">${esc(d.noBattles)}</div>`
-            : `<div class="duel-desc">${esc(opp.desc)}</div>`;
-
-        duelSlot.innerHTML = `
-          <div class="duel-box">
-            <div class="duel-names">
-              <span>${esc(myNameSafe)}</span>
-              <span class="duel-vs">VS</span>
-              <span>${esc(opp.name)} (${lang === 'ua' ? 'Рів.' : 'Ур.'} ${opp.lvl})</span>
-            </div>
-            <div class="duel-portraits">
-              ${renderPortrait(playerAvatarUrl, '🐝', myNameSafe)}
-              <span class="duel-vs">⚔️</span>
-              ${renderPortrait(oppAvatar, opp.placeholderGlyph, opp.placeholderSub)}
-            </div>
-            <div class="stats-table">
-              <div class="stat-line"><span class="stat-left">${formatMyStatWithBonus(me.baseStr, me.strBonus)}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.str}</span></div>
-              <div class="stat-line"><span class="stat-left">${formatMyStatWithBonus(me.baseDef, me.defBonus)}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.def}</span></div>
-              <div class="stat-line"><span class="stat-left">${formatMyStatWithBonus(me.baseAgi, me.agiBonus)}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.agi}</span></div>
-              <div class="stat-line"><span class="stat-left">${me.hpCur}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.hpMax}</span></div>
-            </div>
-            <div class="duel-actions">
-              <button type="button" class="btn-attack" id="btn-attack" ${attackDisabled ? 'disabled' : ''}>${esc(d.attackBtn)}</button>
-              <button type="button" class="btn-secondary" id="btn-next-opp">${esc(d.nextBtn)}</button>
-            </div>
-            <button type="button" class="btn-secondary" id="btn-back-list" style="margin-top:8px;">${esc(d.backListBtn)}</button>
-            ${noteHtml}
-          </div>
-        `;
-        document.getElementById('btn-attack')?.addEventListener('click', handleAttack);
-      }
-
-      document.getElementById('btn-next-opp')?.addEventListener('click', async () => {
-        if (pvpPool.length > 1) {
-          pvpIndex = (pvpIndex + 1) % pvpPool.length;
-        }
-        rollSeed += 1;
-        await renderAll({ skipHudReload: true });
-      });
-
-      document.getElementById('btn-back-list')?.addEventListener('click', async () => {
-        currentMode = null;
-        await renderAll({ skipHudReload: true });
-      });
-    }
-
-    document.querySelectorAll('[data-mode]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        currentMode = btn.dataset.mode;
-        viewMode = 'arena';
-        rollSeed += 1;
-        await refreshPvpPool();
-        await renderAll({ skipHudReload: true });
-      });
-    });
-
-    document.getElementById('btn-back-arena')?.addEventListener('click', async () => {
-      currentMode = null;
-      viewMode = 'arena';
-      await renderAll({ skipHudReload: true });
-    });
-
-    document.getElementById('btn-toggle-details')?.addEventListener('click', async () => {
-      showDetails = !showDetails;
-      viewMode = 'result';
-      await renderAll({ skipHudReload: true });
-    });
-
-    document.getElementById('btn-toggle-chars')?.addEventListener('click', async () => {
-      viewMode = viewMode === 'chars' ? 'result' : 'chars';
-      await renderAll({ skipHudReload: true });
-    });
-
-    document.getElementById('btn-next-fight')?.addEventListener('click', async () => {
-      if (pvpPool.length > 1) {
-        pvpIndex = (pvpIndex + 1) % pvpPool.length;
-      }
-      rollSeed += 1;
-      viewMode = 'arena';
-      await renderAll({ skipHudReload: true });
-    });
-
-    setInterval(async () => {
-      const gained = await syncBattleRegen(Date.now(), true);
-      updateRegenHudText();
-      if (gained) {
-        await renderAll({ skipHudReload: true });
-      }
-    }, 1000);
-
-    await syncBattleRegen(Date.now(), true);
-    await loadPlayerAvatar();
-    await renderAll({ skipHudReload: false });
-  </script>
-</body>
-</html>
