@@ -81,10 +81,6 @@
       border-radius: 8px;
       padding: 10px;
     }
-    .event-card.mandatory-card {
-      border-color: #f6c445;
-      background: #1e2531;
-    }
     .event-card.level-card {
       border-color: #6b5424;
       background: #1f2228;
@@ -118,18 +114,6 @@
       font-weight: 700;
       color: #ffffff;
     }
-    .event-badge {
-      display: inline-block;
-      margin-left: 6px;
-      padding: 1px 6px;
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: 700;
-      background: rgba(246, 196, 69, 0.18);
-      border: 1px solid rgba(246, 196, 69, 0.5);
-      color: #ffd55a;
-      vertical-align: middle;
-    }
     .event-desc {
       font-size: 11px;
       color: #b7c6d8;
@@ -139,9 +123,6 @@
       margin-top: 4px;
       font-size: 11px;
       font-weight: 700;
-      color: #7ea1c9;
-    }
-    .event-status.ready {
       color: #6ee787;
     }
     .event-reward {
@@ -231,26 +212,19 @@
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
     import { calculateLevelState, getLevelEntry } from '../assets/levels.js';
 
-    const MANDATORY_FLIGHT_QUEST = {
+    const FLIGHT_30_QUEST = {
       id: 'bee_flight_30m',
       icon: '🐝',
-      minMinutes: 30,
       rewards: { honey: 100, pollen: 3 },
       ru: {
-        badge: 'ОБЯЗАТЕЛЬНОЕ',
         title: 'Полёт пчелы на 30 минут',
-        desc: 'Соверши поход пчелы длительностью не менее 30 минут (без начисления опыта)',
-        rewardText: '+100 🍯 мёда · +3 🌼 пыльцы',
-        needFlight: 'Не выполнено: нужен поход пчелы от 30 мин сегодня',
-        doneFlight: 'Условие выполнено: поход от 30 мин засчитан'
+        desc: 'Задание на вылет пчелы на 30 минут (без начисления опыта)',
+        rewardText: '+100 🍯 мёда · +3 🌼 пыльцы'
       },
       ua: {
-        badge: "ОБОВ'ЯЗКОВЕ",
         title: 'Політ бджоли на 30 хвилин',
-        desc: 'Здійсни похід бджоли тривалістю не менше 30 хвилин (без нарахування досвіду)',
-        rewardText: '+100 🍯 меду · +3 🌼 пилку',
-        needFlight: 'Не виконано: потрібен похід бджоли від 30 хв сьогодні',
-        doneFlight: 'Умову виконано: похід від 30 хв зараховано'
+        desc: 'Завдання на виліт бджоли на 30 хвилин (без нарахування досвіду)',
+        rewardText: '+100 🍯 меду · +3 🌼 пилку'
       }
     };
 
@@ -311,7 +285,6 @@
         progress: 'Выполнено сегодня:',
         claim: 'Забрать награду',
         claimed: 'Награда получена',
-        needFlightBtn: 'Сначала поход 30+ мин',
         needMoreXp: 'Не хватает опыта',
         lvlTitle: (nextLvl) => `Переход на ${nextLvl}-й уровень`,
         lvlDesc: (curExp, nextExp) => `Опыт: ${curExp} / ${nextExp} XP`,
@@ -328,7 +301,6 @@
         progress: 'Виконано сьогодні:',
         claim: 'Забрати нагороду',
         claimed: 'Нагороду отримано',
-        needFlightBtn: 'Спочатку похід 30+ хв',
         needMoreXp: 'Бракує досвіду',
         lvlTitle: (nextLvl) => `Перехід на ${nextLvl}-й рівень`,
         lvlDesc: (curExp, nextExp) => `Досвід: ${curExp} / ${nextExp} XP`,
@@ -348,7 +320,6 @@
     const listEl = document.getElementById('events-list');
     const msgEl = document.getElementById('msg-box');
     let claimedQuestKeys = new Set();
-    let hasToday30MinFlight = false;
 
     function todayDateStr() {
       const now = new Date();
@@ -358,64 +329,12 @@
       return `${y}-${m}-${d}`;
     }
 
-    function isSameLocalDay(tsOrIso) {
-      if (!tsOrIso) return false;
-      const dt = new Date(tsOrIso);
-      if (Number.isNaN(dt.getTime())) return false;
-      const y = dt.getFullYear();
-      const m = String(dt.getMonth() + 1).padStart(2, '0');
-      const d = String(dt.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}` === todayDateStr();
-    }
-
     function dailyQuestKey(eventId) {
       return `daily:${todayDateStr()}:${eventId}`;
     }
 
     function levelQuestKey(lvl) {
       return `level:${Number(lvl)}`;
-    }
-
-    async function checkToday30MinFlight() {
-      const minReq = MANDATORY_FLIGHT_QUEST.minMinutes;
-
-      try {
-        const rawLocal = localStorage.getItem(`bp_bee_flight_${player.id}`);
-        if (rawLocal) {
-          const parsed = JSON.parse(rawLocal);
-          if (
-            parsed &&
-            Number(parsed.minutes) >= minReq &&
-            isSameLocalDay(parsed.endsAt || parsed.startedAt) &&
-            Date.now() >= Number(parsed.endsAt || 0)
-          ) {
-            return true;
-          }
-        }
-      } catch (_) {}
-
-      try {
-        const { data, error } = await supabase
-          .from('player_history')
-          .select('title, created_at')
-          .eq('player_id', player.id)
-          .eq('kind', 'resource')
-          .eq('res_type', 'honey')
-          .order('created_at', { ascending: false })
-          .limit(30);
-
-        if (!error && Array.isArray(data)) {
-          for (const row of data) {
-            if (!isSameLocalDay(row.created_at)) continue;
-            const match = String(row.title || '').match(/(\d+)\s*(?:мин|хв)/i);
-            if (match && Number(match[1]) >= minReq) {
-              return true;
-            }
-          }
-        }
-      } catch (_) {}
-
-      return false;
     }
 
     async function loadQuestsFromDb() {
@@ -494,9 +413,8 @@
     async function renderEvents() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      hasToday30MinFlight = await checkToday30MinFlight();
 
-      const allDailyIds = [MANDATORY_FLIGHT_QUEST.id, ...DAILY_EVENTS.map((ev) => ev.id)];
+      const allDailyIds = [FLIGHT_30_QUEST.id, ...DAILY_EVENTS.map((ev) => ev.id)];
       const dailyDoneCount = allDailyIds.filter((id) => claimedQuestKeys.has(dailyQuestKey(id))).length;
 
       document.getElementById('sec-head').textContent = d.secHead;
@@ -508,23 +426,16 @@
 
       await mountHud(player, { requireAuth: true });
 
-      const flightText = MANDATORY_FLIGHT_QUEST[lang] || MANDATORY_FLIGHT_QUEST.ru;
-      const flightDone = claimedQuestKeys.has(dailyQuestKey(MANDATORY_FLIGHT_QUEST.id));
-      const flightCanClaim = !flightDone && hasToday30MinFlight;
-      let flightBtnLabel = d.claim;
-      if (flightDone) flightBtnLabel = `✔ ${d.claimed}`;
-      else if (!hasToday30MinFlight) flightBtnLabel = d.needFlightBtn;
+      const flightText = FLIGHT_30_QUEST[lang] || FLIGHT_30_QUEST.ru;
+      const flightDone = claimedQuestKeys.has(dailyQuestKey(FLIGHT_30_QUEST.id));
 
-      const mandatoryCardHtml = `
-        <article class="event-card mandatory-card ${flightDone ? 'done' : ''}">
+      const flightCardHtml = `
+        <article class="event-card ${flightDone ? 'done' : ''}">
           <div class="event-top">
-            <div class="event-icon">${MANDATORY_FLIGHT_QUEST.icon}</div>
+            <div class="event-icon">${FLIGHT_30_QUEST.icon}</div>
             <div class="event-info">
-              <div class="event-title">${flightText.title}<span class="event-badge">${flightText.badge}</span></div>
+              <div class="event-title">${flightText.title}</div>
               <div class="event-desc">${flightText.desc}</div>
-              <div class="event-status ${flightDone || hasToday30MinFlight ? 'ready' : ''}">
-                ${flightDone || hasToday30MinFlight ? flightText.doneFlight : flightText.needFlight}
-              </div>
               <div class="event-reward">${flightText.rewardText}</div>
             </div>
           </div>
@@ -532,8 +443,8 @@
             type="button"
             class="btn-claim"
             data-act="flight-30"
-            ${flightCanClaim ? '' : 'disabled'}
-          >${flightBtnLabel}</button>
+            ${flightDone ? 'disabled' : ''}
+          >${flightDone ? `✔ ${d.claimed}` : d.claim}</button>
         </article>
       `;
 
@@ -549,7 +460,7 @@
             <div class="event-info">
               <div class="event-title">${lvlInfo.title}</div>
               <div class="event-desc">${lvlInfo.desc}</div>
-              <div class="event-status ${lvlInfo.state.expToNext <= 0 ? 'ready' : ''}">${lvlInfo.xpLeftText}</div>
+              <div class="event-status">${lvlInfo.xpLeftText}</div>
               <div class="event-reward">${lvlInfo.rewardText}</div>
             </div>
           </div>
@@ -586,7 +497,7 @@
         `;
       }).join('');
 
-      listEl.innerHTML = mandatoryCardHtml + levelCardHtml + dailyCardsHtml;
+      listEl.innerHTML = flightCardHtml + levelCardHtml + dailyCardsHtml;
 
       listEl.querySelectorAll('.btn-claim').forEach((btn) => {
         if (btn.dataset.act === 'flight-30') {
@@ -602,19 +513,12 @@
     async function claimFlight30Quest() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const qKey = dailyQuestKey(MANDATORY_FLIGHT_QUEST.id);
+      const qKey = dailyQuestKey(FLIGHT_30_QUEST.id);
       if (claimedQuestKeys.has(qKey)) return;
 
-      const flightReady = await checkToday30MinFlight();
-      if (!flightReady) {
-        const flightText = MANDATORY_FLIGHT_QUEST[lang] || MANDATORY_FLIGHT_QUEST.ru;
-        showMsg(flightText.needFlight, true);
-        return;
-      }
-
-      const addHoney = MANDATORY_FLIGHT_QUEST.rewards.honey;
-      const addPollen = MANDATORY_FLIGHT_QUEST.rewards.pollen;
-      const flightText = MANDATORY_FLIGHT_QUEST[lang] || MANDATORY_FLIGHT_QUEST.ru;
+      const addHoney = FLIGHT_30_QUEST.rewards.honey;
+      const addPollen = FLIGHT_30_QUEST.rewards.pollen;
+      const flightText = FLIGHT_30_QUEST[lang] || FLIGHT_30_QUEST.ru;
 
       const { data: updatedPlayer, error } = await supabase
         .from('players')
