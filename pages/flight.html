@@ -301,12 +301,13 @@
     .time-option-btn:last-child {
       border-bottom: none;
     }
-    .time-option-btn:hover {
+    .time-option-btn:hover:not(:disabled) {
       background: #f3f7fc;
     }
-    .time-option-btn.locked {
+    .time-option-btn:disabled {
       color: #7a8696;
       background: #f8fafc;
+      cursor: default;
     }
     .time-option-left {
       display: flex;
@@ -426,10 +427,11 @@
         noLast: 'Ты ещё не ходил в поход.',
         lastText: (min) => `Ты был в походе ${min} минут. Награда:`,
         lastReward: (h, p) => `${h} мёда · ${p} пыльцы`,
-        remainLine: (maxMin) => `Осталось времени на поход: ${maxMin} минут`,
+        remainLine: (remMin) => `Осталось времени на поход: ${remMin} минут`,
         minUnit: (min) => `${min} минут`,
         evansLockedSub: 'Требуется Эванс в Доме (15 перги на 7 дней)',
-        approxRewardSub: (minH, maxH, pMin, pMax) => `Добыча: ~${minH}–${maxH} мёда · ${pMin}–${pMax} пыльцы`,
+        noRemainSub: 'Не хватает доступного времени на поход',
+        noRemainToast: 'Не хватает доступных минут на поход!',
         btnSend: 'Отправиться',
         btnInFlight: 'Пчела в походе...',
         btnCollect: (h, p) => `Забрать (${h} 🍯 · ${p} 🌼)`,
@@ -453,10 +455,11 @@
         noLast: 'Ти ще не ходив у похід.',
         lastText: (min) => `Ти був у поході ${min} хвилин. Нагорода:`,
         lastReward: (h, p) => `${h} меду · ${p} пилку`,
-        remainLine: (maxMin) => `Залишилось часу на похід: ${maxMin} хвилин`,
+        remainLine: (remMin) => `Залишилось часу на похід: ${remMin} хвилин`,
         minUnit: (min) => `${min} хвилин`,
         evansLockedSub: 'Потрібен Еванс у Будинку (15 перги на 7 днів)',
-        approxRewardSub: (minH, maxH, pMin, pMax) => `Здобич: ~${minH}–${maxH} меду · ${pMin}–${pMax} пилку`,
+        noRemainSub: 'Бракує доступного часу на похід',
+        noRemainToast: 'Бракує доступних хвилин на похід!',
         btnSend: 'Вирушити',
         btnInFlight: 'Бджола у поході...',
         btnCollect: (h, p) => `Забрати (${h} 🍯 · ${p} 🌼)`,
@@ -478,13 +481,34 @@
 
     const flightKey = `bp_bee_flight_${player.id}`;
     const lastKey = `bp_bee_flight_last_${player.id}`;
+    const usedKey = `bp_bee_flight_used_${player.id}`;
     const homeKey = `bp_home_state_${player.id}`;
 
     let selectedMinutes = 10;
     let evansExpiresAt = 0;
     let lastFlightInfo = null;
     let currentFlight = null;
+    let usedTodayData = { day: todayStr(), minutes: 0 };
     let busy = false;
+
+    function todayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function normalizeUsedData(rawObj) {
+      const today = todayStr();
+      if (!rawObj || rawObj.day !== today) {
+        return { day: today, minutes: 0 };
+      }
+      return {
+        day: today,
+        minutes: Math.max(0, Number(rawObj.minutes) || 0)
+      };
+    }
 
     function readLocalEvansExpiry() {
       try {
@@ -501,19 +525,25 @@
       return Math.max(evansExpiresAt, readLocalEvansExpiry()) > nowMs;
     }
 
-    function calcRewardRange(opt, level) {
+    function getMaxMinutes(nowMs = Date.now()) {
+      return isEvansActive(nowMs) ? 360 : 180;
+    }
+
+    function getRemainingMinutes(nowMs = Date.now()) {
+      const maxMin = getMaxMinutes(nowMs);
+      const baseUsed = usedTodayData.day === todayStr() ? Number(usedTodayData.minutes) || 0 : 0;
+      const activeReserved = currentFlight && !currentFlight.claimed ? Number(currentFlight.minutes) || 0 : 0;
+      return Math.max(0, maxMin - baseUsed - activeReserved);
+    }
+
+    function rollRewards(opt, level) {
       const entry = getLevelEntry(level);
       const lvlHoney = Number(entry?.honey) || 300;
       const base = Math.max(opt.minBase, Math.round(lvlHoney * opt.mult));
       const minH = Math.max(1, Math.round(base * 0.92));
       const maxH = Math.max(minH + 1, Math.round(base * 1.12));
-      return { minH, maxH, pMin: opt.pollenMin, pMax: opt.pollenMax };
-    }
-
-    function rollRewards(opt, level) {
-      const { minH, maxH, pMin, pMax } = calcRewardRange(opt, level);
       const honeyReward = Math.floor(minH + Math.random() * (maxH - minH + 1));
-      const pollenReward = Math.floor(pMin + Math.random() * (pMax - pMin + 1));
+      const pollenReward = Math.floor(opt.pollenMin + Math.random() * (opt.pollenMax - opt.pollenMin + 1));
       return { honeyReward, pollenReward };
     }
 
@@ -537,6 +567,7 @@
       evansExpiresAt = readLocalEvansExpiry();
       currentFlight = loadLocalJson(flightKey);
       lastFlightInfo = loadLocalJson(lastKey);
+      usedTodayData = normalizeUsedData(loadLocalJson(usedKey));
 
       if (!player?.id) return;
       try {
@@ -570,14 +601,28 @@
               lastFlightInfo = det.lastFlight;
               saveLocalJson(lastKey, lastFlightInfo);
             }
+            if (det?.usedToday) {
+              const cloudUsed = normalizeUsedData(det.usedToday);
+              if (cloudUsed.day === todayStr()) {
+                usedTodayData = {
+                  day: todayStr(),
+                  minutes: Math.max(usedTodayData.minutes, cloudUsed.minutes)
+                };
+                saveLocalJson(usedKey, usedTodayData);
+              }
+            }
           }
         }
       } catch (_) {}
     }
 
-    async function persistFlightState(flight, lastInfo) {
+    async function persistFlightState(flight, lastInfo, usedInfo) {
+      const normalizedUsed = normalizeUsedData(usedInfo || usedTodayData);
+      usedTodayData = normalizedUsed;
       saveLocalJson(flightKey, flight);
+      saveLocalJson(usedKey, normalizedUsed);
       if (lastInfo) saveLocalJson(lastKey, lastInfo);
+
       if (!player?.id) return;
       try {
         await supabase.from('player_history').insert({
@@ -589,6 +634,7 @@
           details: JSON.stringify({
             flight,
             lastFlight: lastInfo || lastFlightInfo,
+            usedToday: normalizedUsed,
             updatedAt: Date.now()
           })
         });
@@ -607,25 +653,29 @@
       const d = I18N[lang] || I18N.ru;
       const nowMs = Date.now();
       const evansOn = isEvansActive(nowMs);
-      const lvl = resolveEffectiveLevel(player);
+      const remMin = getRemainingMinutes(nowMs);
 
       const listEl = document.getElementById('time-modal-list');
       listEl.innerHTML = TIME_OPTIONS.map((opt) => {
-        const locked = Boolean(opt.requiresEvans && !evansOn);
-        const checked = selectedMinutes === opt.minutes;
-        const { minH, maxH, pMin, pMax } = calcRewardRange(opt, lvl);
-        const subText = locked ? d.evansLockedSub : d.approxRewardSub(minH, maxH, pMin, pMax);
+        const evansLocked = Boolean(opt.requiresEvans && !evansOn);
+        const notEnoughTime = opt.minutes > remMin;
+        const locked = evansLocked || notEnoughTime;
+        const checked = selectedMinutes === opt.minutes && !locked;
+
+        let subText = '';
+        if (evansLocked) subText = d.evansLockedSub;
+        else if (notEnoughTime) subText = d.noRemainSub;
 
         return `
           <button
             type="button"
-            class="time-option-btn ${locked ? 'locked' : ''}"
+            class="time-option-btn"
             data-select-min="${opt.minutes}"
             ${locked ? 'disabled' : ''}
           >
             <span class="time-option-left">
               <span>${d.minUnit(opt.minutes)}</span>
-              <span class="time-option-sub">${subText}</span>
+              ${subText ? `<span class="time-option-sub">${subText}</span>` : ''}
             </span>
             <span class="radio-circle ${checked ? 'checked' : ''}"></span>
           </button>
@@ -643,11 +693,16 @@
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const nowMs = Date.now();
-      const evansOn = isEvansActive(nowMs);
-      const maxMinutes = evansOn ? 360 : 180;
+      const remMin = getRemainingMinutes(nowMs);
 
-      if (!evansOn && selectedMinutes > 180) {
-        selectedMinutes = 180;
+      const validOption = TIME_OPTIONS.find(
+        (opt) => opt.minutes === selectedMinutes && (!opt.requiresEvans || isEvansActive(nowMs)) && opt.minutes <= remMin
+      );
+      if (!validOption) {
+        const fallback = TIME_OPTIONS.find(
+          (opt) => (!opt.requiresEvans || isEvansActive(nowMs)) && opt.minutes <= remMin
+        );
+        selectedMinutes = fallback ? fallback.minutes : 10;
       }
 
       document.documentElement.lang = lang;
@@ -656,7 +711,7 @@
       document.getElementById('promo-line').textContent = d.promoLine;
       document.getElementById('promo-link').textContent = d.promoLink;
       document.getElementById('last-label').textContent = d.lastLabel;
-      document.getElementById('remain-line').textContent = d.remainLine(maxMinutes);
+      document.getElementById('remain-line').textContent = d.remainLine(remMin);
       document.getElementById('selected-time-text').textContent = d.minUnit(selectedMinutes);
 
       document.getElementById('m-refresh').textContent = d.mRefresh;
@@ -705,10 +760,10 @@
         }
       } else {
         activeSlotEl.innerHTML = '';
-        pickerBtn.disabled = busy;
+        pickerBtn.disabled = busy || remMin <= 0;
         sendBtn.textContent = d.btnSend;
         sendBtn.className = 'btn-send';
-        sendBtn.disabled = busy;
+        sendBtn.disabled = busy || remMin < selectedMinutes || remMin <= 0;
         sendBtn.dataset.mode = 'send';
       }
     }
@@ -726,6 +781,7 @@
       const opt = TIME_OPTIONS.find((x) => x.minutes === mins);
       if (!opt) return;
       if (opt.requiresEvans && !isEvansActive()) return;
+      if (opt.minutes > getRemainingMinutes()) return;
       selectedMinutes = mins;
       closeTimeModal();
       renderScreen();
@@ -741,6 +797,10 @@
         if (currentFlight) return;
         const opt = TIME_OPTIONS.find((x) => x.minutes === selectedMinutes) || TIME_OPTIONS[0];
         if (opt.requiresEvans && !isEvansActive()) return;
+        if (opt.minutes > getRemainingMinutes()) {
+          showToast(d.noRemainToast, 'err');
+          return;
+        }
 
         const lvl = resolveEffectiveLevel(player);
         const nowMs = Date.now();
@@ -758,7 +818,7 @@
             pollenReward,
             claimed: false
           };
-          await persistFlightState(currentFlight, lastFlightInfo);
+          await persistFlightState(currentFlight, lastFlightInfo, usedTodayData);
           showToast(d.sentToast(opt.minutes), 'ok');
         } finally {
           busy = false;
@@ -805,9 +865,15 @@
             });
           } catch (_) {}
 
+          const curUsed = normalizeUsedData(usedTodayData);
+          const nextUsed = {
+            day: todayStr(),
+            minutes: curUsed.minutes + flightMinutes
+          };
+
           lastFlightInfo = { minutes: flightMinutes, honey: gainedHoney, pollen: gainedPollen };
           currentFlight = null;
-          await persistFlightState(null, lastFlightInfo);
+          await persistFlightState(null, lastFlightInfo, nextUsed);
           showToast(d.collectedToast(gainedHoney, gainedPollen), 'ok');
         } finally {
           busy = false;
