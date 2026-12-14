@@ -328,8 +328,7 @@
       {
         key: 'defense',
         colIndex: 1,
-        field: 'defense',
-        fallbackField: 'power',
+        field: 'defence',
         baseVal: 5,
         stepGain: 1,
         icon: '🛡️',
@@ -400,12 +399,25 @@
     let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
+    try {
+      if (player.id) {
+        const { data: freshPlayer } = await supabase
+          .from('players')
+          .select('*')
+          .eq('id', player.id)
+          .maybeSingle();
+        if (freshPlayer) player = { ...player, ...freshPlayer };
+      }
+    } catch (_) {}
+
     const listEl = document.getElementById('train-list');
     const msgEl = document.getElementById('msg-box');
 
     function getStatValue(item) {
       if (item.key === 'defense') {
-        const val = player.defense !== undefined && player.defense !== null ? player.defense : player.power;
+        const val = player.defence !== undefined && player.defence !== null
+          ? player.defence
+          : (player.defense !== undefined && player.defense !== null ? player.defense : player.power);
         return Number(val ?? item.baseVal);
       }
       return Number(player[item.field] ?? item.baseVal);
