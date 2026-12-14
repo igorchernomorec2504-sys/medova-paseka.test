@@ -254,7 +254,7 @@
 
     <nav class="menu-stack">
       <a class="menu-item" href="./home.html">
-        <span id="m-house">🏠 Дом (улучшить поход)</span>
+        <span id="m-house">🏠 Дом (активировать Эванса)</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
       <a class="menu-item" href="./paseka.html">
@@ -313,9 +313,9 @@
         minutes: 360,
         mult: 0.76,
         minBase: 205,
-        requiresHomeUpgrade: true,
-        name: { ru: '👑 Заповедные луга', ua: '👑 Заповідні луки' },
-        desc: { ru: 'Шестичасовой поход (открывается улучшением пчелы в Доме).', ua: 'Шестигодинний похід (відкривається покращенням бджоли в Будинку).' }
+        requiresEvans: true,
+        name: { ru: '👑 Заповедные луга (Эванс)', ua: '👑 Заповідні луки (Еванс)' },
+        desc: { ru: 'Шестичасовой поход (открывает помощник Эванс в Доме на 7 дней за 15 🥖).', ua: 'Шестигодинний похід (відкриває помічник Еванс у Будинку на 7 днів за 15 🥖).' }
       }
     ];
 
@@ -326,7 +326,7 @@
         lblHoney: '🍯 Мёд на складе:',
         lblMaxTime: '⏱️ Доступный поход:',
         max180: 'до 180 мин',
-        max360: 'до 360 мин',
+        max360: 'до 360 мин (Эванс активен)',
         activeFlightTitle: (name) => `🐝 Пчела в полёте: ${name}`,
         activeFlightDone: (name) => `🎉 Пчела вернулась: ${name}`,
         activeMeta: (min, honey) => `Длительность: ${min} мин · Добыча: ~${honey} 🍯`,
@@ -336,10 +336,10 @@
         rewardRange: (minH, maxH) => `Добыча: ${minH}–${maxH} 🍯`,
         btnSend: (min) => `🚀 Отправить на ${min} мин`,
         btnBusy: 'Пчела уже в походе',
-        btnLocked: '🔒 Нужна прокачка в Доме',
+        btnLocked: '🔒 Нужен Эванс в Доме (15 🥖 на 7 дней)',
         startedOk: (name, min) => `Пчела отправилась в поход «${name}» на ${min} мин!`,
         collectedOk: (honey) => `Пчела вернулась и принесла ${honey} мёда!`,
-        mHouse: '🏠 Дом (улучшить поход)',
+        mHouse: '🏠 Дом (активировать Эванса)',
         mPaseka: '🏡 Посёлок',
         mHome: '↩️ На главную'
       },
@@ -349,7 +349,7 @@
         lblHoney: '🍯 Мед на складі:',
         lblMaxTime: '⏱️ Доступний похід:',
         max180: 'до 180 хв',
-        max360: 'до 360 хв',
+        max360: 'до 360 хв (Еванс активний)',
         activeFlightTitle: (name) => `🐝 Бджола у польоті: ${name}`,
         activeFlightDone: (name) => `🎉 Бджола повернулася: ${name}`,
         activeMeta: (min, honey) => `Тривалість: ${min} хв · Здобич: ~${honey} 🍯`,
@@ -359,10 +359,10 @@
         rewardRange: (minH, maxH) => `Здобич: ${minH}–${maxH} 🍯`,
         btnSend: (min) => `🚀 Відправити на ${min} хв`,
         btnBusy: 'Бджола вже у поході',
-        btnLocked: '🔒 Потрібне покращення в Будинку',
+        btnLocked: '🔒 Потрібен Еванс у Будинку (15 🥖 на 7 днів)',
         startedOk: (name, min) => `Бджола вирушила у похід «${name}» на ${min} хв!`,
         collectedOk: (honey) => `Бджола повернулася і принесла ${honey} меду!`,
-        mHouse: '🏠 Будинок (покращити похід)',
+        mHouse: '🏠 Будинок (активувати Еванса)',
         mPaseka: '🏡 Селище',
         mHome: '↩️ На головну'
       }
@@ -373,16 +373,47 @@
 
     const flightKey = `bp_bee_flight_${player.id}`;
     const homeKey = `bp_home_state_${player.id}`;
+    let evansExpiresAt = 0;
 
-    function isFlight360Unlocked() {
+    function readLocalEvansExpiry() {
       try {
         const raw = localStorage.getItem(homeKey);
-        if (!raw) return false;
+        if (!raw) return 0;
         const parsed = JSON.parse(raw);
-        return Boolean(parsed?.beeFlight360Unlocked || Number(parsed?.beeFlightLvl) >= 1);
+        return Number(parsed?.evansExpiresAt) || 0;
       } catch (_) {
-        return false;
+        return 0;
       }
+    }
+
+    async function syncEvansFromCloud() {
+      evansExpiresAt = readLocalEvansExpiry();
+      if (!player?.id) return;
+      try {
+        const { data, error } = await supabase
+          .from('player_history')
+          .select('details, id')
+          .eq('player_id', player.id)
+          .eq('kind', 'home_state')
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
+          const det = typeof data[0].details === 'string' ? JSON.parse(data[0].details) : data[0].details;
+          if (det?.home) {
+            evansExpiresAt = Number(det.home.evansExpiresAt) || 0;
+            try {
+              localStorage.setItem(homeKey, JSON.stringify(det.home));
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+    }
+
+    function isEvansActive(nowMs = Date.now()) {
+      const localExp = readLocalEvansExpiry();
+      const maxExp = Math.max(evansExpiresAt, localExp);
+      return maxExp > nowMs;
     }
 
     function calcRouteRange(route, level) {
@@ -459,6 +490,7 @@
       } catch (_) {}
     }
 
+    await syncEvansFromCloud();
     let currentFlight = await loadFlightState();
     let busy = false;
 
@@ -474,7 +506,7 @@
       const nowMs = Date.now();
       const lvl = resolveEffectiveLevel(player);
       const honey = Number(player.honey) || 0;
-      const unlocked360 = isFlight360Unlocked();
+      const evansOn = isEvansActive(nowMs);
 
       document.documentElement.lang = lang;
       document.getElementById('sec-title').textContent = d.secTitle;
@@ -483,7 +515,7 @@
       document.getElementById('lbl-max-time').textContent = d.lblMaxTime;
       document.getElementById('val-lvl').textContent = String(lvl);
       document.getElementById('val-honey').textContent = String(honey);
-      document.getElementById('val-max-time').textContent = unlocked360 ? d.max360 : d.max180;
+      document.getElementById('val-max-time').textContent = evansOn ? d.max360 : d.max180;
 
       document.getElementById('m-house').textContent = d.mHouse;
       document.getElementById('m-paseka').textContent = d.mPaseka;
@@ -521,7 +553,7 @@
       const inFlight = Boolean(currentFlight && currentFlight.endsAt);
 
       document.getElementById('routes-list').innerHTML = ROUTES.map((route) => {
-        const locked = Boolean(route.requiresHomeUpgrade && !unlocked360);
+        const locked = Boolean(route.requiresEvans && !evansOn);
         const { minH, maxH } = calcRouteRange(route, lvl);
         const title = route.name[lang] || route.name.ru;
         const desc = route.desc[lang] || route.desc.ru;
@@ -557,7 +589,7 @@
         const minutes = Number(startBtn.getAttribute('data-start-min'));
         const route = ROUTES.find((r) => r.minutes === minutes);
         if (!route || currentFlight) return;
-        if (route.requiresHomeUpgrade && !isFlight360Unlocked()) return;
+        if (route.requiresEvans && !isEvansActive()) return;
 
         const lang = getLang();
         const d = I18N[lang] || I18N.ru;
