@@ -280,18 +280,6 @@
         <span id="m-inv">🎒 Инвентарь</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="./paseka.html">
-        <span id="m-pasika">🏡 Пасека</span>
-        <span class="menu-arrow">&gt;&gt;</span>
-      </a>
-      <a class="menu-item" href="./home.html">
-        <span id="m-home-house">🏠 Дом</span>
-        <span class="menu-arrow">&gt;&gt;</span>
-      </a>
-      <a class="menu-item" href="./druid.html">
-        <span id="m-druid">🌿 Друид</span>
-        <span class="menu-arrow">&gt;&gt;</span>
-      </a>
       <a class="menu-item" href="../game.html">
         <span id="m-home">↩️ Главная</span>
         <span class="menu-arrow">&gt;&gt;</span>
@@ -306,7 +294,16 @@
       { id: 'weapons', icon: '🗡️', nameRu: 'Оружие', nameUa: 'Зброя' },
       { id: 'armor', icon: '🦺', nameRu: 'Доспехи', nameUa: 'Обладунки' },
       { id: 'helmets', icon: '⛑️', nameRu: 'Шлемы', nameUa: 'Шоломи' },
-      { id: 'shields', icon: '🛡️', nameRu: 'Щиты', nameUa: 'Щити' }
+      { id: 'shields', icon: '🛡️', nameRu: 'Щиты', nameUa: 'Щити' },
+      { id: 'gloves', icon: '🧤', nameRu: 'Перчатки', nameUa: 'Рукавиці' },
+      { id: 'legs', icon: '🩳', nameRu: 'Поножи', nameUa: 'Поножі' },
+      { id: 'wings', icon: '🪽', nameRu: 'Шлейки', nameUa: 'Шлейки' },
+      { id: 'gifts', icon: '🎁', nameRu: 'Подарки', nameUa: 'Подарунки' },
+      { id: 'curses', icon: '💀', nameRu: 'Проклятия', nameUa: 'Прокляття' },
+      { id: 'amulets', icon: '📿', nameRu: 'Амулеты', nameUa: 'Амулети' },
+      { id: 'collars', icon: '🪢', nameRu: 'Ошейники', nameUa: 'Нашийники' },
+      { id: 'chests', icon: '🧰', nameRu: 'Сундуки', nameUa: 'Скрині' },
+      { id: 'city', icon: '🏘️', nameRu: 'Город', nameUa: 'Місто' }
     ];
 
     const ITEMS_BY_CAT = {
@@ -339,6 +336,46 @@
         { id: 'shd_1', slot: 'shield', name: 'Липовый щит', reqLvl: 3, healHp: 0, str: 0, def: 1, dex: 0, luck: 0, priceHoney: 100 },
         { id: 'shd_5', slot: 'shield', name: 'Крупный сотовый щит', reqLvl: 5, healHp: 0, str: 2, def: 1, dex: 1, luck: -3, priceHoney: 370 },
         { id: 'shd_9', slot: 'shield', name: 'Щит янтарного роя', reqLvl: 9, healHp: 0, str: 4, def: 10, dex: 3, luck: -5, priceHoney: 930 }
+      ],
+      gloves: [
+        { id: 'glv_1', slot: 'gloves', name: 'Перчатки сборщика', reqLvl: 1, healHp: 0, str: 2, def: 1, dex: 3, luck: 2, priceHoney: 14 },
+        { id: 'glv_5', slot: 'gloves', name: 'Перчатки ловкого пчеловода', reqLvl: 5, healHp: 0, str: 6, def: 3, dex: 9, luck: 6, priceHoney: 68 },
+        { id: 'glv_9', slot: 'gloves', name: 'Перчатки мастера нектара', reqLvl: 9, healHp: 0, str: 12, def: 7, dex: 16, luck: 12, priceHoney: 175 }
+      ],
+      legs: [
+        { id: 'leg_1', slot: 'legs', name: 'Поножи лугового бегуна', reqLvl: 1, healHp: 0, str: 1, def: 2, dex: 3, luck: 1, priceHoney: 14 },
+        { id: 'leg_5', slot: 'legs', name: 'Поножи быстрого трутня', reqLvl: 5, healHp: 0, str: 4, def: 7, dex: 9, luck: 5, priceHoney: 66 },
+        { id: 'leg_10', slot: 'legs', name: 'Поножи лесного вихря', reqLvl: 10, healHp: 0, str: 9, def: 15, dex: 18, luck: 11, priceHoney: 205 }
+      ],
+      wings: [
+        { id: 'wng_1', slot: 'wings', name: 'Шлейка рабочего пчелёнка', reqLvl: 1, healHp: 0, str: 2, def: 1, dex: 4, luck: 2, priceHoney: 18 },
+        { id: 'wng_5', slot: 'wings', name: 'Крылья медоносного ветра', reqLvl: 5, healHp: 0, str: 7, def: 4, dex: 11, luck: 7, priceHoney: 80 },
+        { id: 'wng_10', slot: 'wings', name: 'Крылья златокрылой матки', reqLvl: 10, healHp: 0, str: 15, def: 10, dex: 22, luck: 15, priceHoney: 240 }
+      ],
+      gifts: [
+        { id: 'gft_1', slot: 'gift', name: 'Банка свежего мёда', reqLvl: 1, healHp: 0, str: 1, def: 1, dex: 1, luck: 4, priceHoney: 12 },
+        { id: 'gft_6', slot: 'gift', name: 'Подарок лесного духа', reqLvl: 6, healHp: 0, str: 5, def: 5, dex: 5, luck: 12, priceHoney: 95 }
+      ],
+      curses: [
+        { id: 'crs_2', slot: 'curse', name: 'Проклятие осиного жала', reqLvl: 2, healHp: 0, str: 6, def: 0, dex: 3, luck: 4, priceHoney: 28 },
+        { id: 'crs_7', slot: 'curse', name: 'Проклятие дикого шершня', reqLvl: 7, healHp: 0, str: 16, def: 2, dex: 8, luck: 9, priceHoney: 135 }
+      ],
+      amulets: [
+        { id: 'amu_1', slot: 'amulet', name: 'Янтарный амулет удачи', reqLvl: 1, healHp: 0, str: 1, def: 1, dex: 1, luck: 5, priceHoney: 18 },
+        { id: 'amu_5', slot: 'amulet', name: 'Кулон клеверного листа', reqLvl: 5, healHp: 0, str: 4, def: 4, dex: 5, luck: 11, priceHoney: 76 },
+        { id: 'amu_10', slot: 'amulet', name: 'Амулет счастливой пасеки', reqLvl: 10, healHp: 0, str: 10, def: 10, dex: 12, luck: 22, priceHoney: 215 }
+      ],
+      collars: [
+        { id: 'col_1', slot: 'collar', name: 'Ошейник стража улья', reqLvl: 1, healHp: 0, str: 1, def: 3, dex: 1, luck: 2, priceHoney: 15 },
+        { id: 'col_6', slot: 'collar', name: 'Ошейник вожака роя', reqLvl: 6, healHp: 0, str: 6, def: 10, dex: 6, luck: 8, priceHoney: 90 }
+      ],
+      chests: [
+        { id: 'chs_2', slot: 'chest', name: 'Малый восковой сундук', reqLvl: 2, healHp: 0, str: 3, def: 3, dex: 3, luck: 5, priceHoney: 25 },
+        { id: 'chs_7', slot: 'chest', name: 'Большой медовый сундук', reqLvl: 7, healHp: 0, str: 10, def: 10, dex: 10, luck: 14, priceHoney: 145 }
+      ],
+      city: [
+        { id: 'cit_1', slot: 'city', name: 'Навес над пасекой', reqLvl: 1, healHp: 0, str: 2, def: 4, dex: 1, luck: 3, priceHoney: 22 },
+        { id: 'cit_5', slot: 'city', name: 'Цветочная аллея у дома', reqLvl: 5, healHp: 0, str: 6, def: 8, dex: 6, luck: 10, priceHoney: 85 }
       ]
     };
 
@@ -363,9 +400,6 @@
         noSlots: 'Нет свободных мест в инвентаре! Улучшите Хранилище в Доме.',
         boughtOk: (name) => `Куплено «${name}» — предмет отправлен в мешок инвентаря!`,
         mInv: '🎒 Инвентарь',
-        mPasika: '🏡 Пасека',
-        mHomeHouse: '🏠 Дом',
-        mDruid: '🌿 Друид',
         mHome: '↩️ Главная'
       },
       ua: {
@@ -388,9 +422,6 @@
         noSlots: 'Немає вільних місць в інвентарі! Покращте Сховище в Будинку.',
         boughtOk: (name) => `Куплено «${name}» — предмет відправлено в мішок інвентаря!`,
         mInv: '🎒 Інвентар',
-        mPasika: '🏡 Пасіка',
-        mHomeHouse: '🏠 Будинок',
-        mDruid: '🌿 Друїд',
         mHome: '↩️ Головна'
       }
     };
@@ -558,9 +589,6 @@
       document.getElementById('w-honey').textContent = `🍯 ${honey}`;
       document.getElementById('w-slots').textContent = `📦 ${usedSlots} / ${maxSlots}`;
       document.getElementById('m-inv').textContent = d.mInv;
-      document.getElementById('m-pasika').textContent = d.mPasika;
-      document.getElementById('m-home-house').textContent = d.mHomeHouse;
-      document.getElementById('m-druid').textContent = d.mDruid;
       document.getElementById('m-home').textContent = d.mHome;
 
       const viewCats = document.getElementById('view-categories');
