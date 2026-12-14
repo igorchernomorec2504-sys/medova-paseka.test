@@ -328,7 +328,7 @@
       {
         key: 'defense',
         colIndex: 1,
-        field: 'defence',
+        field: 'defense',
         baseVal: 5,
         stepGain: 1,
         icon: '🛡️',
@@ -415,9 +415,9 @@
 
     function getStatValue(item) {
       if (item.key === 'defense') {
-        const val = player.defence !== undefined && player.defence !== null
-          ? player.defence
-          : (player.defense !== undefined && player.defense !== null ? player.defense : player.power);
+        const val = player.defense !== undefined && player.defense !== null
+          ? player.defense
+          : player.power;
         return Number(val ?? item.baseVal);
       }
       return Number(player[item.field] ?? item.baseVal);
