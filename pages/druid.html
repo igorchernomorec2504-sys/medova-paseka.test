@@ -112,12 +112,6 @@
       font-weight: 700;
       color: #ffffff;
     }
-    .buff-price {
-      font-size: 12px;
-      font-weight: 700;
-      color: #ffd55a;
-      white-space: nowrap;
-    }
     .buff-desc {
       font-size: 12px;
       color: #b7c8de;
@@ -132,21 +126,51 @@
       color: #9fb2c9;
       font-weight: 400;
     }
-    .btn {
-      margin-top: 2px;
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 6px;
-      border: 1px solid #395370;
+    .buff-footer {
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid #24364a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+    .price-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(246, 196, 69, 0.14);
+      border: 1px solid rgba(246, 196, 69, 0.55);
+      color: #ffd55a;
       font-size: 12px;
       font-weight: 700;
+      letter-spacing: 0.3px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 7px;
+      border: 1px solid #4c6f96;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
       cursor: pointer;
-      color: #eef3fa;
-      background: linear-gradient(180deg, #24384f 0%, #182636 100%);
+      color: #fff8dc;
+      background: linear-gradient(180deg, #2d4766 0%, #1a2a3d 100%);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+    .btn.extend {
+      border-color: #58b878;
+      color: #caffdb;
+      background: linear-gradient(180deg, #215238 0%, #143323 100%);
     }
     .btn:hover:not(:disabled) {
       border-color: #f6c445;
       color: #ffd55a;
+      filter: brightness(1.08);
     }
     .btn:disabled {
       opacity: 0.45;
@@ -325,10 +349,12 @@
         regenBigCube: '1 бой / 5 мин (до 6)',
         activeLeft: (h, m, s) => `Активно ещё ${h}ч ${m}м ${s}с`,
         inactive: 'Не активно',
-        btnBuy: (cost) => `Купить (${cost} 🥖)`,
-        btnActive: 'Уже активно',
+        priceTag: (cost) => `Стоимость: ${cost} 🥖`,
+        btnBuy: (hours) => `✨ Купить (+${hours}ч)`,
+        btnExtend: (hours) => `♻️ Продлить (+${hours}ч)`,
         noPerga: 'Недостаточно перги!',
-        boughtOk: (name, hours) => `«${name}» активирован на ${hours} ч. (+35% к статам на время действия)!`,
+        boughtOk: (name, hours) => `«${name}» активирован (+${hours} ч.)!`,
+        extendedOk: (name, hours) => `«${name}» продлён ещё на ${hours} ч.!`,
         saveErr: 'Ошибка сохранения в базу: ',
         mPaseka: '🏡 Пасека',
         mHomeHouse: '🏠 Дом',
@@ -347,10 +373,12 @@
         regenBigCube: '1 бій / 5 хв (до 6)',
         activeLeft: (h, m, s) => `Активно ще ${h}год ${m}хв ${s}с`,
         inactive: 'Не активно',
-        btnBuy: (cost) => `Купити (${cost} 🥖)`,
-        btnActive: 'Вже активно',
+        priceTag: (cost) => `Вартість: ${cost} 🥖`,
+        btnBuy: (hours) => `✨ Купити (+${hours}год)`,
+        btnExtend: (hours) => `♻️ Продовжити (+${hours}год)`,
         noPerga: 'Недостатньо перги!',
-        boughtOk: (name, hours) => `«${name}» активовано на ${hours} год. (+35% до статів на час дії)!`,
+        boughtOk: (name, hours) => `«${name}» активовано (+${hours} год.)!`,
+        extendedOk: (name, hours) => `«${name}» продовжено ще на ${hours} год.!`,
         saveErr: 'Помилка збереження у базу: ',
         mPaseka: '🏡 Пасіка',
         mHomeHouse: '🏠 Будинок',
@@ -632,20 +660,28 @@
         const rem = formatRemaining(expMs - nowMs);
         const title = item.title[lang] || item.title.ru;
         const desc = item.desc[lang] || item.desc.ru;
+        const canAfford = perga >= item.cost;
 
         return `
           <div class="buff-card">
             <div class="buff-top">
               <span class="buff-title">${title}</span>
-              <span class="buff-price">${item.cost} 🥖</span>
             </div>
             <div class="buff-desc">${desc}</div>
             <div class="buff-status ${isActive ? '' : 'inactive'}">
               ${isActive ? d.activeLeft(rem.h, rem.m, rem.s) : d.inactive}
             </div>
-            <button type="button" class="btn" data-buy="${item.id}" ${busy || isActive || perga < item.cost ? 'disabled' : ''}>
-              ${isActive ? d.btnActive : d.btnBuy(item.cost)}
-            </button>
+            <div class="buff-footer">
+              <span class="price-badge">${d.priceTag(item.cost)}</span>
+              <button
+                type="button"
+                class="btn ${isActive ? 'extend' : ''}"
+                data-buy="${item.id}"
+                ${busy || !canAfford ? 'disabled' : ''}
+              >
+                ${isActive ? d.btnExtend(item.hours) : d.btnBuy(item.cost)}
+              </button>
+            </div>
           </div>
         `;
       }).join('');
@@ -666,14 +702,17 @@
       busy = true;
       renderAll();
       try {
-        if ((Number(buffs[item.field]) || 0) > nowMs) return;
         if (perga < item.cost) {
           showMsg(d.noPerga, 'err');
           return;
         }
 
+        const prevExp = Number(buffs[item.field]) || 0;
+        const wasActive = prevExp > nowMs;
+        const baseTime = wasActive ? prevExp : nowMs;
+
         await updatePlayer({ perga: perga - item.cost });
-        buffs[item.field] = nowMs + item.hours * HOUR_MS;
+        buffs[item.field] = baseTime + item.hours * HOUR_MS;
 
         if (item.id === 'small_cube' || item.id === 'big_cube') {
           buffs.fights = CUBE_MAX_FIGHTS;
@@ -685,10 +724,11 @@
         const saved = await persistBuffsToCloud(buffs);
 
         const title = item.title[lang] || item.title.ru;
+        const msgText = wasActive ? d.extendedOk(title, item.hours) : d.boughtOk(title, item.hours);
         if (!saved.ok && saved.error) {
-          showMsg(`${d.boughtOk(title, item.hours)} (${d.saveErr}${saved.error})`, 'err');
+          showMsg(`${msgText} (${d.saveErr}${saved.error})`, 'err');
         } else {
-          showMsg(d.boughtOk(title, item.hours), 'ok');
+          showMsg(msgText, 'ok');
         }
       } finally {
         busy = false;
