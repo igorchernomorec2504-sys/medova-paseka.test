@@ -679,7 +679,7 @@
                 data-buy="${item.id}"
                 ${busy || !canAfford ? 'disabled' : ''}
               >
-                ${isActive ? d.btnExtend(item.hours) : d.btnBuy(item.cost)}
+                ${isActive ? d.btnExtend(item.hours) : d.btnBuy(item.cost, item.hours)}
               </button>
             </div>
           </div>
