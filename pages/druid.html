@@ -258,7 +258,16 @@
 
   <script type="module">
     import { supabase } from '../assets/supabase.js';
-    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
+    import {
+      initGamePage,
+      mountHud,
+      getLang,
+      getLocalDruidBuffs,
+      saveLocalDruidBuffs,
+      saveLocalBattleState,
+      computeSyncedBattleState,
+      refreshHudBattleDisplay
+    } from '../assets/ui.js';
 
     const HOUR_MS = 60 * 60 * 1000;
     const BASE_MAX_FIGHTS = 3;
@@ -390,8 +399,6 @@
     let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
-    const buffKey = `bp_druid_buffs_${player.id}`;
-
     function getCubeMode(st, nowMs = Date.now()) {
       const bigExp = Number(st?.bigCubeExpiresAt) || 0;
       const smallExp = Number(st?.smallCubeExpiresAt) || 0;
@@ -422,10 +429,10 @@
     }
 
     function defaultBuffs() {
-      const rawFights = Number(player.battles_left ?? player.fights_left ?? BASE_MAX_FIGHTS);
+      const synced = computeSyncedBattleState(player, Date.now(), null);
       return {
-        fights: Math.max(0, Math.min(BASE_MAX_FIGHTS, Number.isFinite(rawFights) ? rawFights : BASE_MAX_FIGHTS)),
-        lastFightTickMs: Date.now(),
+        fights: synced.battlesLeft,
+        lastFightTickMs: synced.nextRegenAt ? synced.nextRegenAt - synced.regenStepMs : Date.now(),
         druidExpiresAt: 0,
         smallCubeExpiresAt: 0,
         bigCubeExpiresAt: 0,
@@ -440,8 +447,8 @@
       const def = defaultBuffs();
       if (!raw || typeof raw !== 'object') return def;
       const st = {
-        fights: Math.max(0, Number(raw.fights) || 0),
-        lastFightTickMs: Number(raw.lastFightTickMs) || Date.now(),
+        fights: Number.isFinite(Number(raw.fights)) ? Math.max(0, Number(raw.fights)) : def.fights,
+        lastFightTickMs: Number(raw.lastFightTickMs) || def.lastFightTickMs,
         druidExpiresAt: Number(raw.druidExpiresAt) || 0,
         smallCubeExpiresAt: Number(raw.smallCubeExpiresAt) || 0,
         bigCubeExpiresAt: Number(raw.bigCubeExpiresAt) || 0,
@@ -455,42 +462,41 @@
       return st;
     }
 
-    function loadLocalBuffs() {
-      try {
-        const raw = localStorage.getItem(buffKey);
-        return raw ? normalizeBuffs(JSON.parse(raw)) : null;
-      } catch (_) {
-        return null;
-      }
+    function syncBuffsWithSharedBattleState(st, nowMs = Date.now()) {
+      const normalized = normalizeBuffs(st);
+      const synced = computeSyncedBattleState(player, nowMs, normalized);
+      return {
+        ...normalized,
+        fights: synced.battlesLeft,
+        lastFightTickMs: synced.nextRegenAt ? synced.nextRegenAt - synced.regenStepMs : nowMs
+      };
     }
 
-    function saveLocalBuffs(st) {
-      try {
-        const clean = normalizeBuffs(st);
-        const nowMs = Date.now();
-        const cube = getCubeMode(clean, nowMs);
-        const anyActive =
-          cube.mode !== 'none' ||
-          clean.smallStrExpiresAt > nowMs ||
-          clean.bigStrExpiresAt > nowMs ||
-          clean.smallDefExpiresAt > nowMs ||
-          clean.bigDefExpiresAt > nowMs;
-        const maxExp = Math.max(
-          clean.smallCubeExpiresAt,
-          clean.bigCubeExpiresAt,
-          clean.smallStrExpiresAt,
-          clean.bigStrExpiresAt,
-          clean.smallDefExpiresAt,
-          clean.bigDefExpiresAt
-        );
-        clean.druidExpiresAt = anyActive ? maxExp : 0;
-        localStorage.setItem(buffKey, JSON.stringify(clean));
-      } catch (_) {}
+    function saveBuffsSnapshot(st) {
+      const clean = syncBuffsWithSharedBattleState(st, Date.now());
+      const nowMs = Date.now();
+      const cube = getCubeMode(clean, nowMs);
+      const anyActive =
+        cube.mode !== 'none' ||
+        clean.smallStrExpiresAt > nowMs ||
+        clean.bigStrExpiresAt > nowMs ||
+        clean.smallDefExpiresAt > nowMs ||
+        clean.bigDefExpiresAt > nowMs;
+      const maxExp = Math.max(
+        clean.smallCubeExpiresAt,
+        clean.bigCubeExpiresAt,
+        clean.smallStrExpiresAt,
+        clean.bigStrExpiresAt,
+        clean.smallDefExpiresAt,
+        clean.bigDefExpiresAt
+      );
+      clean.druidExpiresAt = anyActive ? maxExp : 0;
+      saveLocalDruidBuffs(player.id, clean);
+      return clean;
     }
 
     async function persistBuffsToCloud(st) {
-      const clean = normalizeBuffs(st);
-      saveLocalBuffs(clean);
+      const clean = saveBuffsSnapshot(st);
       if (!player?.id) return { ok: false, error: 'No player id' };
 
       try {
@@ -510,8 +516,8 @@
     }
 
     async function loadBuffs() {
-      const localSt = loadLocalBuffs();
-      if (!player?.id) return localSt || defaultBuffs();
+      const localSt = getLocalDruidBuffs(player?.id);
+      if (!player?.id) return syncBuffsWithSharedBattleState(localSt || defaultBuffs());
 
       try {
         const { data, error } = await supabase
@@ -529,34 +535,16 @@
             typeof data[0].druid_buffs === 'string'
               ? JSON.parse(data[0].druid_buffs)
               : data[0].druid_buffs;
-          const cloudSt = normalizeBuffs(rawBuffs);
-          saveLocalBuffs(cloudSt);
+          const cloudSt = syncBuffsWithSharedBattleState(rawBuffs);
+          saveLocalDruidBuffs(player.id, cloudSt);
           return cloudSt;
         }
       } catch (_) {}
 
-      return localSt || defaultBuffs();
+      return syncBuffsWithSharedBattleState(localSt || defaultBuffs());
     }
 
-    function tickFights(st, nowMs = Date.now()) {
-      const { maxFights, regenMs } = getCubeMode(st, nowMs);
-      let fights = Math.min(maxFights, Number(st.fights) || 0);
-      let tick = Number(st.lastFightTickMs) || nowMs;
-
-      if (fights < maxFights && nowMs > tick) {
-        const gained = Math.floor((nowMs - tick) / regenMs);
-        if (gained > 0) {
-          fights = Math.min(maxFights, fights + gained);
-          tick = tick + gained * regenMs;
-        }
-      }
-      if (fights >= maxFights) {
-        tick = nowMs;
-      }
-      return { ...st, fights, lastFightTickMs: tick };
-    }
-
-    let buffs = tickFights(await loadBuffs());
+    let buffs = syncBuffsWithSharedBattleState(await loadBuffs());
     let busy = false;
 
     function showMsg(text, type = 'ok') {
@@ -592,19 +580,33 @@
         st.smallDefExpiresAt > nowMs ||
         st.bigDefExpiresAt > nowMs;
 
+      const synced = computeSyncedBattleState(
+        {
+          ...player,
+          battles_left: st.fights,
+          druid_active: anyActive
+        },
+        nowMs,
+        st
+      );
+
+      saveLocalBattleState(player.id, synced.battlesLeft, synced.nextRegenAt);
+
       const updates = {};
-      if ('battles_left' in player) updates.battles_left = st.fights;
-      if ('fights_left' in player) updates.fights_left = st.fights;
+      if ('battles_left' in player) updates.battles_left = synced.battlesLeft;
+      if ('fights_left' in player) updates.fights_left = synced.battlesLeft;
       if ('battles_reset_at' in player) {
-        updates.battles_reset_at =
-          st.fights < cube.maxFights
-            ? new Date(st.lastFightTickMs + cube.regenMs).toISOString()
-            : null;
+        updates.battles_reset_at = synced.nextRegenAt
+          ? new Date(synced.nextRegenAt).toISOString()
+          : null;
       }
       if ('druid_active' in player) updates.druid_active = anyActive;
 
       if (Object.keys(updates).length > 0) {
         await updatePlayer(updates);
+      } else {
+        player = { ...player, ...updates };
+        refreshHudBattleDisplay(player, nowMs, st);
       }
     }
 
@@ -620,12 +622,17 @@
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const nowMs = Date.now();
-      buffs = tickFights(buffs, nowMs);
-      saveLocalBuffs(buffs);
+      buffs = syncBuffsWithSharedBattleState(buffs, nowMs);
+      saveBuffsSnapshot(buffs);
 
+      const synced = computeSyncedBattleState(player, nowMs, buffs);
       const cube = getCubeMode(buffs, nowMs);
       const temps = getTempBonusAmounts(buffs, nowMs);
       const perga = Number(player.perga) || 0;
+
+      player.battles_left = synced.battlesLeft;
+      player.battles_reset_at = synced.nextRegenAt ? new Date(synced.nextRegenAt).toISOString() : null;
+      refreshHudBattleDisplay(player, nowMs, buffs);
 
       document.documentElement.lang = lang;
       document.getElementById('sec-title').textContent = d.secTitle;
@@ -636,7 +643,7 @@
       document.getElementById('lbl-temp-def').textContent = d.lblTempDef;
 
       document.getElementById('val-perga').textContent = String(perga);
-      document.getElementById('val-fights').textContent = `${buffs.fights} / ${cube.maxFights}`;
+      document.getElementById('val-fights').textContent = `${synced.battlesLeft} / ${synced.maxBattles}`;
 
       let regenLabel = d.regenBase;
       if (cube.mode === 'big') regenLabel = d.regenBigCube;
@@ -717,9 +724,12 @@
         if (item.id === 'small_cube' || item.id === 'big_cube') {
           buffs.fights = CUBE_MAX_FIGHTS;
           buffs.lastFightTickMs = nowMs;
+          player.battles_left = CUBE_MAX_FIGHTS;
+          player.battles_reset_at = null;
+          saveLocalBattleState(player.id, CUBE_MAX_FIGHTS, null);
         }
 
-        buffs = tickFights(buffs, nowMs);
+        buffs = syncBuffsWithSharedBattleState(buffs, nowMs);
         await syncPlayerBattlesAndActiveFlag(buffs, nowMs);
         const saved = await persistBuffsToCloud(buffs);
 
