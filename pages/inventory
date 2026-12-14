@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пчелиные Войны — Инвентарь</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #14171d;
+      color: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: calc(100vh - 86px);
+      background: #101d2c;
+      border-left: 1px solid #263545;
+      border-right: 1px solid #263545;
+      display: flex;
+      flex-direction: column;
+    }
+    .top-brand {
+      padding: 8px 12px 4px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #f6c445;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      background: linear-gradient(180deg, #1b3047 0%, #101d2c 100%);
+    }
+    .sec-head {
+      padding: 6px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #8cc9ff;
+      background: linear-gradient(90deg, rgba(24,45,70,0.2) 0%, rgba(48,88,134,0.65) 50%, rgba(24,45,70,0.2) 100%);
+      border-top: 1px solid #2a4766;
+      border-bottom: 1px solid #2a4766;
+    }
+    .inv-top-info {
+      padding: 8px 12px;
+      background: #152538;
+      border-bottom: 1px solid #233a54;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .inv-hint {
+      font-size: 12px;
+      color: #c5d6ea;
+    }
+    .inv-slots-line {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffd55a;
+      font-variant-numeric: tabular-nums;
+    }
+    .inv-slots-line a {
+      color: #7cc4ff;
+      text-decoration: none;
+      margin-left: 4px;
+    }
+    .banner-msg {
+      margin: 8px 12px 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+    }
+    .banner-msg.ok {
+      display: block;
+      background: rgba(46, 160, 67, 0.22);
+      border: 1px solid #3fb950;
+      color: #7ee787;
+    }
+    .banner-msg.err {
+      display: block;
+      background: rgba(229, 72, 77, 0.22);
+      border: 1px solid #e5484d;
+      color: #ff9aa2;
+    }
+    .slots-grid {
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      background: #122030;
+    }
+    .slot-box {
+      background: #17283c;
+      border: 1px solid #304c6b;
+      border-radius: 7px;
+      padding: 7px 6px;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      cursor: pointer;
+      color: #e2ecf8;
+    }
+    .slot-box.equipped {
+      border-color: #f6c445;
+      background: linear-gradient(180deg, #243952 0%, #162538 100%);
+    }
+    .slot-box.empty {
+      opacity: 0.72;
+      cursor: default;
+    }
+    .slot-ico {
+      font-size: 18px;
+      line-height: 1.1;
+    }
+    .slot-kind {
+      font-size: 10px;
+      color: #9cb6d4;
+    }
+    .slot-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffd55a;
+      word-break: break-word;
+    }
+    .items-section {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .empty-note {
+      font-size: 12px;
+      color: #9cb6d4;
+      text-align: center;
+      padding: 8px 4px;
+    }
+    .item-card {
+      background: #152538;
+      border: 1px solid #2a4563;
+      border-radius: 8px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .item-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .item-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #7cc4ff;
+    }
+    .item-cnt {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffd55a;
+      font-variant-numeric: tabular-nums;
+    }
+    .item-line {
+      font-size: 12px;
+      color: #e2ecf8;
+      font-variant-numeric: tabular-nums;
+    }
+    .item-line.req-ok {
+      color: #7ee787;
+      font-weight: 700;
+    }
+    .item-line.req-bad {
+      color: #ff9aa2;
+      font-weight: 700;
+    }
+    .item-actions {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #4973a3;
+      background: linear-gradient(180deg, #2b4d75 0%, #182b42 100%);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: #f6c445;
+      color: #ffd55a;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-use {
+      background: linear-gradient(180deg, #2d5a36 0%, #1c3b23 100%);
+      border-color: #3fb950;
+    }
+    .btn-drop {
+      background: linear-gradient(180deg, #4f2629 0%, #2e1517 100%);
+      border-color: #9e474e;
+    }
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      margin-top: auto;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      color: #eef3fa;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #1d324a 0%, #132132 100%);
+      border-top: 1px solid #2b4666;
+      border-bottom: 1px solid #0a121c;
+    }
+    .menu-item:hover {
+      background: linear-gradient(180deg, #274261 0%, #1a2d44 100%);
+      color: #ffd55a;
+    }
+    .menu-arrow {
+      color: #6ab4ff;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="top-brand" id="brand-title">🐝 ПЧЕЛИНЫЕ ВОЙНЫ</div>
+    <div class="sec-head" id="sec-title">ИНВЕНТАРЬ</div>
+
+    <section class="inv-top-info">
+      <div class="inv-hint" id="inv-hint">Жми на вещь, чтобы надеть, снять или выпить зелье.</div>
+      <div class="inv-slots-line">
+        <span id="slots-text">Занято места: 0 / 10</span>
+        <a href="./home.html" id="increase-link">(увеличить в доме)</a>
+      </div>
+    </section>
+
+    <div class="banner-msg" id="banner-msg"></div>
+
+    <div class="sec-head" id="sec-equipped">Надето</div>
+    <section class="slots-grid" id="equipped-grid"></section>
+
+    <div class="sec-head" id="sec-consumables">Расходуемые</div>
+    <section class="items-section" id="consumables-list"></section>
+
+    <div class="sec-head" id="sec-bag">Мешок (Доступно)</div>
+    <section class="items-section" id="bag-list"></section>
+
+    <nav class="menu-stack">
+      <a class="menu-item" href="./lavka.html">
+        <span id="m-lavka">🛒 Лавка</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./stats.html">
+        <span id="m-stats">📊 Характеристики</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="./battles.html">
+        <span id="m-battles">⚔️ Бои</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" href="../game.html">
+        <span id="m-home">↩️ Главная</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+    </nav>
+  </div>
+
+  <script type="module">
+    const CATALOG = {
+      pot_str_1: { id: 'pot_str_1', slot: 'potion', name: 'Нектар силы пчелы', reqLvl: 5, healHp: 50, str: 0, def: 0, dex: 0, luck: 0, priceHoney: 50 },
+      pot_def_2: { id: 'pot_def_2', slot: 'potion', name: 'Настойка восковой защиты', reqLvl: 7, healHp: 100, str: 0, def: 0, dex: 0, luck: 0, priceHoney: 100 },
+      pot_dex_3: { id: 'pot_dex_3', slot: 'potion', name: 'Эликсир полёта шмеля', reqLvl: 10, healHp: 200, str: 0, def: 0, dex: 0, luck: 0, priceHoney: 200 },
+      pot_luck_5: { id: 'pot_luck_5', slot: 'potion', name: 'Цветочная роса везения', reqLvl: 12, healHp: 1000, str: 0, def: 0, dex: 0, luck: 0, priceHoney: 500 },
+
+      wep_1: { id: 'wep_1', slot: 'weapon', name: 'Жало разведчика', reqLvl: 1, healHp: 0, str: 1, def: 0, dex: 2, luck: 1, priceHoney: 50 },
+      wep_3: { id: 'wep_3', slot: 'weapon', name: 'Острое жало', reqLvl: 3, healHp: 0, str: 4, def: 0, dex: 2, luck: 2, priceHoney: 250 },
+      wep_5: { id: 'wep_5', slot: 'weapon', name: 'Тонкое жало', reqLvl: 5, healHp: 0, str: 6, def: 1, dex: 3, luck: 2, priceHoney: 470 },
+      wep_7: { id: 'wep_7', slot: 'weapon', name: 'Сверхспособное жало', reqLvl: 7, healHp: 0, str: 10, def: 2, dex: 5, luck: 4, priceHoney: 680 },
+      wep_10: { id: 'wep_10', slot: 'weapon', name: 'Королевское жало матки', reqLvl: 10, healHp: 0, str: 15, def: 7, dex: 8, luck: 6, priceHoney: 1250 },
+
+      arm_1: { id: 'arm_1', slot: 'armor', name: 'Восковые накидки', reqLvl: 1, healHp: 0, str: 0, def: 4, dex: 1, luck: 1, priceHoney: 100 },
+      arm_3: { id: 'arm_3', slot: 'armor', name: 'Сотовый панцирь', reqLvl: 3, healHp: 0, str: 1, def: 8, dex: 2, luck: 3, priceHoney: 270 },
+      arm_5: { id: 'arm_5', slot: 'armor', name: 'Прополисный доспех', reqLvl: 5, healHp: 0, str: 3, def: 10, dex: 2, luck: 3, priceHoney: 530 },
+      arm_10: { id: 'arm_10', slot: 'armor', name: 'Броня древнего улья', reqLvl: 10, healHp: 0, str: 5, def: 10, dex: 6, luck: 7, priceHoney: 970 },
+
+      hel_1: { id: 'hel_1', slot: 'helmet', name: 'Шапочка', reqLvl: 1, healHp: 0, str: 1, def: 1, dex: 0, luck: 0, priceHoney: 35 },
+      hel_4: { id: 'hel_4', slot: 'helmet', name: 'Шлем трутня-стража', reqLvl: 4, healHp: 0, str: 3, def: 2, dex: 1, luck: 0, priceHoney: 120 },
+      hel_8: { id: 'hel_8', slot: 'helmet', name: 'Венец медового короля', reqLvl: 8, healHp: 0, str: 7, def: 3, dex: 8, luck: 10, priceHoney: 630 },
+
+      shd_1: { id: 'shd_1', slot: 'shield', name: 'Липовый щит', reqLvl: 3, healHp: 0, str: 0, def: 1, dex: 0, luck: 0, priceHoney: 100 },
+      shd_5: { id: 'shd_5', slot: 'shield', name: 'Крупный сотовый щит', reqLvl: 5, healHp: 0, str: 2, def: 1, dex: 1, luck: -3, priceHoney: 370 },
+      shd_9: { id: 'shd_9', slot: 'shield', name: 'Щит янтарного роя', reqLvl: 9, healHp: 0, str: 4, def: 10, dex: 3, luck: -5, priceHoney: 930 }
+    };
+
+    const EQUIP_SLOTS = [
+      { slot: 'weapon', ico: '🗡️', label: 'Оружие' },
+      { slot: 'armor', ico: '🦺', label: 'Доспехи' },
+      { slot: 'helmet', ico: '⛑️', label: 'Шлем' },
+      { slot: 'shield', ico: '🛡️', label: 'Щит' }
+    ];
+
+    const I18N = {
+      ru: {
+        brand: '🐝 ПЧЕЛИНЫЕ ВОЙНЫ',
+        secTitle: 'ИНВЕНТАРЬ',
+        hint: 'Жми на вещь, чтобы надеть, снять или выпить зелье.',
+        slotsFmt: (used, max) => `Занято места: ${used} / ${max}`,
+        incLink: '(увеличить в доме)',
+        secEquipped: 'Надето',
+        secConsumables: 'Расходуемые',
+        secBag: 'Мешок (Доступно)',
+        emptySlot: 'Пусто',
+        tapToUnequip: 'Нажми, чтобы снять',
+        noConsumables: 'Зелий пока нет.',
+        noBag: 'В мешке пока нет предметов.',
+        reqLvl: (lvl) => `Уровень: ${lvl}`,
+        healLine: (hp) => `Восстанавливает: +${hp} ХП`,
+        strLine: (v) => `Сила: ${v > 0 ? `+${v}` : v}`,
+        defLine: (v) => `Защита: ${v > 0 ? `+${v}` : v}`,
+        dexLine: (v) => `Ловкость: ${v > 0 ? `+${v}` : v}`,
+        luckLine: (v) => `Везение: ${v > 0 ? `+${v}` : v}`,
+        priceLine: (p) => `Цена: ${p} мёда`,
+        btnEquip: 'Надеть',
+        btnUse: 'Выпить',
+        btnDrop: 'Выбросить',
+        needLvl: (lvl) => `Нужен ${lvl} ур.`,
+        equippedOk: (name) => `Надето: «${name}». Бонусы учтены!`,
+        unequippedOk: (name) => `Снято: «${name}» в мешок.`,
+        usedPotionOk: (name, healed) => `Выпито «${name}» (+${healed} ХП).`,
+        droppedOk: (name) => `Предмет «${name}» убран из мешка.`,
+        mLavka: '🛒 Лавка',
+        mStats: '📊 Характеристики',
+        mBattles: '⚔️ Бои',
+        mHome: '↩️ Главная'
+      },
+      ua: {
+        brand: '🐝 БДЖОЛИНІ ВІЙНИ',
+        secTitle: 'ІНВЕНТАР',
+        hint: 'Тисни на річ, щоб одягнути, зняти або випити зілля.',
+        slotsFmt: (used, max) => `Зайнято місця: ${used} / ${max}`,
+        incLink: '(збільшити в будинку)',
+        secEquipped: 'Одягнуто',
+        secConsumables: 'Витратні',
+        secBag: 'Мішок (Доступно)',
+        emptySlot: 'Порожньо',
+        tapToUnequip: 'Тисни, щоб зняти',
+        noConsumables: 'Зілля поки немає.',
+        noBag: 'У мішку поки немає предметів.',
+        reqLvl: (lvl) => `Рівень: ${lvl}`,
+        healLine: (hp) => `Відновлює: +${hp} ХП`,
+        strLine: (v) => `Сила: ${v > 0 ? `+${v}` : v}`,
+        defLine: (v) => `Захист: ${v > 0 ? `+${v}` : v}`,
+        dexLine: (v) => `Спритність: ${v > 0 ? `+${v}` : v}`,
+        luckLine: (v) => `Везіння: ${v > 0 ? `+${v}` : v}`,
+        priceLine: (p) => `Ціна: ${p} меду`,
+        btnEquip: 'Одягнути',
+        btnUse: 'Випити',
+        btnDrop: 'Викинути',
+        needLvl: (lvl) => `Потрібен ${lvl} рів.`,
+        equippedOk: (name) => `Одягнуто: «${name}». Бонуси враховано!`,
+        unequippedOk: (name) => `Знято: «${name}» у мішок.`,
+        usedPotionOk: (name, healed) => `Випито «${name}» (+${healed} ХП).`,
+        droppedOk: (name) => `Предмет «${name}» прибрано з мішка.`,
+        mLavka: '🛒 Лавка',
+        mStats: '📊 Характеристики',
+        mBattles: '⚔️ Бої',
+        mHome: '↩️ Головна'
+      }
+    };
+
+    let supabase = null;
+    let mountHudFn = null;
+    let getLangFn = () => 'ru';
+    let resolveLvlFn = (p) => Number(p?.level) || 1;
+    let player = { id: 'local', level: 1, hp_current: 100, hp_max: 100, honey: 0 };
+
+    // Состояние: equipped = { weapon: itemId|null, armor: itemId|null, helmet: itemId|null, shield: itemId|null }, bag = { [itemId]: qty }
+    let invState = {
+      equipped: { weapon: null, armor: null, helmet: null, shield: null },
+      bag: {}
+    };
+    let busy = false;
+
+    function getInvKey() {
+      return `bp_inventory_state_${player?.id || 'local'}`;
+    }
+
+    function getLavkaKey() {
+      return `bp_lavka_items_${player?.id || 'local'}`;
+    }
+
+    function getHomeKey() {
+      return `bp_home_state_${player?.id || 'local'}`;
+    }
+
+    function getMaxSlots() {
+      try {
+        const raw = localStorage.getItem(getHomeKey());
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const lvl = Math.max(1, Math.min(10, Number(parsed?.storageLvl) || 1));
+          return Math.min(100, Math.max(10, lvl * 10));
+        }
+      } catch (_) {}
+      return 10;
+    }
+
+    function normalizeInv(raw) {
+      const eq = { weapon: null, armor: null, helmet: null, shield: null };
+      if (raw?.equipped && typeof raw.equipped === 'object') {
+        for (const s of EQUIP_SLOTS) {
+          const itemId = raw.equipped[s.slot];
+          if (itemId && CATALOG[itemId] && CATALOG[itemId].slot === s.slot) {
+            eq[s.slot] = itemId;
+          }
+        }
+      }
+      const bag = {};
+      if (raw?.bag && typeof raw.bag === 'object') {
+        for (const [k, v] of Object.entries(raw.bag)) {
+          const cnt = Math.max(0, Math.floor(Number(v) || 0));
+          if (CATALOG[k] && cnt > 0) bag[k] = cnt;
+        }
+      }
+      return { equipped: eq, bag };
+    }
+
+    function mergeLavkaPurchasesIntoBag(state) {
+      try {
+        const rawLavka = localStorage.getItem(getLavkaKey());
+        if (!rawLavka) return state;
+        const parsed = JSON.parse(rawLavka);
+        if (!parsed || typeof parsed !== 'object') return state;
+
+        // Если в lavka_items лежат покупки, которых ещё нет в invState — подтягиваем в мешок
+        const nextBag = { ...state.bag };
+        let changed = false;
+        for (const [itemId, cnt] of Object.entries(parsed)) {
+          const n = Math.max(0, Math.floor(Number(cnt) || 0));
+          if (CATALOG[itemId] && n > 0 && !nextBag[itemId]) {
+            const isEq = Object.values(state.equipped).includes(itemId);
+            if (!isEq) {
+              nextBag[itemId] = n;
+              changed = true;
+            }
+          }
+        }
+        return changed ? { ...state, bag: nextBag } : state;
+      } catch (_) {
+        return state;
+      }
+    }
+
+    function getUsedSlots(state = invState) {
+      const eqCount = Object.values(state.equipped || {}).filter(Boolean).length;
+      const bagCount = Object.values(state.bag || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+      return eqCount + bagCount;
+    }
+
+    function saveLocalInv(state) {
+      try {
+        localStorage.setItem(getInvKey(), JSON.stringify(normalizeInv(state)));
+      } catch (_) {}
+    }
+
+    async function persistInvState(state) {
+      const clean = normalizeInv(state);
+      saveLocalInv(clean);
+      if (!player?.id || player.id === 'local' || !supabase) return;
+      try {
+        await supabase.from('player_history').insert({
+          player_id: player.id,
+          kind: 'inventory_state',
+          res_type: 'honey',
+          amount: getUsedSlots(clean),
+          title: 'Состояние инвентаря',
+          details: JSON.stringify({
+            equipped: clean.equipped,
+            bag: clean.bag,
+            saved_at: Date.now()
+          })
+        });
+      } catch (_) {}
+    }
+
+    async function loadInvState() {
+      let localObj = null;
+      try {
+        const raw = localStorage.getItem(getInvKey());
+        if (raw) localObj = normalizeInv(JSON.parse(raw));
+      } catch (_) {}
+
+      if (player?.id && player.id !== 'local' && supabase) {
+        try {
+          const { data, error } = await supabase
+            .from('player_history')
+            .select('details, id')
+            .eq('player_id', player.id)
+            .eq('kind', 'inventory_state')
+            .order('id', { ascending: false })
+            .limit(1);
+
+          if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
+            const det =
+              typeof data[0].details === 'string'
+                ? JSON.parse(data[0].details)
+                : data[0].details;
+            const cloudObj = normalizeInv(det);
+            const merged = mergeLavkaPurchasesIntoBag(cloudObj);
+            saveLocalInv(merged);
+            return merged;
+          }
+        } catch (_) {}
+      }
+
+      const base = localObj || {
+        equipped: { weapon: null, armor: null, helmet: null, shield: null },
+        bag: {}
+      };
+      const merged = mergeLavkaPurchasesIntoBag(base);
+      saveLocalInv(merged);
+      return merged;
+    }
+
+    function showMsg(text, type = 'ok') {
+      const el = document.getElementById('banner-msg');
+      el.textContent = text;
+      el.className = `banner-msg ${type}`;
+    }
+
+    async function updatePlayerRow(updates) {
+      const nextPlayer = { ...player, ...updates };
+      if (player?.id && player.id !== 'local' && supabase) {
+        try {
+          const { data, error } = await supabase
+            .from('players')
+            .update(updates)
+            .eq('id', player.id)
+            .select('*')
+            .maybeSingle();
+          player = !error && data ? { ...nextPlayer, ...data } : nextPlayer;
+        } catch (_) {
+          player = nextPlayer;
+        }
+      } else {
+        player = nextPlayer;
+      }
+      if (mountHudFn && player?.id && player.id !== 'local') {
+        try {
+          await mountHudFn(player, { requireAuth: true });
+        } catch (_) {}
+      }
+    }
+
+    function renderAll() {
+      const lang = getLangFn();
+      const d = I18N[lang] || I18N.ru;
+      const lvl = Math.max(1, Number(resolveLvlFn(player)) || 1);
+      const usedSlots = getUsedSlots(invState);
+      const maxSlots = getMaxSlots();
+
+      document.documentElement.lang = lang;
+      document.getElementById('brand-title').textContent = d.brand;
+      document.getElementById('sec-title').textContent = d.secTitle;
+      document.getElementById('inv-hint').textContent = d.hint;
+      document.getElementById('slots-text').textContent = d.slotsFmt(usedSlots, maxSlots);
+      document.getElementById('increase-link').textContent = d.incLink;
+      document.getElementById('sec-equipped').textContent = d.secEquipped;
+      document.getElementById('sec-consumables').textContent = d.secConsumables;
+      document.getElementById('sec-bag').textContent = d.secBag;
+      document.getElementById('m-lavka').textContent = d.mLavka;
+      document.getElementById('m-stats').textContent = d.mStats;
+      document.getElementById('m-battles').textContent = d.mBattles;
+      document.getElementById('m-home').textContent = d.mHome;
+
+      // Верхний блок: Надето (слоты)
+      const eqGrid = document.getElementById('equipped-grid');
+      eqGrid.innerHTML = EQUIP_SLOTS.map((s) => {
+        const itemId = invState.equipped[s.slot];
+        const item = itemId ? CATALOG[itemId] : null;
+        if (!item) {
+          return `
+            <div class="slot-box empty">
+              <span class="slot-ico">${s.ico}</span>
+              <span class="slot-kind">${s.label}</span>
+              <span class="slot-name">${d.emptySlot}</span>
+            </div>
+          `;
+        }
+        return `
+          <button
+            type="button"
+            class="slot-box equipped"
+            data-unequip-slot="${s.slot}"
+            title="${d.tapToUnequip}"
+            ${busy ? 'disabled' : ''}
+          >
+            <span class="slot-ico">${s.ico}</span>
+            <span class="slot-kind">${s.label}</span>
+            <span class="slot-name">${item.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Разделяем содержимое мешка на зелья (расходуемые) и экипировку (доступно)
+      const bagEntries = Object.entries(invState.bag || {}).filter(([, cnt]) => cnt > 0);
+      const potions = bagEntries.filter(([id]) => CATALOG[id]?.slot === 'potion');
+      const gearItems = bagEntries.filter(([id]) => CATALOG[id]?.slot !== 'potion');
+
+      const consEl = document.getElementById('consumables-list');
+      if (potions.length === 0) {
+        consEl.innerHTML = `<div class="empty-note">${d.noConsumables}</div>`;
+      } else {
+        consEl.innerHTML = potions
+          .map(([id, cnt]) => {
+            const it = CATALOG[id];
+            const lvlOk = lvl >= it.reqLvl;
+            return `
+              <div class="item-card">
+                <div class="item-head-row">
+                  <span class="item-title">🧪 ${it.name}</span>
+                  <span class="item-cnt">x${cnt}</span>
+                </div>
+                <div class="item-line ${lvlOk ? 'req-ok' : 'req-bad'}">${d.reqLvl(it.reqLvl)}</div>
+                <div class="item-line">${d.healLine(it.healHp)}</div>
+                <div class="item-line">${d.priceLine(it.priceHoney)}</div>
+                <div class="item-actions">
+                  <button
+                    type="button"
+                    class="btn btn-use"
+                    data-use-potion="${it.id}"
+                    ${busy || !lvlOk ? 'disabled' : ''}
+                  >
+                    ${lvlOk ? d.btnUse : d.needLvl(it.reqLvl)}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-drop"
+                    data-drop-item="${it.id}"
+                    ${busy ? 'disabled' : ''}
+                  >
+                    ${d.btnDrop}
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      const bagEl = document.getElementById('bag-list');
+      if (gearItems.length === 0) {
+        bagEl.innerHTML = `<div class="empty-note">${d.noBag}</div>`;
+      } else {
+        bagEl.innerHTML = gearItems
+          .map(([id, cnt]) => {
+            const it = CATALOG[id];
+            const lvlOk = lvl >= it.reqLvl;
+            const statLines = [`<div class="item-line ${lvlOk ? 'req-ok' : 'req-bad'}">${d.reqLvl(it.reqLvl)}</div>`];
+            if (it.str !== 0) statLines.push(`<div class="item-line">${d.strLine(it.str)}</div>`);
+            if (it.def !== 0) statLines.push(`<div class="item-line">${d.defLine(it.def)}</div>`);
+            if (it.dex !== 0) statLines.push(`<div class="item-line">${d.dexLine(it.dex)}</div>`);
+            if (it.luck !== 0) statLines.push(`<div class="item-line">${d.luckLine(it.luck)}</div>`);
+            statLines.push(`<div class="item-line">${d.priceLine(it.priceHoney)}</div>`);
+
+            return `
+              <div class="item-card">
+                <div class="item-head-row">
+                  <span class="item-title">${it.name}</span>
+                  <span class="item-cnt">x${cnt}</span>
+                </div>
+                ${statLines.join('')}
+                <div class="item-actions">
+                  <button
+                    type="button"
+                    class="btn"
+                    data-equip-item="${it.id}"
+                    ${busy || !lvlOk ? 'disabled' : ''}
+                  >
+                    ${lvlOk ? d.btnEquip : d.needLvl(it.reqLvl)}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-drop"
+                    data-drop-item="${it.id}"
+                    ${busy ? 'disabled' : ''}
+                  >
+                    ${d.btnDrop}
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    document.addEventListener('click', async (e) => {
+      if (busy) return;
+      const lang = getLangFn();
+      const d = I18N[lang] || I18N.ru;
+      const lvl = Math.max(1, Number(resolveLvlFn(player)) || 1);
+
+      // Надеть предмет из мешка
+      const eqBtn = e.target.closest('button[data-equip-item]');
+      if (eqBtn) {
+        const itemId = eqBtn.getAttribute('data-equip-item');
+        const item = CATALOG[itemId];
+        if (!item || !item.slot || item.slot === 'potion') return;
+        if (lvl < item.reqLvl) {
+          showMsg(d.needLvl(item.reqLvl), 'err');
+          return;
+        }
+        const curBagCnt = invState.bag[itemId] || 0;
+        if (curBagCnt <= 0) return;
+
+        busy = true;
+        renderAll();
+        try {
+          const prevEquippedId = invState.equipped[item.slot];
+          if (curBagCnt - 1 <= 0) delete invState.bag[itemId];
+          else invState.bag[itemId] = curBagCnt - 1;
+
+          if (prevEquippedId && CATALOG[prevEquippedId]) {
+            invState.bag[prevEquippedId] = (invState.bag[prevEquippedId] || 0) + 1;
+          }
+          invState.equipped[item.slot] = itemId;
+
+          await persistInvState(invState);
+          showMsg(d.equippedOk(item.name), 'ok');
+        } finally {
+          busy = false;
+          renderAll();
+        }
+        return;
+      }
+
+      // Снять надетый предмет в мешок
+      const unBtn = e.target.closest('button[data-unequip-slot]');
+      if (unBtn) {
+        const slot = unBtn.getAttribute('data-unequip-slot');
+        const itemId = invState.equipped[slot];
+        if (!itemId || !CATALOG[itemId]) return;
+
+        const usedSlots = getUsedSlots(invState);
+        const maxSlots = getMaxSlots();
+        // Снятие оставляет общее количество вещей тем же (из слота в мешок), но проверяем лимит на всякий случай
+        if (usedSlots > maxSlots) return;
+
+        busy = true;
+        renderAll();
+        try {
+          invState.equipped[slot] = null;
+          invState.bag[itemId] = (invState.bag[itemId] || 0) + 1;
+          await persistInvState(invState);
+          showMsg(d.unequippedOk(CATALOG[itemId].name), 'ok');
+        } finally {
+          busy = false;
+          renderAll();
+        }
+        return;
+      }
+
+      // Выпить зелье
+      const useBtn = e.target.closest('button[data-use-potion]');
+      if (useBtn) {
+        const itemId = useBtn.getAttribute('data-use-potion');
+        const item = CATALOG[itemId];
+        if (!item || item.slot !== 'potion') return;
+        if (lvl < item.reqLvl) {
+          showMsg(d.needLvl(item.reqLvl), 'err');
+          return;
+        }
+        const curCnt = invState.bag[itemId] || 0;
+        if (curCnt <= 0) return;
+
+        busy = true;
+        renderAll();
+        try {
+          if (curCnt - 1 <= 0) delete invState.bag[itemId];
+          else invState.bag[itemId] = curCnt - 1;
+
+          const hpMax = Math.max(1, Number(player.hp_max ?? 100) || 100);
+          const hpCur = Math.max(0, Math.min(hpMax, Number(player.hp_current ?? hpMax) || 0));
+          const healed = Math.min(hpMax - hpCur, Math.max(0, Number(item.healHp) || 0));
+          const nextHp = Math.min(hpMax, hpCur + (Number(item.healHp) || 0));
+
+          await updatePlayerRow({ hp_current: nextHp });
+          await persistInvState(invState);
+          showMsg(d.usedPotionOk(item.name, healed || item.healHp), 'ok');
+        } finally {
+          busy = false;
+          renderAll();
+        }
+        return;
+      }
+
+      // Выбросить предмет из мешка
+      const dropBtn = e.target.closest('button[data-drop-item]');
+      if (dropBtn) {
+        const itemId = dropBtn.getAttribute('data-drop-item');
+        const item = CATALOG[itemId];
+        const curCnt = invState.bag[itemId] || 0;
+        if (!item || curCnt <= 0) return;
+
+        busy = true;
+        renderAll();
+        try {
+          if (curCnt - 1 <= 0) delete invState.bag[itemId];
+          else invState.bag[itemId] = curCnt - 1;
+
+          await persistInvState(invState);
+          showMsg(d.droppedOk(item.name), 'ok');
+        } finally {
+          busy = false;
+          renderAll();
+        }
+      }
+    });
+
+    renderAll();
+
+    try {
+      const [sbMod, uiMod, lvlMod] = await Promise.all([
+        import('../assets/supabase.js'),
+        import('../assets/ui.js'),
+        import('../assets/levels.js')
+      ]);
+      supabase = sbMod.supabase;
+      mountHudFn = uiMod.mountHud;
+      getLangFn = uiMod.getLang;
+      resolveLvlFn = lvlMod.resolveEffectiveLevel;
+
+      const loadedPlayer = await uiMod.initGamePage({ requireAuth: true });
+      if (loadedPlayer) {
+        player = loadedPlayer;
+        invState = await loadInvState();
+        renderAll();
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
