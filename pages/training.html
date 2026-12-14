@@ -102,6 +102,7 @@
       margin-top: 6px;
       font-size: 12px;
       color: #dce6f2;
+      font-variant-numeric: tabular-nums;
     }
     .train-meta strong {
       color: #ffd55a;
@@ -172,70 +173,227 @@
     import { supabase } from '../assets/supabase.js';
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
 
+    const MAX_STEP = 500;
+
+    // Базовые 111 шагов (Сила, Защита, Ловкость, Везение, Живучесть)
+    const BASE_1_TO_111 = [
+      [5, 5, 5, 5, 5],
+      [6, 5, 5, 5, 5],
+      [6, 6, 6, 6, 6],
+      [7, 6, 6, 7, 7],
+      [7, 7, 7, 7, 7],
+      [8, 8, 8, 8, 8],
+      [9, 8, 8, 9, 9],
+      [9, 9, 9, 9, 9],
+      [10, 10, 10, 10, 10],
+      [11, 11, 11, 11, 11],
+      [12, 11, 12, 12, 12],
+      [13, 12, 14, 13, 13],
+      [14, 13, 14, 14, 14], // выровненный шаг вместо пропуска/задвоения
+      [16, 14, 14, 15, 15],
+      [17, 15, 15, 16, 16],
+      [19, 16, 16, 18, 17],
+      [21, 18, 17, 20, 19],
+      [23, 20, 19, 22, 21],
+      [25, 21, 21, 24, 23],
+      [28, 23, 22, 26, 25],
+      [31, 25, 24, 28, 27],
+      [34, 27, 26, 31, 30],
+      [37, 30, 29, 34, 33],
+      [41, 33, 31, 37, 36],
+      [45, 35, 34, 41, 39],
+      [50, 39, 37, 45, 43],
+      [55, 42, 40, 49, 47],
+      [60, 46, 43, 54, 51],
+      [66, 50, 47, 59, 56],
+      [73, 54, 51, 65, 61],
+      [80, 59, 56, 71, 67],
+      [89, 64, 60, 78, 73],
+      [97, 70, 66, 85, 80],
+      [107, 76, 71, 94, 88],
+      [118, 83, 78, 103, 96],
+      [130, 91, 84, 112, 105],
+      [143, 99, 92, 123, 114],
+      [157, 107, 99, 135, 125],
+      [173, 117, 108, 148, 137],
+      [191, 127, 117, 162, 150],
+      [210, 139, 128, 178, 164],
+      [231, 151, 139, 195, 179],
+      [254, 164, 151, 214, 196],
+      [280, 179, 164, 234, 214],
+      [308, 195, 178, 256, 234],
+      [339, 212, 193, 281, 256],
+      [373, 231, 210, 308, 280],
+      [410, 252, 228, 338, 306],
+      [452, 274, 248, 370, 335],
+      [497, 299, 270, 405, 366],
+      [547, 325, 293, 444, 400],
+      [602, 354, 318, 487, 438],
+      [663, 385, 346, 534, 479],
+      [729, 420, 376, 585, 524],
+      [803, 457, 408, 641, 573],
+      [883, 498, 444, 702, 626],
+      [972, 542, 482, 770, 685],
+      [1070, 590, 524, 843, 749],
+      [1177, 643, 569, 924, 819],
+      [1296, 700, 619, 1013, 895],
+      [1426, 762, 672, 1110, 979],
+      [1569, 830, 731, 1216, 1071],
+      [1727, 904, 794, 1333, 1171],
+      [1901, 984, 863, 1461, 1281],
+      [2092, 1072, 937, 1601, 1400],
+      [2303, 1167, 1019, 1754, 1531],
+      [2534, 1271, 1107, 1923, 1675],
+      [2789, 1384, 1203, 2107, 1831],
+      [3069, 1507, 1307, 2309, 2003],
+      [3378, 1641, 1420, 2530, 2190],
+      [3718, 1787, 1543, 2773, 2395],
+      [4091, 1945, 1677, 3039, 2619],
+      [4503, 2118, 1822, 3330, 2864],
+      [4956, 2307, 1980, 3650, 3132],
+      [5454, 2512, 2151, 4000, 3425],
+      [6002, 2735, 2338, 4383, 3746],
+      [6606, 2979, 2540, 4804, 4096],
+      [7270, 3244, 2760, 5264, 4480],
+      [8001, 3532, 2999, 5769, 4899],
+      [8806, 3846, 3259, 6322, 5357],
+      [9692, 4188, 3541, 6929, 5858],
+      [10666, 4561, 3848, 7593, 6406],
+      [11739, 4966, 4181, 8321, 7006],
+      [12919, 5408, 4544, 9119, 7661],
+      [14218, 5889, 4937, 9994, 8378],
+      [15648, 6413, 5365, 10952, 9162],
+      [17222, 6983, 5829, 12002, 10020],
+      [18953, 7604, 6334, 13153, 10957],
+      [20859, 8280, 6883, 14414, 11982],
+      [22957, 9016, 7479, 15796, 13103],
+      [25265, 9818, 8127, 17311, 14330],
+      [27806, 10691, 8831, 18971, 15670],
+      [30602, 11642, 9596, 20790, 17137],
+      [33679, 12678, 10427, 22784, 18740],
+      [37066, 13805, 11331, 24969, 20493],
+      [40793, 15033, 12312, 27363, 22411],
+      [44895, 16370, 13379, 29987, 24508],
+      [49410, 17826, 14537, 32863, 26801],
+      [54379, 19411, 15797, 36014, 29309],
+      [59847, 21137, 17165, 39468, 32051],
+      [65865, 23017, 18652, 43252, 35050],
+      [72488, 25064, 20268, 47400, 38330],
+      [79778, 27293, 22023, 51945, 41916],
+      [87800, 29720, 23931, 56926, 45838],
+      [96629, 32363, 26004, 62385, 50127],
+      [106346, 35241, 28256, 68367, 54817],
+      [117040, 38375, 30704, 74923, 59946],
+      [128809, 41788, 33363, 82108, 65555],
+      [141762, 45504, 36253, 89982, 71689],
+      [156017, 49551, 39394, 98610, 78397],
+      [171706, 53957, 42806, 108066, 85732],
+      [188972, 58756, 46514, 118429, 93754]
+    ];
+
+    // Генерируем полную таблицу цен с 1-го по 500-й шаг (112..500 по единой прогрессии)
+    function buildFullCostTable() {
+      const table = [];
+      for (let i = 0; i < BASE_1_TO_111.length; i++) {
+        table.push(BASE_1_TO_111[i].slice());
+      }
+      const last111 = BASE_1_TO_111[BASE_1_TO_111.length - 1];
+      for (let step = 112; step <= MAX_STEP; step++) {
+        const expDiff = step - 111;
+        const row = [
+          Math.round(last111[0] * Math.pow(1.101, expDiff)),
+          Math.round(last111[1] * Math.pow(1.09, expDiff)),
+          Math.round(last111[2] * Math.pow(1.08, expDiff)),
+          Math.round(last111[3] * Math.pow(1.095, expDiff)),
+          Math.round(last111[4] * Math.pow(1.092, expDiff))
+        ];
+        table.push(row);
+      }
+      return table;
+    }
+
+    const COST_TABLE_1_TO_500 = buildFullCostTable();
+
     const ITEMS = [
       {
         key: 'strength',
+        colIndex: 0,
         field: 'strength',
         baseVal: 5,
-        baseCost: 3,
-        growth: 1.15,
-        icon: '💪',
-        ru: { name: 'Сила', desc: 'Усиливает укус и базовый урон пчелы в бою' },
-        ua: { name: 'Сила', desc: 'Підсилює укус та базову шкоду бджоли в бою' }
+        stepGain: 1,
+        icon: '⚔️',
+        ru: { name: 'Сила', desc: 'Усиливает укус и базовый урон пчелы в бою (+1 за улучшение)' },
+        ua: { name: 'Сила', desc: 'Підсилює укус та базову шкоду бджоли в бою (+1 за покращення)' }
       },
       {
-        key: 'power',
-        field: 'power',
+        key: 'defense',
+        colIndex: 1,
+        field: 'defense',
+        fallbackField: 'power',
         baseVal: 5,
-        baseCost: 2,
-        growth: 1.12,
-        icon: '⚡',
-        ru: { name: 'Мощь', desc: 'Повышает пробивную мощь и стойкость роя' },
-        ua: { name: 'Міць', desc: 'Підвищує пробивну міць та стійкість рою' }
+        stepGain: 1,
+        icon: '🛡️',
+        ru: { name: 'Защита', desc: 'Снижает входящий урон и повышает стойкость роя (+1 за улучшение)' },
+        ua: { name: 'Захист', desc: 'Зменшує вхідну шкоду та підвищує стійкість рою (+1 за покращення)' }
       },
       {
-        key: 'speed',
+        key: 'agility',
+        colIndex: 2,
         field: 'speed',
         baseVal: 5,
-        baseCost: 1,
-        growth: 1.10,
-        icon: '💨',
-        ru: { name: 'Скорость', desc: 'Повышает скорость атаки и шанс уклонения' },
-        ua: { name: 'Швидкість', desc: 'Підвищує швидкість атаки та шанс ухилення' }
+        stepGain: 1,
+        icon: '⚡',
+        ru: { name: 'Ловкость', desc: 'Повышает скорость атаки и шанс уклонения (+1 за улучшение)' },
+        ua: { name: 'Спритність', desc: 'Підвищує швидкість атаки та шанс ухилення (+1 за покращення)' }
+      },
+      {
+        key: 'luck',
+        colIndex: 3,
+        field: 'luck',
+        baseVal: 0,
+        stepGain: 1,
+        icon: '🍀',
+        ru: { name: 'Везение', desc: 'Увеличивает шанс крита и удачной добычи (+1 за улучшение)' },
+        ua: { name: 'Талан', desc: 'Збільшує шанс криту та вдалої здобичі (+1 за покращення)' }
       },
       {
         key: 'vitality',
+        colIndex: 4,
         field: 'hp_max',
         baseVal: 50,
         stepGain: 10,
-        baseCost: 2,
-        growth: 1.12,
         icon: '❤️',
-        ru: { name: 'Живучесть', desc: 'Увеличивает максимальное здоровье (+10 HP) и подлечивает пчелу' },
-        ua: { name: 'Живучість', desc: 'Збільшує максимальне здоров’я (+10 HP) та підліковує бджолу' }
+        ru: { name: 'Живучесть', desc: 'Увеличивает здоровье (+10 HP) и подлечивает пчелу' },
+        ua: { name: 'Живучість', desc: 'Збільшує здоров’я (+10 HP) та підліковує бджолу' }
       }
     ];
 
     const I18N = {
       ru: {
         secHead: 'Улучшение за мёд 🍯',
+        stageLabel: 'Шаг:',
         curVal: 'Значение:',
-        cost: 'Цена улучшения:',
+        cost: 'Цена:',
         honeyUnit: 'мёда',
         btn: 'Улучшить',
+        maxBtn: 'Макс. уровень (500)',
         backAcc: '↩️ Назад в аккаунт',
         noHoney: 'Недостаточно мёда для улучшения!',
-        done: (name) => `Параметр «${name}» улучшен!`
+        maxReached: 'Достигнут максимальный шаг прокачки (500)!',
+        done: (name, gainText) => `«${name}» улучшен (${gainText})!`
       },
       ua: {
         secHead: 'Покращення за мед 🍯',
+        stageLabel: 'Крок:',
         curVal: 'Значення:',
-        cost: 'Ціна покращення:',
+        cost: 'Ціна:',
         honeyUnit: 'меду',
         btn: 'Покращити',
+        maxBtn: 'Макс. рівень (500)',
         backAcc: '↩️ Назад в акаунт',
         noHoney: 'Недостатньо меду для покращення!',
-        done: (name) => `Параметр «${name}» покращено!`
+        maxReached: 'Досягнуто максимального кроку прокачки (500)!',
+        done: (name, gainText) => `«${name}» покращено (${gainText})!`
       }
     };
 
@@ -245,11 +403,24 @@
     const listEl = document.getElementById('train-list');
     const msgEl = document.getElementById('msg-box');
 
+    function getStatValue(item) {
+      if (item.key === 'defense') {
+        const val = player.defense !== undefined && player.defense !== null ? player.defense : player.power;
+        return Number(val ?? item.baseVal);
+      }
+      return Number(player[item.field] ?? item.baseVal);
+    }
+
+    function getUpgradeStep(item) {
+      const val = getStatValue(item);
+      const step = Math.floor((val - item.baseVal) / item.stepGain) + 1;
+      return Math.max(1, Math.min(MAX_STEP + 1, step));
+    }
+
     function getUpgradeCost(item) {
-      const currentVal = Number(player[item.field] ?? item.baseVal);
-      const gainPerStep = item.stepGain || 1;
-      const steps = Math.max(0, Math.floor((currentVal - item.baseVal) / gainPerStep));
-      return Math.max(1, Math.ceil(item.baseCost * Math.pow(item.growth, steps)));
+      const step = getUpgradeStep(item);
+      if (step > MAX_STEP) return null;
+      return COST_TABLE_1_TO_500[step - 1][item.colIndex];
     }
 
     function showMsg(text, isError = false) {
@@ -268,9 +439,19 @@
 
       listEl.innerHTML = ITEMS.map((item) => {
         const text = item[lang] || item.ru;
-        const val = Number(player[item.field] ?? item.baseVal);
+        const val = getStatValue(item);
+        const step = getUpgradeStep(item);
         const cost = getUpgradeCost(item);
-        const canAfford = honey >= cost;
+        const isMax = cost === null;
+        const canAfford = !isMax && honey >= cost;
+
+        const metaHtml = isMax
+          ? `${d.curVal} <strong>${val.toLocaleString('ru-RU')}</strong> · <strong>${d.maxBtn}</strong>`
+          : `${d.stageLabel} <strong>${step}/${MAX_STEP}</strong> · ${d.curVal} <strong>${val.toLocaleString('ru-RU')}</strong> · ${d.cost} <strong>${cost.toLocaleString('ru-RU')}</strong> 🍯 ${d.honeyUnit}`;
+
+        const btnLabel = isMax
+          ? d.maxBtn
+          : `${d.btn} (${cost.toLocaleString('ru-RU')} 🍯)`;
 
         return `
           <article class="train-card">
@@ -279,9 +460,7 @@
               <div class="train-info">
                 <div class="train-name">${text.name}</div>
                 <div class="train-desc">${text.desc}</div>
-                <div class="train-meta">
-                  ${d.curVal} <strong>${val}</strong> · ${d.cost} <strong>${cost}</strong> 🍯 ${d.honeyUnit}
-                </div>
+                <div class="train-meta">${metaHtml}</div>
               </div>
             </div>
             <button
@@ -289,7 +468,7 @@
               class="btn-upgrade"
               data-key="${item.key}"
               ${canAfford ? '' : 'disabled'}
-            >${d.btn} (${cost} 🍯)</button>
+            >${btnLabel}</button>
           </article>
         `;
       }).join('');
@@ -305,8 +484,13 @@
       const item = ITEMS.find((x) => x.key === key);
       if (!item) return;
 
-      const honey = Number(player.honey ?? 0);
       const cost = getUpgradeCost(item);
+      if (cost === null) {
+        showMsg(d.maxReached, true);
+        return;
+      }
+
+      const honey = Number(player.honey ?? 0);
       if (honey < cost) {
         showMsg(d.noHoney, true);
         return;
@@ -315,12 +499,13 @@
       const updates = { honey: honey - cost };
 
       if (item.key === 'vitality') {
-        const nextMax = Number(player.hp_max ?? 50) + (item.stepGain || 10);
-        const nextCur = Math.min(nextMax, Number(player.hp_current ?? 50) + (item.stepGain || 10));
+        const nextMax = Number(player.hp_max ?? 50) + item.stepGain;
+        const nextCur = Math.min(nextMax, Number(player.hp_current ?? 50) + item.stepGain);
         updates.hp_max = nextMax;
         updates.hp_current = nextCur;
       } else {
-        updates[item.field] = Number(player[item.field] ?? item.baseVal) + 1;
+        const curVal = getStatValue(item);
+        updates[item.field] = curVal + item.stepGain;
       }
 
       const { data, error } = await supabase
@@ -337,7 +522,8 @@
 
       player = data;
       await renderTraining();
-      showMsg(d.done((item[lang] || item.ru).name), false);
+      const gainText = item.key === 'vitality' ? `+${item.stepGain} HP` : `+${item.stepGain}`;
+      showMsg(d.done((item[lang] || item.ru).name, gainText), false);
     }
 
     await renderTraining();
