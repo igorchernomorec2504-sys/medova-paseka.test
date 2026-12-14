@@ -189,6 +189,8 @@
     import { supabase, getCurrentPlayer, setSessionPlayerId } from './assets/supabase.js';
     import { getLang, setLang } from './assets/ui.js';
 
+    const STARTER_DRUID_DURATION_MS = 48 * 60 * 60 * 1000;
+
     const I18N = {
       ru: {
         title: 'Пчелиные Войны',
@@ -332,6 +334,35 @@
         const v = c === 'x' ? r : (r & 0x3) | 0x8;
         return v.toString(16);
       });
+    }
+
+    async function grantStarterDruidBuffs(playerId, nowMs = Date.now()) {
+      const expiresAt = nowMs + STARTER_DRUID_DURATION_MS;
+      const buffsPayload = {
+        smallCubeExpiresAt: expiresAt,
+        smallStrExpiresAt: expiresAt,
+        smallDefExpiresAt: expiresAt,
+        starterGrantAt: nowMs
+      };
+
+      try {
+        localStorage.setItem(`bp_druid_buffs_${playerId}`, JSON.stringify(buffsPayload));
+      } catch (_) {}
+
+      try {
+        await supabase.from('player_history').insert({
+          player_id: playerId,
+          kind: 'druid_buffs',
+          title: 'Стартовые малые баффы Друида (48ч)',
+          druid_buffs: JSON.stringify(buffsPayload),
+          details: JSON.stringify({
+            source: 'registration',
+            durationHours: 48,
+            buffs: ['small_cube', 'small_str', 'small_def'],
+            expiresAt
+          })
+        });
+      } catch (_) {}
     }
 
     const langRuBtn = document.getElementById('lang-ru');
@@ -508,6 +539,7 @@
           ? Number(maxRow.player_num) + 1
           : 1;
         const newId = createUuid();
+        const nowMs = Date.now();
 
         const { data: created, error: insertErr } = await supabase
           .from('players')
@@ -530,7 +562,7 @@
             hp_max: 50,
             is_online: true,
             is_admin: false,
-            last_seen: new Date().toISOString()
+            last_seen: new Date(nowMs).toISOString()
           })
           .select('id, player_num')
           .single();
@@ -540,6 +572,7 @@
           return;
         }
 
+        await grantStarterDruidBuffs(created.id, nowMs);
         setSessionPlayerId(created.id);
         setMsg(d.regOk.replace('{id}', created.player_num ?? nextNum), false);
         setTimeout(() => { window.location.href = './game.html'; }, 350);
