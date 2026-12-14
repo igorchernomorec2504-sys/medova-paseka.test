@@ -914,7 +914,6 @@
       return Number(targetLvl) >= getMinAttackableLevel(attackerLvl);
     }
 
-    // Подбор экипировки для наёмников по уровню
     function getMercAutoEquipped(lvl) {
       const targetLvl = Math.max(1, Math.floor(Number(lvl) || 1));
       const out = {};
@@ -1366,10 +1365,11 @@
       }
     }
 
+    // Используем точное имя колонки `defense` из таблицы `players` и сохраняем ловкость/скорость
     function getHeroStats(p, applyBonuses = true, equippedObj = myEquipped) {
       const lvl = resolvePlayerLevel(p);
       const baseStr = Math.max(1, numVal(p, ['strength', 'attack', 'atk', 'str'], 5));
-      const baseDef = Math.max(0, numVal(p, ['defence', 'defense', 'armor', 'def', 'power'], 2));
+      const baseDef = Math.max(0, numVal(p, ['defense'], 0));
       const baseAgi = Math.max(1, numVal(p, ['speed', 'agility', 'dexterity', 'agi'], 5));
       const baseLuck = Math.max(0, numVal(p, ['luck', 'fortune'], 0));
       const hpMax = Math.max(50, numVal(p, ['hp_max', 'max_hp'], 50 + lvl * 25));
