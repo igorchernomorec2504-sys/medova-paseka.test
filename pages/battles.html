@@ -137,6 +137,9 @@
       border-color: #67d4ff;
       color: #ffffff;
     }
+    .lvl-btn.is-locked {
+      opacity: 0.45;
+    }
     .duel-box {
       margin: 8px 10px;
       padding: 10px;
@@ -282,6 +285,9 @@
       text-align: center;
       font-size: 12px;
       color: #d6e4f5;
+    }
+    .duel-desc.warn {
+      color: #ff9aa2;
     }
     .row-stack {
       display: flex;
@@ -661,6 +667,20 @@
     const STRIKES_PER_SIDE = 3;
     const IMG_DIR = '../images';
 
+    // Диапазоны мёда по уровням (1–10)
+    const HONEY_RANGE_BY_LVL = {
+      1: [8, 13],
+      2: [15, 25],
+      3: [20, 40],
+      4: [35, 55],
+      5: [50, 80],
+      6: [70, 110],
+      7: [95, 145],
+      8: [130, 190],
+      9: [170, 230],
+      10: [210, 280]
+    };
+
     const EQUIP_CATALOG = {
       wep_1: { str: 1, def: 0, dex: 2, luck: 1 },
       wep_3: { str: 4, def: 0, dex: 2, luck: 2 },
@@ -680,6 +700,32 @@
       shd_1: { str: 0, def: 1, dex: 0, luck: 0 },
       shd_5: { str: 2, def: 1, dex: 1, luck: -3 },
       shd_9: { str: 4, def: 10, dex: 3, luck: -5 }
+    };
+
+    const MERC_EQUIP_TIERS = {
+      weapon: [
+        { minLvl: 10, id: 'wep_10' },
+        { minLvl: 7, id: 'wep_7' },
+        { minLvl: 5, id: 'wep_5' },
+        { minLvl: 3, id: 'wep_3' },
+        { minLvl: 1, id: 'wep_1' }
+      ],
+      armor: [
+        { minLvl: 10, id: 'arm_10' },
+        { minLvl: 5, id: 'arm_5' },
+        { minLvl: 3, id: 'arm_3' },
+        { minLvl: 1, id: 'arm_1' }
+      ],
+      helmet: [
+        { minLvl: 8, id: 'hel_8' },
+        { minLvl: 4, id: 'hel_4' },
+        { minLvl: 1, id: 'hel_1' }
+      ],
+      shield: [
+        { minLvl: 9, id: 'shd_9' },
+        { minLvl: 5, id: 'shd_5' },
+        { minLvl: 1, id: 'shd_1' }
+      ]
     };
 
     const I18N = {
@@ -710,10 +756,14 @@
         hpLbl: 'Осталось здоровья:',
         detailsLbl: 'ДЕТАЛИ (3 УДАРА С КАЖДОЙ СТОРОНЫ)',
         roundLbl: 'Удар',
+        expWord: 'опыта',
+        fameWord: 'славы',
         honeyWord: 'мёда',
         pollenWord: 'пыльцы',
+        pergaWord: 'перги',
         noBattles: 'Попытки боя закончились. Ждём восстановления.',
         noPlayers: 'Соперников выбранного уровня пока нет.',
+        lvlBlocked: (minLv) => `Нападение запрещено: с вашего уровня можно бить не ниже ${minLv} ур.`,
         fullBattles: 'Полный запас',
         nextBattleIn: '+1 бой через',
         mInv: '🎒 Инвентарь',
@@ -721,11 +771,11 @@
         mHome: '🏠 Главная',
         mHero: '👑 Герой',
         waspName: 'Оса',
-        waspDesc: 'Слабый соперник (-50% от ваших базовых стат). В награду — мёд.',
+        waspDesc: 'Наёмник (без друида, в снаряжении). В награду — мёд.',
         hornetName: 'Шершень',
-        hornetDesc: 'Соперник слабее на 30% от ваших базовых стат. В награду — пыльца и мёд.',
+        hornetDesc: 'Наёмник (без друида, в снаряжении, разброс 15–20%). В награду — пыльца и мёд.',
         beetleName: 'Жук',
-        beetleDesc: 'Соперник слабее на 15% от ваших базовых стат. В награду — перга и мёд.'
+        beetleDesc: 'Наёмник (без друида, в снаряжении, разброс 15–20%). В награду — перга и мёд.'
       },
       ua: {
         secHead: 'Арена',
@@ -745,7 +795,7 @@
         charsPageTitle: 'ХАРАКТЕРИСТИКИ',
         winTitle: 'Ти переміг',
         lossTitle: 'Ти програв',
-        reasonDmg: 'Причина — Перемоць завдав більше шкоди',
+        reasonDmg: 'Причина — Переможець завдав більше шкоди',
         reasonNoHp: 'Причина — У того, хто програв, не залишилось здоров’я',
         rewardLbl: 'Нагорода:',
         lossLbl: 'Втрата:',
@@ -754,10 +804,14 @@
         hpLbl: 'Залишилось здоров’я:',
         detailsLbl: 'ДЕТАЛІ (3 УДАРИ З КОЖНОГО БОКУ)',
         roundLbl: 'Удар',
+        expWord: 'досвіду',
+        fameWord: 'слави',
         honeyWord: 'меду',
         pollenWord: 'пилку',
+        pergaWord: 'перги',
         noBattles: 'Спроби бою закінчились. Чекаємо відновлення.',
         noPlayers: 'Суперників обраного рівня поки немає.',
+        lvlBlocked: (minLv) => `Напад заборонено: з вашого рівня можна бити не нижче ${minLv} рів.`,
         fullBattles: 'Повний запас',
         nextBattleIn: '+1 бій через',
         mInv: '🎒 Інвентар',
@@ -765,11 +819,11 @@
         mHome: '🏠 Головна',
         mHero: '👑 Герой',
         waspName: 'Оса',
-        waspDesc: 'Слабкий суперник (-50% від ваших базових стат). У нагороду — мед.',
+        waspDesc: 'Найманець (без друїда, у спорядженні). У нагороду — мед.',
         hornetName: 'Шершень',
-        hornetDesc: 'Суперник слабший на 30% від ваших базових стат. У нагороду — пилок і мед.',
+        hornetDesc: 'Найманець (без друїда, у спорядженні, розкид 15–20%). У нагороду — пилок і мед.',
         beetleName: 'Жук',
-        beetleDesc: 'Суперник слабший на 15% від ваших базових стат. У нагороду — перга і мед.'
+        beetleDesc: 'Найманець (без друїда, у спорядженні, розкид 15–20%). У нагороду — перга і мед.'
       }
     };
 
@@ -785,6 +839,54 @@
     let myEquipped = {};
     const opponentHomeCache = new Map();
     const opponentEquipCache = new Map();
+
+    function randInt(min, max) {
+      const a = Math.min(min, max);
+      const b = Math.max(min, max);
+      return Math.floor(a + Math.random() * (b - a + 1));
+    }
+
+    function rollHoneyByLevel(lvl) {
+      const clamped = Math.max(1, Math.min(10, Math.floor(Number(lvl) || 1)));
+      const [minH, maxH] = HONEY_RANGE_BY_LVL[clamped] || [8, 13];
+      return randInt(minH, maxH);
+    }
+
+    // Разброс 15–20% для жука и шершня
+    function applyMercSpread15to20(baseVal) {
+      const val = Math.max(1, Number(baseVal) || 1);
+      const pct = 0.15 + Math.random() * 0.05;
+      const sign = Math.random() < 0.5 ? -1 : 1;
+      return Math.max(1, Math.round(val * (1 + sign * pct)));
+    }
+
+    // Минимальный уровень цели по коридору атак:
+    // до 5 ур. — от 1 ур.; с 5 ур. — не ниже 5 ур.; с 6 ур. — не ниже 5; с 7 ур. — не ниже 5; с 8 ур. — не ниже 6 и т.д.
+    function getMinAttackableLevel(attackerLvl) {
+      const lv = Math.max(1, Math.floor(Number(attackerLvl) || 1));
+      if (lv < 5) return 1;
+      return Math.max(5, lv - 2);
+    }
+
+    function canAttackLevel(attackerLvl, targetLvl) {
+      return Number(targetLvl) >= getMinAttackableLevel(attackerLvl);
+    }
+
+    // Автоматический подбор экипировки (оружие, доспех, шлем, щит) для наёмников по уровню и вещам игрока
+    function getMercAutoEquipped(lvl, playerEq) {
+      const targetLvl = Math.max(1, Math.floor(Number(lvl) || 1));
+      const out = {};
+      for (const slot of ['weapon', 'armor', 'helmet', 'shield']) {
+        if (playerEq && playerEq[slot] && EQUIP_CATALOG[playerEq[slot]]) {
+          out[slot] = playerEq[slot];
+        } else {
+          const tiers = MERC_EQUIP_TIERS[slot] || [];
+          const picked = tiers.find((t) => targetLvl >= t.minLvl) || tiers[tiers.length - 1];
+          out[slot] = picked ? picked.id : null;
+        }
+      }
+      return out;
+    }
 
     function loadLocalDruidState() {
       try {
@@ -1049,9 +1151,10 @@
     }
 
     function getBracketLevel(mode, baseLvl) {
-      if (mode === 'younger') return Math.max(1, baseLvl - 1);
+      const minAllowed = getMinAttackableLevel(heroLvl);
+      if (mode === 'younger') return Math.max(minAllowed, baseLvl - 1);
       if (mode === 'older') return baseLvl + 1;
-      return baseLvl;
+      return Math.max(minAllowed, baseLvl);
     }
 
     const heroLvl = resolvePlayerLevel(player);
@@ -1316,26 +1419,32 @@
       const targetLvl = getBracketLevel(currentMode, selectedLvl);
       const lvlScale = 1 + (targetLvl - heroLvl) * 0.12;
 
-      if (currentMode === 'merc_wasp') {
-        const mult = 0.5 * lvlScale;
-        const baseS = Math.max(1, Math.round(baseMe.baseStr * 0.5));
-        const baseD = Math.max(0, Math.round(baseMe.baseDef * 0.5));
-        const baseA = Math.max(1, Math.round(baseMe.baseAgi * 0.5));
-        const baseHp = Math.max(25, Math.round(baseMe.hpMax * 0.5));
-        const finalS = Math.max(1, Math.round(baseMe.baseStr * mult));
-        const finalD = Math.max(0, Math.round(baseMe.baseDef * mult));
-        const finalA = Math.max(1, Math.round(baseMe.baseAgi * mult));
+      // Наёмники (Оса, Шершень, Жук): всегда БЕЗ друида, но СО шмотками (автоматом по уровню/надетым слотам)
+      const buildMercSpec = ({ mercType, name, desc, avatarUrl, glyph, baseMult, winTargetChance }) => {
+        const mult = baseMult * lvlScale;
+        const mercEq = getMercAutoEquipped(selectedLvl, myEquipped);
+        const eqBonus = computeEquipBonuses(mercEq);
+
+        const baseS = Math.max(1, Math.round(baseMe.baseStr * baseMult));
+        const baseD = Math.max(0, Math.round(baseMe.baseDef * baseMult));
+        const baseA = Math.max(1, Math.round(baseMe.baseAgi * baseMult));
+        const baseHp = Math.max(25, Math.round(baseMe.hpMax * baseMult));
+
+        const finalS = Math.max(1, Math.round(baseMe.baseStr * mult) + eqBonus.str);
+        const finalD = Math.max(0, Math.round(baseMe.baseDef * mult) + eqBonus.def);
+        const finalA = Math.max(1, Math.round(baseMe.baseAgi * mult) + eqBonus.dex);
         const finalHp = Math.max(25, Math.round(baseMe.hpMax * mult));
+
         return {
           kind: 'merc',
-          mercType: 'wasp',
-          name: d.waspName,
+          mercType,
+          name,
           lvl: selectedLvl,
-          desc: d.waspDesc,
-          avatarUrl: '',
-          placeholderGlyph: '🐝',
-          placeholderSub: `${d.waspName} · ${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`,
-          winTargetChance: 0.9,
+          desc,
+          avatarUrl,
+          placeholderGlyph: glyph,
+          placeholderSub: `${name} · ${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`,
+          winTargetChance,
           baseStr: baseS,
           bonusStr: finalS - baseS,
           baseDef: baseD,
@@ -1347,81 +1456,46 @@
           str: finalS,
           def: finalD,
           agi: finalA,
+          luck: Math.max(0, eqBonus.luck),
           hpMax: finalHp,
           honeyChestProtected: false
         };
+      };
+
+      if (currentMode === 'merc_wasp') {
+        return buildMercSpec({
+          mercType: 'wasp',
+          name: d.waspName,
+          desc: d.waspDesc,
+          avatarUrl: '',
+          glyph: '🐝',
+          baseMult: 0.5,
+          winTargetChance: 0.9
+        });
       }
 
       if (currentMode === 'merc_hornet') {
-        const mult = 0.7 * lvlScale;
-        const baseS = Math.max(1, Math.round(baseMe.baseStr * 0.7));
-        const baseD = Math.max(0, Math.round(baseMe.baseDef * 0.7));
-        const baseA = Math.max(1, Math.round(baseMe.baseAgi * 0.7));
-        const baseHp = Math.max(30, Math.round(baseMe.hpMax * 0.7));
-        const finalS = Math.max(1, Math.round(baseMe.baseStr * mult));
-        const finalD = Math.max(0, Math.round(baseMe.baseDef * mult));
-        const finalA = Math.max(1, Math.round(baseMe.baseAgi * mult));
-        const finalHp = Math.max(30, Math.round(baseMe.hpMax * mult));
-        return {
-          kind: 'merc',
+        return buildMercSpec({
           mercType: 'hornet',
           name: d.hornetName,
-          lvl: selectedLvl,
           desc: d.hornetDesc,
           avatarUrl: `${IMG_DIR}/hornet.png`,
-          placeholderGlyph: '🐝',
-          placeholderSub: `${d.hornetName} · ${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`,
-          winTargetChance: 0.65,
-          baseStr: baseS,
-          bonusStr: finalS - baseS,
-          baseDef: baseD,
-          bonusDef: finalD - baseD,
-          baseAgi: baseA,
-          bonusAgi: finalA - baseA,
-          baseHp: baseHp,
-          bonusHp: finalHp - baseHp,
-          str: finalS,
-          def: finalD,
-          agi: finalA,
-          hpMax: finalHp,
-          honeyChestProtected: false
-        };
+          glyph: '🐝',
+          baseMult: 0.7,
+          winTargetChance: 0.65
+        });
       }
 
       if (currentMode === 'merc_beetle') {
-        const mult = 0.85 * lvlScale;
-        const baseS = Math.max(1, Math.round(baseMe.baseStr * 0.85));
-        const baseD = Math.max(0, Math.round(baseMe.baseDef * 0.85));
-        const baseA = Math.max(1, Math.round(baseMe.baseAgi * 0.85));
-        const baseHp = Math.max(35, Math.round(baseMe.hpMax * 0.85));
-        const finalS = Math.max(1, Math.round(baseMe.baseStr * mult));
-        const finalD = Math.max(0, Math.round(baseMe.baseDef * mult));
-        const finalA = Math.max(1, Math.round(baseMe.baseAgi * mult));
-        const finalHp = Math.max(35, Math.round(baseMe.hpMax * mult));
-        return {
-          kind: 'merc',
+        return buildMercSpec({
           mercType: 'beetle',
           name: d.beetleName,
-          lvl: selectedLvl,
           desc: d.beetleDesc,
           avatarUrl: `${IMG_DIR}/shuk.png`,
-          placeholderGlyph: '🪲',
-          placeholderSub: `${d.beetleName} · ${lang === 'ua' ? 'Рів.' : 'Ур.'} ${selectedLvl}`,
-          winTargetChance: 0.5,
-          baseStr: baseS,
-          bonusStr: finalS - baseS,
-          baseDef: baseD,
-          bonusDef: finalD - baseD,
-          baseAgi: baseA,
-          bonusAgi: finalA - baseA,
-          baseHp: baseHp,
-          bonusHp: finalHp - baseHp,
-          str: finalS,
-          def: finalD,
-          agi: finalA,
-          hpMax: finalHp,
-          honeyChestProtected: false
-        };
+          glyph: '🪲',
+          baseMult: 0.85,
+          winTargetChance: 0.5
+        });
       }
 
       if (pvpPool.length > 0) {
@@ -1463,6 +1537,7 @@
           str: finalS,
           def: fenceApplied.totalDef,
           agi: finalA,
+          luck: opStats.luck,
           hpMax: finalHp,
           honeyChestProtected: isHoneyChestActive(opHome, Date.now())
         };
@@ -1479,7 +1554,6 @@
       let myHp = Math.max(1, me.hpCur);
       let oppHp = Math.max(10, opp.hpMax);
 
-      // Учитываем скорость/ловкость и везение от шмота в силе удара и шансе крита
       const myCritChance = Math.min(0.45, Math.max(0.03, 0.05 + me.luck * 0.01 + Math.max(0, me.agi - opp.agi) * 0.005));
 
       for (let r = 1; r <= STRIKES_PER_SIDE; r++) {
@@ -1555,6 +1629,18 @@
           return;
         }
 
+        const lang = getLang();
+        const d = I18N[lang] || I18N.ru;
+        const me = getHeroStats(player, true, myEquipped);
+        const opp = await getCurrentOpponentSpec(lang);
+        if (!opp) return;
+
+        // Проверка коридора уровней перед боем
+        if (!canAttackLevel(me.lvl, opp.lvl)) {
+          await renderAll({ skipHudReload: true });
+          return;
+        }
+
         const nowMs = Date.now();
         myHomeState = await loadPlayerHomeFromCloud(player.id, true);
         myEquipped = await loadPlayerEquippedFromCloud(player.id, true);
@@ -1568,13 +1654,7 @@
             : null;
         const nextResetIso = nextResetMs ? new Date(nextResetMs).toISOString() : null;
 
-        const lang = getLang();
-        const d = I18N[lang] || I18N.ru;
-        const me = getHeroStats(player, true, myEquipped);
         myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
-
-        const opp = await getCurrentOpponentSpec(lang);
-        if (!opp) return;
 
         const duel = runThreeStrikeExchange(me, opp, opp.winTargetChance, lang);
 
@@ -1591,26 +1671,47 @@
         let chestProtectedLoss = false;
 
         if (duel.won) {
+          // 1. Расчёт мёда по таблице уровней (1–10) + разброс 15–20% для шершня и жука
+          const baseHoneyRoll = rollHoneyByLevel(opp.lvl);
           if (opp.mercType === 'wasp') {
-            honeyDelta = 3;
+            honeyDelta = baseHoneyRoll;
           } else if (opp.mercType === 'hornet') {
-            honeyDelta = 5;
-            pollenDelta = 1;
+            honeyDelta = applyMercSpread15to20(baseHoneyRoll);
+            pollenDelta = applyMercSpread15to20(1);
           } else if (opp.mercType === 'beetle') {
-            honeyDelta = 10;
-            pergaDelta = 1;
+            honeyDelta = applyMercSpread15to20(baseHoneyRoll);
+            pergaDelta = applyMercSpread15to20(1);
           } else {
-            honeyDelta = opp.honeyChestProtected ? 0 : Math.max(2, Math.round(curHoney * 0.1) + 2);
+            honeyDelta = opp.honeyChestProtected ? 0 : baseHoneyRoll;
             pollenDelta = Math.random() < 0.5 ? 1 : 0;
           }
 
-          if (opp.lvl > me.lvl) {
-            xpDelta = 2;
-          } else if (opp.lvl === me.lvl) {
-            xpDelta = 1;
-            fameDelta = 1;
+          // 2. Расчёт опыта:
+          // - с наёмников опыт идёт ТОЛЬКО до 5-го уровня включительно (me.lvl <= 5)
+          // - со старших уровней (opp.lvl > me.lvl): 99.9% -> 2 опыта, 0.1% -> 1 опыта
+          // - со своего уровня (opp.lvl === me.lvl): 70% -> 1 опыта, 30% -> 0 (не выбито)
+          // - с младших игроков (opp.lvl < me.lvl): опыт не выбивается
+          if (opp.kind === 'merc') {
+            if (me.lvl <= 5) {
+              if (opp.lvl > me.lvl) {
+                xpDelta = Math.random() < 0.999 ? 2 : 1;
+              } else if (opp.lvl === me.lvl) {
+                xpDelta = Math.random() < 0.7 ? 1 : 0;
+              } else {
+                xpDelta = 0;
+              }
+            } else {
+              xpDelta = 0;
+            }
           } else {
-            xpDelta = 1;
+            if (opp.lvl > me.lvl) {
+              xpDelta = Math.random() < 0.999 ? 2 : 1;
+            } else if (opp.lvl === me.lvl) {
+              xpDelta = Math.random() < 0.7 ? 1 : 0;
+              fameDelta = 1;
+            } else {
+              xpDelta = 0;
+            }
           }
         } else {
           if (isHoneyChestActive(myHomeState, nowMs)) {
@@ -1667,22 +1768,24 @@
 
         if (fameDelta > 0) await addFame();
 
-        const summaryLines = [];
+        // Формируем строку награды: когда опыт не выбит — "0 опыта" НЕ пишем
+        const summaryParts = [];
         if (duel.won) {
-          if (xpDelta > 0) summaryLines.push(`+${xpDelta} XP`);
-          if (fameDelta > 0) summaryLines.push(`+1 ${lang === 'ua' ? 'слава' : 'слава'}`);
-          if (honeyDelta > 0) summaryLines.push(`🍯 ${honeyDelta} ${d.honeyWord}`);
-          if (pollenDelta > 0) summaryLines.push(`🌼 ${pollenDelta} ${d.pollenWord}`);
-          if (pergaDelta > 0) summaryLines.push(`🥖 ${pergaDelta}`);
+          if (xpDelta > 0) summaryParts.push(`${xpDelta} ${d.expWord}`);
+          if (fameDelta > 0) summaryParts.push(`${fameDelta} ${d.fameWord}`);
+          if (honeyDelta > 0) summaryParts.push(`${honeyDelta} ${d.honeyWord}`);
+          if (pollenDelta > 0) summaryParts.push(`${pollenDelta} ${d.pollenWord}`);
+          if (pergaDelta > 0) summaryParts.push(`${pergaDelta} ${d.pergaWord}`);
         } else {
           if (chestProtectedLoss) {
-            summaryLines.push(`${d.chestSavedHoney}, 🌼 ${Math.abs(pollenDelta)} ${d.pollenWord}`);
+            summaryParts.push(`${d.chestSavedHoney}, ${Math.abs(pollenDelta)} ${d.pollenWord}`);
           } else {
-            summaryLines.push(
-              `🍯 ${Math.abs(honeyDelta)} ${d.honeyWord}, 🌼 ${Math.abs(pollenDelta)} ${d.pollenWord}`
+            summaryParts.push(
+              `${Math.abs(honeyDelta)} ${d.honeyWord}, ${Math.abs(pollenDelta)} ${d.pollenWord}`
             );
           }
         }
+        const summaryLine = summaryParts.join(', ');
 
         if (honeyDelta !== 0) {
           await saveHistory({
@@ -1722,8 +1825,8 @@
             myHp: duel.finalMyHp,
             oppHp: duel.oppHp,
             xpGain: xpDelta,
-            rewardRu: summaryLines.join(' · '),
-            rewardUa: summaryLines.join(' · '),
+            rewardRu: summaryLine,
+            rewardUa: summaryLine,
             rounds: duel.rounds
           }
         });
@@ -1733,7 +1836,7 @@
           title: duel.won ? d.winTitle : d.lossTitle,
           reason: duel.reason,
           isWin: duel.won,
-          summaryText: summaryLines.join(' · ') || '0',
+          summaryText: summaryLine || '—',
           myName: myNameSafe,
           oppName: opp.name,
           myDmg: duel.myTotalDmg,
@@ -1766,20 +1869,29 @@
         .neq('id', player.id)
         .limit(30);
 
-      pvpPool = (data || []).filter((op) => resolvePlayerLevel(op) === targetLvl);
+      pvpPool = (data || []).filter((op) => {
+        const opLv = resolvePlayerLevel(op);
+        return opLv === targetLvl && canAttackLevel(heroLvl, opLv);
+      });
       pvpIndex = 0;
     }
 
     function renderLevelStrip() {
-      const start = Math.max(1, heroLvl - 2);
+      const minAllowed = getMinAttackableLevel(heroLvl);
+      const start = Math.max(minAllowed, heroLvl - 2);
       const levels = [start, start + 1, start + 2, start + 3, start + 4];
+      if (!levels.includes(selectedLvl)) {
+        selectedLvl = heroLvl;
+      }
       const box = document.getElementById('lvl-buttons');
       box.innerHTML = levels
         .map((lv) => {
+          const locked = !canAttackLevel(heroLvl, lv);
           const cls = [
             'lvl-btn',
             lv === heroLvl ? 'is-hero' : '',
-            lv === selectedLvl ? 'active' : ''
+            lv === selectedLvl ? 'active' : '',
+            locked ? 'is-locked' : ''
           ]
             .filter(Boolean)
             .join(' ');
@@ -2070,6 +2182,15 @@
         `;
       } else {
         const oppAvatar = opp.avatarUrl || '';
+        const minAllowed = getMinAttackableLevel(me.lvl);
+        const lvlAllowed = canAttackLevel(me.lvl, opp.lvl);
+        const attackDisabled = battlesLeft <= 0 || !lvlAllowed;
+        const noteHtml = !lvlAllowed
+          ? `<div class="duel-desc warn">${esc(d.lvlBlocked(minAllowed))}</div>`
+          : battlesLeft <= 0
+            ? `<div class="duel-desc">${esc(d.noBattles)}</div>`
+            : `<div class="duel-desc">${esc(opp.desc)}</div>`;
+
         duelSlot.innerHTML = `
           <div class="duel-box">
             <div class="duel-names">
@@ -2089,11 +2210,11 @@
               <div class="stat-line"><span class="stat-left">${me.hpCur}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.hpMax}</span></div>
             </div>
             <div class="duel-actions">
-              <button type="button" class="btn-attack" id="btn-attack" ${battlesLeft <= 0 ? 'disabled' : ''}>${esc(d.attackBtn)}</button>
+              <button type="button" class="btn-attack" id="btn-attack" ${attackDisabled ? 'disabled' : ''}>${esc(d.attackBtn)}</button>
               <button type="button" class="btn-secondary" id="btn-next-opp">${esc(d.nextBtn)}</button>
             </div>
             <button type="button" class="btn-secondary" id="btn-back-list" style="margin-top:8px;">${esc(d.backListBtn)}</button>
-            ${battlesLeft <= 0 ? `<div class="duel-desc">${esc(d.noBattles)}</div>` : `<div class="duel-desc">${esc(opp.desc)}</div>`}
+            ${noteHtml}
           </div>
         `;
         document.getElementById('btn-attack')?.addEventListener('click', handleAttack);
