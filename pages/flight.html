@@ -305,9 +305,10 @@
       background: #f3f7fc;
     }
     .time-option-btn:disabled {
-      color: #7a8696;
-      background: #f8fafc;
-      cursor: default;
+      color: #8b96a5;
+      background: #f3f5f8;
+      cursor: not-allowed;
+      opacity: 0.7;
     }
     .time-option-left {
       display: flex;
@@ -531,9 +532,8 @@
 
     function getRemainingMinutes(nowMs = Date.now()) {
       const maxMin = getMaxMinutes(nowMs);
-      const baseUsed = usedTodayData.day === todayStr() ? Number(usedTodayData.minutes) || 0 : 0;
-      const activeReserved = currentFlight && !currentFlight.claimed ? Number(currentFlight.minutes) || 0 : 0;
-      return Math.max(0, maxMin - baseUsed - activeReserved);
+      const usedMin = usedTodayData.day === todayStr() ? Number(usedTodayData.minutes) || 0 : 0;
+      return Math.max(0, maxMin - usedMin);
     }
 
     function rollRewards(opt, level) {
@@ -571,45 +571,45 @@
 
       if (!player?.id) return;
       try {
-        const { data, error } = await supabase
+        const { data: homeRows } = await supabase
           .from('player_history')
-          .select('kind, details, id')
+          .select('details, id')
           .eq('player_id', player.id)
-          .in('kind', ['home_state', 'bee_flight_state'])
+          .eq('kind', 'home_state')
           .order('id', { ascending: false })
-          .limit(10);
+          .limit(1);
 
-        if (!error && Array.isArray(data)) {
-          const homeRow = data.find((r) => r.kind === 'home_state');
-          if (homeRow?.details) {
-            const det = typeof homeRow.details === 'string' ? JSON.parse(homeRow.details) : homeRow.details;
-            if (det?.home) {
-              evansExpiresAt = Number(det.home.evansExpiresAt) || 0;
-              saveLocalJson(homeKey, det.home);
-            }
+        if (Array.isArray(homeRows) && homeRows[0]?.details) {
+          const det = typeof homeRows[0].details === 'string' ? JSON.parse(homeRows[0].details) : homeRows[0].details;
+          if (det?.home) {
+            evansExpiresAt = Number(det.home.evansExpiresAt) || 0;
+            saveLocalJson(homeKey, det.home);
           }
+        }
 
-          const flightRow = data.find((r) => r.kind === 'bee_flight_state');
-          if (flightRow?.details) {
-            const det = typeof flightRow.details === 'string' ? JSON.parse(flightRow.details) : flightRow.details;
-            if ('flight' in det) {
-              const fl = det.flight || null;
-              currentFlight = fl && !fl.claimed ? fl : null;
-              saveLocalJson(flightKey, currentFlight);
-            }
-            if (det?.lastFlight) {
-              lastFlightInfo = det.lastFlight;
-              saveLocalJson(lastKey, lastFlightInfo);
-            }
-            if (det?.usedToday) {
-              const cloudUsed = normalizeUsedData(det.usedToday);
-              if (cloudUsed.day === todayStr()) {
-                usedTodayData = {
-                  day: todayStr(),
-                  minutes: Math.max(usedTodayData.minutes, cloudUsed.minutes)
-                };
-                saveLocalJson(usedKey, usedTodayData);
-              }
+        const { data: flightRows, error } = await supabase
+          .from('player_history')
+          .select('details, id')
+          .eq('player_id', player.id)
+          .eq('kind', 'bee_flight_state')
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (!error && Array.isArray(flightRows) && flightRows[0]?.details) {
+          const det = typeof flightRows[0].details === 'string' ? JSON.parse(flightRows[0].details) : flightRows[0].details;
+          const fl = det?.flight || null;
+          currentFlight = fl && !fl.claimed ? fl : null;
+          saveLocalJson(flightKey, currentFlight);
+
+          if (det?.lastFlight) {
+            lastFlightInfo = det.lastFlight;
+            saveLocalJson(lastKey, lastFlightInfo);
+          }
+          if (det?.usedToday) {
+            const cloudUsed = normalizeUsedData(det.usedToday);
+            if (cloudUsed.day === todayStr()) {
+              usedTodayData = cloudUsed;
+              saveLocalJson(usedKey, usedTodayData);
             }
           }
         }
@@ -805,6 +805,11 @@
         const lvl = resolveEffectiveLevel(player);
         const nowMs = Date.now();
         const { honeyReward, pollenReward } = rollRewards(opt, lvl);
+        const curUsed = normalizeUsedData(usedTodayData);
+        const nextUsed = {
+          day: todayStr(),
+          minutes: curUsed.minutes + opt.minutes
+        };
 
         busy = true;
         renderScreen();
@@ -818,7 +823,7 @@
             pollenReward,
             claimed: false
           };
-          await persistFlightState(currentFlight, lastFlightInfo, usedTodayData);
+          await persistFlightState(currentFlight, lastFlightInfo, nextUsed);
           showToast(d.sentToast(opt.minutes), 'ok');
         } finally {
           busy = false;
@@ -865,15 +870,9 @@
             });
           } catch (_) {}
 
-          const curUsed = normalizeUsedData(usedTodayData);
-          const nextUsed = {
-            day: todayStr(),
-            minutes: curUsed.minutes + flightMinutes
-          };
-
           lastFlightInfo = { minutes: flightMinutes, honey: gainedHoney, pollen: gainedPollen };
           currentFlight = null;
-          await persistFlightState(null, lastFlightInfo, nextUsed);
+          await persistFlightState(null, lastFlightInfo, usedTodayData);
           showToast(d.collectedToast(gainedHoney, gainedPollen), 'ok');
         } finally {
           busy = false;
