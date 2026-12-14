@@ -139,6 +139,7 @@
       background: linear-gradient(180deg, #243347 0%, #1c2737 100%);
       border-bottom: 1px solid #121720;
       border-top: 1px solid #2d3e56;
+      gap: 8px;
     }
     .nav-row:hover {
       background: linear-gradient(180deg, #2c3e57 0%, #223044 100%);
@@ -148,11 +149,28 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+    .nav-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(246, 196, 69, 0.16);
+      border: 1px solid rgba(246, 196, 69, 0.45);
+      color: #ffd55a;
+      font-variant-numeric: tabular-nums;
+    }
+    .nav-badge.ready {
+      background: rgba(63, 185, 80, 0.22);
+      border-color: #3fb950;
+      color: #7ee787;
     }
     .nav-arrow {
       color: #7ea1c9;
       font-weight: 700;
       letter-spacing: -1px;
+      flex-shrink: 0;
     }
     .game-bottom-block {
       margin-top: auto;
@@ -260,14 +278,15 @@
         settings: 'Настройки',
         logout: 'Выход',
         copy: 'Пчелиные Войны • Браузерная RPG',
+        flightReady: 'Забрать мёд!',
         menu: [
-          { icon: '👤', label: 'Аккаунт и уровни', href: './account.html' },
-          { icon: '📋', label: 'Ежедневные задания', href: './pages/events.html' },
-          { icon: '📊', label: 'Характеристики', href: './pages/stats.html' },
-          { icon: '⚔️', label: 'Схватки и бои', href: './pages/battles.html' },
-          { icon: '🏡', label: 'Пасека', href: './pages/paseka.html' },
           { icon: '📜', label: 'История ресурсов и боёв', href: './pages/history.html' },
-          { icon: '✉️', label: 'Почта и подарки', href: './pages/mail.html' }
+          { icon: '📋', label: 'Задания', href: './pages/events.html' },
+          { icon: '⚔️', label: 'Схватка и бои', href: './pages/battles.html' },
+          { icon: '🏡', label: 'Посёлок', href: './pages/paseka.html' },
+          { id: 'flight', icon: '🐝', label: 'Поход (полёт пчелы)', href: './pages/flight.html' },
+          { icon: '📊', label: 'Характеристики', href: './pages/stats.html' },
+          { icon: '👤', label: 'Аккаунт и уровни', href: './account.html' }
         ],
         bottomNav: [
           { icon: '↩️', label: 'Главная', href: './game.html' },
@@ -284,14 +303,15 @@
         settings: 'Налаштування',
         logout: 'Вихід',
         copy: 'Бджолині Війни • Браузерна RPG',
+        flightReady: 'Забрати мед!',
         menu: [
-          { icon: '👤', label: 'Акаунт і рівні', href: './account.html' },
-          { icon: '📋', label: 'Щоденні завдання', href: './pages/events.html' },
-          { icon: '📊', label: 'Характеристики', href: './pages/stats.html' },
-          { icon: '⚔️', label: 'Сутички та бої', href: './pages/battles.html' },
-          { icon: '🏡', label: 'Пасіка', href: './pages/paseka.html' },
           { icon: '📜', label: 'Історія ресурсів та боїв', href: './pages/history.html' },
-          { icon: '✉️', label: 'Пошта та подарунки', href: './pages/mail.html' }
+          { icon: '📋', label: 'Завдання', href: './pages/events.html' },
+          { icon: '⚔️', label: 'Сутичка та бої', href: './pages/battles.html' },
+          { icon: '🏡', label: 'Селище', href: './pages/paseka.html' },
+          { id: 'flight', icon: '🐝', label: 'Похід (політ бджоли)', href: './pages/flight.html' },
+          { icon: '📊', label: 'Характеристики', href: './pages/stats.html' },
+          { icon: '👤', label: 'Акаунт і рівні', href: './account.html' }
         ],
         bottomNav: [
           { icon: '↩️', label: 'Головна', href: './game.html' },
@@ -315,6 +335,7 @@
     const giftToastEl = document.getElementById('gift-toast');
 
     let giftTimer = null;
+    let flightBadgeTimer = null;
 
     function esc(str) {
       return String(str ?? '')
@@ -322,6 +343,47 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function getLocalFlightState() {
+      try {
+        const raw = localStorage.getItem(`bp_bee_flight_${player.id}`);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || !parsed.endsAt) return null;
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function formatShortTimer(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
+    }
+
+    function updateFlightBadge() {
+      const badgeEl = document.getElementById('menu-flight-badge');
+      if (!badgeEl) return;
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const flight = getLocalFlightState();
+      if (!flight || !flight.endsAt) {
+        badgeEl.style.display = 'none';
+        return;
+      }
+      const left = Number(flight.endsAt) - Date.now();
+      badgeEl.style.display = 'inline-block';
+      if (left <= 0) {
+        badgeEl.textContent = d.flightReady;
+        badgeEl.classList.add('ready');
+      } else {
+        badgeEl.textContent = `⏳ ${formatShortTimer(left)}`;
+        badgeEl.classList.remove('ready');
+      }
     }
 
     async function getOnlinePlayersCount() {
@@ -491,13 +553,21 @@
           .map(
             (item) => `
               <a class="nav-row" href="${item.href}">
-                <span class="nav-left"><span>${item.icon}</span><span>${item.label}</span></span>
+                <span class="nav-left">
+                  <span>${item.icon}</span>
+                  <span>${item.label}</span>
+                  ${item.id === 'flight' ? '<span class="nav-badge" id="menu-flight-badge" style="display:none;"></span>' : ''}
+                </span>
                 <span class="nav-arrow">&gt;&gt;</span>
               </a>
             `
           )
           .join('');
       }
+
+      updateFlightBadge();
+      if (flightBadgeTimer) clearInterval(flightBadgeTimer);
+      flightBadgeTimer = setInterval(updateFlightBadge, 1000);
 
       if (bottomNavEl) {
         bottomNavEl.innerHTML = d.bottomNav
