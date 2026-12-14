@@ -28,6 +28,113 @@
       display: flex;
       flex-direction: column;
     }
+    .top-flight-strip {
+      margin: 8px 10px 0;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #1b2f45 0%, #142436 100%);
+      border: 1px solid #35577a;
+      color: #eef4fa;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .top-flight-strip.done {
+      background: linear-gradient(90deg, #1e462a 0%, #14301c 100%);
+      border-color: #48c76b;
+      color: #b7f7c8;
+    }
+    .top-flight-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #ffd55a;
+      background: linear-gradient(180deg, #c97218 0%, #7d3f08 100%);
+      color: #fff6d1;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .top-flight-btn:hover {
+      filter: brightness(1.12);
+    }
+    .flight-loot-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .flight-loot-backdrop.open {
+      display: flex;
+    }
+    .flight-loot-card {
+      width: 100%;
+      max-width: 340px;
+      background: #142232;
+      border: 1px solid #456a91;
+      border-radius: 10px;
+      padding: 16px;
+      color: #eef4fa;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: center;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+    }
+    .flight-loot-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffd55a;
+    }
+    .flight-loot-items {
+      background: #0d1722;
+      border: 1px solid #263d54;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .flight-loot-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .flight-loot-btn {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 7px;
+      border: 1px solid #6ee787;
+      background: linear-gradient(180deg, #2e7d43 0%, #1a4d28 100%);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .flight-loot-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    .flight-loot-close {
+      padding: 9px 12px;
+      border-radius: 7px;
+      border: 1px solid #3c5875;
+      background: #1a2b3d;
+      color: #d6e6f5;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
     .welcome-block {
       text-align: center;
       padding: 12px 10px 10px;
@@ -237,6 +344,8 @@
 </head>
 <body>
   <div class="page-shell">
+    <div id="bee-flight-top-bar"></div>
+
     <section class="welcome-block">
       <div class="welcome-title" id="welcome-title">Добро пожаловать!</div>
       <div class="welcome-online">
@@ -265,6 +374,20 @@
     </div>
   </div>
 
+  <div class="flight-loot-backdrop" id="flight-loot-modal" aria-hidden="true">
+    <div class="flight-loot-card">
+      <div class="flight-loot-title" id="loot-modal-title">🐝 Пчела вернулась с похода</div>
+      <div class="flight-loot-items">
+        <div id="loot-honey-row">🍯 Мёд: +0</div>
+        <div id="loot-pollen-row">🌼 Пыльца: +0</div>
+      </div>
+      <div class="flight-loot-actions">
+        <button type="button" class="flight-loot-btn" id="loot-claim-btn">Забрать</button>
+        <button type="button" class="flight-loot-close" id="loot-close-btn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { supabase, setOnlineStatus, setSessionPlayerId } from './assets/supabase.js';
     import { initGamePage, getLang, setLang, mountHud, formatDuration } from './assets/ui.js';
@@ -279,6 +402,16 @@
         logout: 'Выход',
         copy: 'Пчелиные Войны • Браузерная RPG',
         flightReady: 'Забрать мёд!',
+        flightReturnedStrip: '🐝 Пчела вернулась с похода',
+        flightOpenBtn: 'Открыть',
+        flightInProgressStrip: (min, leftStr) => `🐝 Пчела в походе (${min} мин): ${leftStr}`,
+        lootTitle: '🐝 Пчела вернулась с похода',
+        lootHoney: (amt) => `🍯 Мёд: +${amt}`,
+        lootPollen: (amt) => `🌼 Пыльца: +${amt}`,
+        lootClaim: 'Забрать',
+        lootClose: 'Закрыть',
+        lootCollectedToast: (h, p) => `Пчела принесла из похода: +${h} 🍯 мёда и +${p} 🌼 пыльцы!`,
+        flightHistoryTitle: (min) => `Поход пчелы (${min} мин)`,
         menu: [
           { icon: '📜', label: 'История ресурсов и боёв', href: './pages/history.html' },
           { icon: '📋', label: 'Задания', href: './pages/events.html' },
@@ -304,6 +437,16 @@
         logout: 'Вихід',
         copy: 'Бджолині Війни • Браузерна RPG',
         flightReady: 'Забрати мед!',
+        flightReturnedStrip: '🐝 Бджола повернулася з походу',
+        flightOpenBtn: 'Відкрити',
+        flightInProgressStrip: (min, leftStr) => `🐝 Бджола у поході (${min} хв): ${leftStr}`,
+        lootTitle: '🐝 Бджола повернулася з походу',
+        lootHoney: (amt) => `🍯 Мед: +${amt}`,
+        lootPollen: (amt) => `🌼 Пилок: +${amt}`,
+        lootClaim: 'Забрати',
+        lootClose: 'Закрити',
+        lootCollectedToast: (h, p) => `Бджола принесла з походу: +${h} 🍯 меду та +${p} 🌼 пилку!`,
+        flightHistoryTitle: (min) => `Похід бджоли (${min} хв)`,
         menu: [
           { icon: '📜', label: 'Історія ресурсів та боїв', href: './pages/history.html' },
           { icon: '📋', label: 'Завдання', href: './pages/events.html' },
@@ -333,9 +476,13 @@
     const bottomNavEl = document.getElementById('game-bottom-nav');
     const giftSlotEl = document.getElementById('global-gift-slot');
     const giftToastEl = document.getElementById('gift-toast');
+    const topFlightBarEl = document.getElementById('bee-flight-top-bar');
+    const lootModalEl = document.getElementById('flight-loot-modal');
 
     let giftTimer = null;
     let flightBadgeTimer = null;
+    let activeFlight = null;
+    let claimingLoot = false;
 
     function esc(str) {
       return String(str ?? '')
@@ -350,11 +497,44 @@
         const raw = localStorage.getItem(`bp_bee_flight_${player.id}`);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object' || !parsed.endsAt) return null;
+        if (!parsed || typeof parsed !== 'object' || !parsed.endsAt || parsed.claimed) return null;
         return parsed;
       } catch (_) {
         return null;
       }
+    }
+
+    function setLocalFlightState(fl) {
+      try {
+        if (!fl) localStorage.removeItem(`bp_bee_flight_${player.id}`);
+        else localStorage.setItem(`bp_bee_flight_${player.id}`, JSON.stringify(fl));
+      } catch (_) {}
+    }
+
+    async function syncFlightFromSupabase() {
+      activeFlight = getLocalFlightState();
+      if (!player?.id) return;
+      try {
+        const { data, error } = await supabase
+          .from('player_history')
+          .select('details, id')
+          .eq('player_id', player.id)
+          .eq('kind', 'bee_flight_state')
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
+          const det = typeof data[0].details === 'string' ? JSON.parse(data[0].details) : data[0].details;
+          const fl = det?.flight || null;
+          if (fl && fl.endsAt && !fl.claimed) {
+            activeFlight = fl;
+            setLocalFlightState(fl);
+          } else {
+            activeFlight = null;
+            setLocalFlightState(null);
+          }
+        }
+      } catch (_) {}
     }
 
     function formatShortTimer(ms) {
@@ -365,24 +545,67 @@
       return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
     }
 
-    function updateFlightBadge() {
-      const badgeEl = document.getElementById('menu-flight-badge');
-      if (!badgeEl) return;
+    function openLootModal() {
+      if (!activeFlight || !lootModalEl) return;
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const flight = getLocalFlightState();
-      if (!flight || !flight.endsAt) {
-        badgeEl.style.display = 'none';
+      const hAmt = Math.max(1, Number(activeFlight.honeyReward) || 8);
+      const pAmt = Math.max(1, Number(activeFlight.pollenReward) || 1);
+
+      document.getElementById('loot-modal-title').textContent = d.lootTitle;
+      document.getElementById('loot-honey-row').textContent = d.lootHoney(hAmt);
+      document.getElementById('loot-pollen-row').textContent = d.lootPollen(pAmt);
+      document.getElementById('loot-claim-btn').textContent = d.lootClaim;
+      document.getElementById('loot-close-btn').textContent = d.lootClose;
+
+      lootModalEl.classList.add('open');
+    }
+
+    function closeLootModal() {
+      if (lootModalEl) lootModalEl.classList.remove('open');
+    }
+
+    function updateFlightTopAndBadge() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const flight = activeFlight || getLocalFlightState();
+      const badgeEl = document.getElementById('menu-flight-badge');
+
+      if (!flight || !flight.endsAt || flight.claimed) {
+        if (topFlightBarEl) topFlightBarEl.innerHTML = '';
+        if (badgeEl) badgeEl.style.display = 'none';
         return;
       }
+
       const left = Number(flight.endsAt) - Date.now();
-      badgeEl.style.display = 'inline-block';
-      if (left <= 0) {
-        badgeEl.textContent = d.flightReady;
-        badgeEl.classList.add('ready');
-      } else {
-        badgeEl.textContent = `⏳ ${formatShortTimer(left)}`;
-        badgeEl.classList.remove('ready');
+      const isDone = left <= 0;
+
+      if (topFlightBarEl) {
+        if (isDone) {
+          topFlightBarEl.innerHTML = `
+            <div class="top-flight-strip done">
+              <span>${d.flightReturnedStrip}</span>
+              <button type="button" class="top-flight-btn" id="btn-open-flight-loot">${d.flightOpenBtn}</button>
+            </div>
+          `;
+        } else {
+          topFlightBarEl.innerHTML = `
+            <div class="top-flight-strip">
+              <span>${d.flightInProgressStrip(flight.minutes || 10, formatShortTimer(left))}</span>
+            </div>
+          `;
+        }
+      }
+
+      if (badgeEl) {
+        badgeEl.style.display = 'inline-block';
+        if (isDone) {
+          badgeEl.textContent = d.flightReady;
+          badgeEl.classList.add('ready');
+        } else {
+          badgeEl.textContent = `⏳ ${formatShortTimer(left)}`;
+          badgeEl.classList.remove('ready');
+        }
       }
     }
 
@@ -528,6 +751,90 @@
       }
     }
 
+    document.addEventListener('click', async (e) => {
+      if (e.target.closest('#btn-open-flight-loot')) {
+        openLootModal();
+        return;
+      }
+      if (e.target.closest('#loot-close-btn') || e.target.id === 'flight-loot-modal') {
+        closeLootModal();
+        return;
+      }
+      if (e.target.closest('#loot-claim-btn') && !claimingLoot && activeFlight) {
+        if (Date.now() < Number(activeFlight.endsAt)) return;
+        claimingLoot = true;
+        const claimBtn = document.getElementById('loot-claim-btn');
+        if (claimBtn) claimBtn.disabled = true;
+
+        const lang = getLang();
+        const d = I18N[lang] || I18N.ru;
+        const gainedHoney = Math.max(1, Number(activeFlight.honeyReward) || 8);
+        const gainedPollen = Math.max(1, Number(activeFlight.pollenReward) || 1);
+        const flightMinutes = Number(activeFlight.minutes) || 10;
+
+        try {
+          const nextHoney = (Number(player.honey) || 0) + gainedHoney;
+          const nextPollen = (Number(player.pollen) || 0) + gainedPollen;
+
+          const { data: updatedPlayer, error } = await supabase
+            .from('players')
+            .update({ honey: nextHoney, pollen: nextPollen })
+            .eq('id', player.id)
+            .select('*')
+            .maybeSingle();
+
+          player = !error && updatedPlayer ? updatedPlayer : { ...player, honey: nextHoney, pollen: nextPollen };
+
+          try {
+            await supabase.from('player_history').insert({
+              player_id: player.id,
+              kind: 'resource',
+              res_type: 'honey',
+              amount: gainedHoney,
+              title: d.flightHistoryTitle(flightMinutes)
+            });
+            await supabase.from('player_history').insert({
+              player_id: player.id,
+              kind: 'resource',
+              res_type: 'pollen',
+              amount: gainedPollen,
+              title: d.flightHistoryTitle(flightMinutes)
+            });
+          } catch (_) {}
+
+          const lastFlightInfo = { minutes: flightMinutes, honey: gainedHoney, pollen: gainedPollen };
+          try {
+            localStorage.setItem(`bp_bee_flight_last_${player.id}`, JSON.stringify(lastFlightInfo));
+          } catch (_) {}
+
+          try {
+            await supabase.from('player_history').insert({
+              player_id: player.id,
+              kind: 'bee_flight_state',
+              res_type: 'honey',
+              amount: gainedHoney,
+              title: 'Поход завершён',
+              details: JSON.stringify({ flight: null, lastFlight: lastFlightInfo, updatedAt: Date.now() })
+            });
+          } catch (_) {}
+
+          setLocalFlightState(null);
+          activeFlight = null;
+          closeLootModal();
+          updateFlightTopAndBadge();
+          await mountHud(player, { requireAuth: true, hideBottomNav: true });
+
+          if (giftToastEl) {
+            giftToastEl.textContent = `🎉 ${d.lootCollectedToast(gainedHoney, gainedPollen)}`;
+            giftToastEl.style.display = 'block';
+          }
+        } finally {
+          claimingLoot = false;
+          if (claimBtn) claimBtn.disabled = false;
+        }
+      }
+    });
+
     async function renderPage() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
@@ -565,9 +872,9 @@
           .join('');
       }
 
-      updateFlightBadge();
+      updateFlightTopAndBadge();
       if (flightBadgeTimer) clearInterval(flightBadgeTimer);
-      flightBadgeTimer = setInterval(updateFlightBadge, 1000);
+      flightBadgeTimer = setInterval(updateFlightTopAndBadge, 1000);
 
       if (bottomNavEl) {
         bottomNavEl.innerHTML = d.bottomNav
@@ -607,6 +914,7 @@
       });
     }
 
+    await syncFlightFromSupabase();
     await renderPage();
 
     const onlineCount = await getOnlinePlayersCount();
