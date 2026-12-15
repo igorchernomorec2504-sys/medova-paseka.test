@@ -42,7 +42,10 @@ const DICT = {
     pollen: 'Пыльца',
     perga: 'Перга',
     battles: 'Бои',
-    clock: 'Время'
+    clock: 'Время',
+    attackAlert: '⚔️ На вас напали! Посмотреть в истории',
+    newEventsAlert: '★ Произошли новые события',
+    questReadyAlert: '📋 Доступна награда за задание'
   },
   ua: {
     gameTitle: '🐝 Бджолині Війни 🐝',
@@ -60,7 +63,10 @@ const DICT = {
     pollen: 'Пилок',
     perga: 'Перга',
     battles: 'Бої',
-    clock: 'Час'
+    clock: 'Час',
+    attackAlert: '⚔️ На вас напали! Переглянути в історії',
+    newEventsAlert: '★ Відбулися нові події',
+    questReadyAlert: '📋 Доступна нагорода за завдання'
   }
 };
 
@@ -344,6 +350,137 @@ async function syncDruidBuffsFromCloud(player) {
   return localBuffs;
 }
 
+function historySeenKey(playerId) {
+  return `bp_history_seen_id_${playerId}`;
+}
+
+function questBannerDismissedKey(playerId) {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `bp_quest_banner_closed_${playerId}_${y}-${m}-${d}`;
+}
+
+function getSeenHistoryId(playerId) {
+  if (!playerId) return 0;
+  try {
+    return Number(localStorage.getItem(historySeenKey(playerId)) || 0) || 0;
+  } catch (_) {
+    return 0;
+  }
+}
+
+export function markHistorySeen(playerId, latestId = 0) {
+  if (!playerId) return;
+  try {
+    const prev = getSeenHistoryId(playerId);
+    const nextVal = Math.max(prev, Number(latestId) || 0);
+    if (nextVal > 0) {
+      localStorage.setItem(historySeenKey(playerId), String(nextVal));
+    }
+  } catch (_) {}
+}
+
+function isAttackRow(row) {
+  const kind = String(row?.kind || '').toLowerCase();
+  const title = String(row?.title || '').toLowerCase();
+  const rawDetails =
+    typeof row?.details === 'string'
+      ? row.details.toLowerCase()
+      : JSON.stringify(row?.details || {}).toLowerCase();
+
+  if (kind === 'attack' || kind === 'incoming_attack') return true;
+  if (
+    title.includes('напад') ||
+    title.includes('атак') ||
+    title.includes('attack') ||
+    rawDetails.includes('defender') ||
+    rawDetails.includes('attacker') ||
+    rawDetails.includes('incoming')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+async function fetchTopAlerts(player) {
+  const result = {
+    historyAlert: null,
+    questReady: false
+  };
+  if (!player?.id) return result;
+
+  const isHistoryPage = (window.location.pathname || '').toLowerCase().endsWith('/history.html');
+  const isEventsPage = (window.location.pathname || '').toLowerCase().endsWith('/events.html');
+
+  try {
+    const { data: histRows, error } = await supabase
+      .from('player_history')
+      .select('id, kind, title, details, created_at')
+      .eq('player_id', player.id)
+      .order('id', { ascending: false })
+      .limit(15);
+
+    if (!error && Array.isArray(histRows) && histRows.length > 0) {
+      const maxId = Math.max(...histRows.map((r) => Number(r.id) || 0));
+      if (isHistoryPage) {
+        markHistorySeen(player.id, maxId);
+      } else {
+        const seenId = getSeenHistoryId(player.id);
+        const unseenRows = histRows.filter((r) => (Number(r.id) || 0) > seenId);
+        if (unseenRows.length > 0) {
+          const hasAttack = unseenRows.some(isAttackRow);
+          result.historyAlert = {
+            type: hasAttack ? 'attack' : 'event',
+            latestId: maxId
+          };
+        }
+      }
+
+      // Проверяем готовность задания "Полёт пчелы на 30 минут" за сегодня
+      if (!isEventsPage) {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        const todayStr = `${y}-${m}-${d}`;
+        const dismissed = localStorage.getItem(questBannerDismissedKey(player.id)) === '1';
+
+        if (!dismissed) {
+          let flightMinToday = 0;
+          for (const row of histRows) {
+            if (row.created_at) {
+              const dt = new Date(row.created_at);
+              const rowDay = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+              if (rowDay !== todayStr) continue;
+            }
+            const match = String(row.title || '').match(/^(?:Поход пчелы|Похід бджоли)\s*\((\d+)\s*(?:мин|хв)\)/i);
+            if (match) {
+              flightMinToday += Math.max(0, Number(match[1]) || 0);
+            }
+          }
+
+          if (flightMinToday >= 30) {
+            const { data: questRow } = await supabase
+              .from('player_quests')
+              .select('claimed')
+              .eq('player_id', player.id)
+              .eq('quest_key', `daily:${todayStr}:bee_flight_30m`)
+              .maybeSingle();
+
+            if (!questRow?.claimed) {
+              result.questReady = true;
+            }
+          }
+        }
+      }
+    }
+  } catch (_) {}
+
+  return result;
+}
+
 function isAllowedForBottomNav(allowList = []) {
   const path = (window.location.pathname || '').toLowerCase();
   const list = (Array.isArray(allowList) && allowList.length ? allowList : ALLOWED_BOTTOM_PAGES).map(
@@ -394,6 +531,56 @@ function ensureHudStyles() {
       font-size: 13px;
       color: #a9bacf;
       margin-top: 2px;
+    }
+    .bp-hud-alerts {
+      display: flex;
+      flex-direction: column;
+      border-bottom: 1px solid #283447;
+    }
+    .bp-alert-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #1b2838;
+      border-bottom: 1px solid #26364a;
+    }
+    .bp-alert-strip:last-child {
+      border-bottom: none;
+    }
+    .bp-alert-strip.attack {
+      background: linear-gradient(90deg, rgba(120, 28, 34, 0.55) 0%, rgba(42, 24, 34, 0.85) 100%);
+      color: #ffd0d4;
+    }
+    .bp-alert-strip.quest {
+      background: linear-gradient(90deg, rgba(133, 92, 18, 0.45) 0%, rgba(34, 46, 62, 0.85) 100%);
+      color: #ffe699;
+    }
+    .bp-alert-link {
+      flex: 1;
+      text-align: center;
+      color: inherit;
+      text-decoration: none;
+    }
+    .bp-alert-link:hover {
+      text-decoration: underline;
+      color: #ffffff;
+    }
+    .bp-alert-close {
+      background: none;
+      border: none;
+      color: #c5d4e8;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 3px;
+    }
+    .bp-alert-close:hover {
+      color: #ffffff;
     }
     .bp-hud-body {
       padding: 8px 10px;
@@ -674,11 +861,14 @@ export async function mountHud(player, options = {}) {
 
   let activeBuffs = null;
   let unreadCount = 0;
+  let alerts = { historyAlert: null, questReady: false };
+
   if (player) {
     try {
       activeBuffs = await syncDruidBuffsFromCloud(player);
     } catch (_) {}
     unreadCount = await getUnreadMailCount(player.id);
+    alerts = await fetchTopAlerts(player);
   }
 
   let hudEl = document.getElementById('bp-sticky-hud');
@@ -727,11 +917,31 @@ export async function mountHud(player, options = {}) {
       ? formatRegenCountdown(resetMs - Date.now())
       : '';
 
+  const alertStrips = [];
+  if (alerts.historyAlert) {
+    const isAtk = alerts.historyAlert.type === 'attack';
+    alertStrips.push(`
+      <div class="bp-alert-strip ${isAtk ? 'attack' : ''}" data-alert-kind="history" data-latest-id="${alerts.historyAlert.latestId}">
+        <a href="${prefix}pages/history.html" class="bp-alert-link" id="bp-alert-history-link">${isAtk ? t('attackAlert') : t('newEventsAlert')}</a>
+        <button type="button" class="bp-alert-close" id="bp-alert-history-close" aria-label="Close">×</button>
+      </div>
+    `);
+  }
+  if (alerts.questReady) {
+    alertStrips.push(`
+      <div class="bp-alert-strip quest" data-alert-kind="quest">
+        <a href="${prefix}pages/events.html" class="bp-alert-link">${t('questReadyAlert')}</a>
+        <button type="button" class="bp-alert-close" id="bp-alert-quest-close" aria-label="Close">×</button>
+      </div>
+    `);
+  }
+
   hudEl.innerHTML = `
     <div class="bp-hud-banner">
       <a href="${prefix}game.html" class="bp-hud-title-link">${t('gameTitle')}</a>
       <div class="bp-hud-sub">${t('gameSub')}</div>
     </div>
+    ${alertStrips.length ? `<div class="bp-hud-alerts">${alertStrips.join('')}</div>` : ''}
     <div class="bp-hud-body">
       <div class="bp-hud-row">
         <span class="bp-hud-item">
@@ -754,6 +964,30 @@ export async function mountHud(player, options = {}) {
       </div>
     </div>
   `;
+
+  const histCloseBtn = hudEl.querySelector('#bp-alert-history-close');
+  const histLinkEl = hudEl.querySelector('#bp-alert-history-link');
+  if (histCloseBtn && player?.id) {
+    histCloseBtn.addEventListener('click', () => {
+      markHistorySeen(player.id, alerts.historyAlert?.latestId || 0);
+      histCloseBtn.closest('.bp-alert-strip')?.remove();
+    });
+  }
+  if (histLinkEl && player?.id) {
+    histLinkEl.addEventListener('click', () => {
+      markHistorySeen(player.id, alerts.historyAlert?.latestId || 0);
+    });
+  }
+
+  const questCloseBtn = hudEl.querySelector('#bp-alert-quest-close');
+  if (questCloseBtn && player?.id) {
+    questCloseBtn.addEventListener('click', () => {
+      try {
+        localStorage.setItem(questBannerDismissedKey(player.id), '1');
+      } catch (_) {}
+      questCloseBtn.closest('.bp-alert-strip')?.remove();
+    });
+  }
 
   mountBottomNav({ hide: hideBottomNav, pages: bottomNavPages, onLangChange });
 
