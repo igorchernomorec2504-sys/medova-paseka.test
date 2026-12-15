@@ -189,7 +189,7 @@
       [11, 11, 11, 11, 11],
       [12, 11, 12, 12, 12],
       [13, 12, 14, 13, 13],
-      [14, 13, 14, 14, 14], // выровненный шаг вместо пропуска/задвоения
+      [14, 13, 14, 14, 14],
       [16, 14, 14, 15, 15],
       [17, 15, 15, 16, 16],
       [19, 16, 16, 18, 17],
@@ -291,7 +291,6 @@
       [188972, 58756, 46514, 118429, 93754]
     ];
 
-    // Генерируем полную таблицу цен с 1-го по 500-й шаг (112..500 по единой прогрессии)
     function buildFullCostTable() {
       const table = [];
       for (let i = 0; i < BASE_1_TO_111.length; i++) {
@@ -370,10 +369,7 @@
     const I18N = {
       ru: {
         secHead: 'Улучшение за мёд 🍯',
-        stageLabel: 'Шаг:',
         curVal: 'Значение:',
-        cost: 'Цена:',
-        honeyUnit: 'мёда',
         btn: 'Улучшить',
         maxBtn: 'Макс. уровень (500)',
         backAcc: '↩️ Назад в аккаунт',
@@ -383,10 +379,7 @@
       },
       ua: {
         secHead: 'Покращення за мед 🍯',
-        stageLabel: 'Крок:',
         curVal: 'Значення:',
-        cost: 'Ціна:',
-        honeyUnit: 'меду',
         btn: 'Покращити',
         maxBtn: 'Макс. рівень (500)',
         backAcc: '↩️ Назад в акаунт',
@@ -396,7 +389,7 @@
       }
     };
 
-    let player = await initGamePage({ requireAuth: true });
+    let player = await initGamePage({ requireAuth: true, onLangChange: () => renderTraining() });
     if (!player) throw new Error('Unauthorized');
 
     try {
@@ -447,19 +440,18 @@
 
       document.getElementById('sec-head').textContent = d.secHead;
       document.getElementById('back-acc').textContent = d.backAcc;
-      await mountHud(player, { requireAuth: true });
+      await mountHud(player, { requireAuth: true, onLangChange: () => renderTraining() });
 
       listEl.innerHTML = ITEMS.map((item) => {
         const text = item[lang] || item.ru;
         const val = getStatValue(item);
-        const step = getUpgradeStep(item);
         const cost = getUpgradeCost(item);
         const isMax = cost === null;
         const canAfford = !isMax && honey >= cost;
 
         const metaHtml = isMax
           ? `${d.curVal} <strong>${val.toLocaleString('ru-RU')}</strong> · <strong>${d.maxBtn}</strong>`
-          : `${d.stageLabel} <strong>${step}/${MAX_STEP}</strong> · ${d.curVal} <strong>${val.toLocaleString('ru-RU')}</strong> · ${d.cost} <strong>${cost.toLocaleString('ru-RU')}</strong> 🍯 ${d.honeyUnit}`;
+          : `${d.curVal} <strong>${val.toLocaleString('ru-RU')}</strong>`;
 
         const btnLabel = isMax
           ? d.maxBtn
