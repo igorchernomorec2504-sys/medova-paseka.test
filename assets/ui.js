@@ -709,4 +709,120 @@ export async function mountHud(player, options = {}) {
       .from('players')
       .update({
         battles_left: battlesLeft,
-        battles_reset
+        battles_reset_at: player.battles_reset_at
+      })
+      .eq('id', player.id)
+      .then(() => {});
+  }
+
+  const levelState = calculateLevelState(player?.exp ?? 0, lang);
+  const nick = player?.nickname || 'Игрок';
+  const hpText = `${player?.hp_current ?? 50}/${player?.hp_max ?? 50}`;
+  const honey = player?.honey ?? 0;
+  const pollen = player?.pollen ?? 0;
+  const perga = player?.perga ?? 0;
+
+  const regenText =
+    battlesLeft < maxBattles && resetMs
+      ? formatRegenCountdown(resetMs - Date.now())
+      : '';
+
+  hudEl.innerHTML = `
+    <div class="bp-hud-banner">
+      <a href="${prefix}game.html" class="bp-hud-title-link">${t('gameTitle')}</a>
+      <div class="bp-hud-sub">${t('gameSub')}</div>
+    </div>
+    <div class="bp-hud-body">
+      <div class="bp-hud-row">
+        <span class="bp-hud-item">
+          <a href="${prefix}pages/mail.html" class="bp-hud-mail" title="${t('mail')}">✉️${unreadCount > 0 ? `<span class="bp-hud-badge">${unreadCount}</span>` : ''}</a>
+          <a href="${prefix}account.html" class="bp-hud-nick">${nick}</a>
+        </span>
+        <span class="bp-hud-item" title="${t('lvl')}">⭐ <span id="bp-hud-lvl">${levelState.level}</span></span>
+        <span class="bp-hud-item" title="${t('hp')}">
+          <a href="${prefix}pages/stats.html" class="bp-hud-link">❤️ <span id="bp-hud-hp">${hpText}</span></a>
+        </span>
+        <span class="bp-hud-item" title="${t('honey')}">🍯 <span id="bp-hud-honey">${honey}</span></span>
+        <span class="bp-hud-item" title="${t('pollen')}">🌼 <span id="bp-hud-pollen">${pollen}</span></span>
+        <span class="bp-hud-item" title="${t('perga')}">🥖 <span id="bp-hud-perga">${perga}</span></span>
+        <span class="bp-hud-item" title="${t('battles')}">
+          <a href="${prefix}pages/battles.html" class="bp-hud-link">⚔️ <span id="bp-hud-battles">${battlesLeft}/${maxBattles}</span></a><span id="bp-hud-regen" class="bp-hud-regen">${regenText ? ` (${regenText})` : ''}</span>
+        </span>
+      </div>
+      <div class="bp-hud-row">
+        <span class="bp-hud-item" title="${t('clock')}">🕒 <span id="bp-hud-clock">${formatClock(new Date())}</span></span>
+      </div>
+    </div>
+  `;
+
+  mountBottomNav({ hide: hideBottomNav, pages: bottomNavPages, onLangChange });
+
+  const clockEl = document.getElementById('bp-hud-clock');
+  const battlesEl = document.getElementById('bp-hud-battles');
+  const regenEl = document.getElementById('bp-hud-regen');
+
+  if (window.__bpHudClockInterval) {
+    clearInterval(window.__bpHudClockInterval);
+  }
+  window.__bpHudClockInterval = setInterval(() => {
+    const now = Date.now();
+    if (clockEl) {
+      clockEl.textContent = formatClock(new Date(now));
+    }
+
+    activeBuffs = getLocalDruidBuffs(player?.id) || activeBuffs;
+    const tickState = computeSyncedBattleState(player, now, activeBuffs);
+    maxBattles = tickState.maxBattles;
+    regenStepMs = tickState.regenStepMs;
+    battlesLeft = tickState.battlesLeft;
+    resetMs = tickState.nextRegenAt;
+
+    if (battlesEl) {
+      battlesEl.textContent = `${battlesLeft}/${maxBattles}`;
+    }
+    if (regenEl) {
+      regenEl.textContent =
+        battlesLeft < maxBattles && resetMs
+          ? ` (${formatRegenCountdown(resetMs - now)})`
+          : '';
+    }
+
+    if (tickState.changed && player) {
+      player.battles_left = battlesLeft;
+      player.battles_reset_at = resetMs ? new Date(resetMs).toISOString() : null;
+      supabase
+        .from('players')
+        .update({
+          battles_left: battlesLeft,
+          battles_reset_at: player.battles_reset_at
+        })
+        .eq('id', player.id)
+        .then(() => {});
+    }
+  }, 1000);
+
+  if (player) {
+    try {
+      setOnlineStatus(true);
+    } catch (_) {}
+    window.addEventListener('beforeunload', () => {
+      clearInterval(window.__bpHudClockInterval);
+      try {
+        setOnlineStatus(false);
+      } catch (_) {}
+    });
+  }
+
+  return player;
+}
+
+export async function initGamePage(options = {}) {
+  let player = null;
+  try {
+    player = await getCurrentPlayer();
+    if (player) {
+      player = await syncPlayerLevel(player);
+    }
+  } catch (_) {}
+  return mountHud(player, options);
+}
