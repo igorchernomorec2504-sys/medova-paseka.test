@@ -366,7 +366,7 @@
         settings: 'Настройки',
         logout: 'Выход',
         copy: 'Пчелиные Войны • Браузерная RPG',
-        flightReady: 'Пчела вернулась · Открыть',
+        flightReady: 'Открыть',
         lootTitle: '🐝 Пчела вернулась с похода',
         lootHoney: (amt) => `🍯 Мёд: +${amt}`,
         lootPollen: (amt) => `🌼 Пыльца: +${amt}`,
@@ -398,7 +398,7 @@
         settings: 'Налаштування',
         logout: 'Вихід',
         copy: 'Бджолині Війни • Браузерна RPG',
-        flightReady: 'Бджола повернулась · Відкрити',
+        flightReady: 'Відкрити',
         lootTitle: '🐝 Бджола повернулася з походу',
         lootHoney: (amt) => `🍯 Мед: +${amt}`,
         lootPollen: (amt) => `🌼 Пилок: +${amt}`,
@@ -483,6 +483,12 @@
 
         if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
           const det = typeof data[0].details === 'string' ? JSON.parse(data[0].details) : data[0].details;
+          const today = new Date().toISOString().slice(0, 10);
+          if (det?.usedToday && det.usedToday.day === today) {
+            try {
+              localStorage.setItem(`bp_bee_flight_used_${player.id}`, JSON.stringify(det.usedToday));
+            } catch (_) {}
+          }
           const fl = det?.flight || null;
           if (fl && fl.endsAt && !fl.claimed) {
             activeFlight = fl;
@@ -689,17 +695,22 @@
     }
 
     document.addEventListener('click', async (e) => {
-      const badgeEl = e.target.closest('#menu-flight-badge');
-      if (badgeEl && activeFlight && Number(activeFlight.endsAt) <= Date.now()) {
-        e.preventDefault();
-        e.stopPropagation();
-        openLootModal();
+      const flightRow = e.target.closest('a[href="./pages/flight.html"]');
+      if (flightRow) {
+        if (activeFlight && Number(activeFlight.endsAt) <= Date.now()) {
+          e.preventDefault();
+          e.stopPropagation();
+          openLootModal();
+          return;
+        }
         return;
       }
+
       if (e.target.closest('#loot-close-btn') || e.target.id === 'flight-loot-modal') {
         closeLootModal();
         return;
       }
+
       if (e.target.closest('#loot-claim-btn') && !claimingLoot && activeFlight) {
         if (Date.now() < Number(activeFlight.endsAt)) return;
         claimingLoot = true;
@@ -710,7 +721,7 @@
         const d = I18N[lang] || I18N.ru;
         const gainedHoney = Math.max(1, Number(activeFlight.honeyReward) || 8);
         const gainedPollen = Math.max(1, Number(activeFlight.pollenReward) || 1);
-        const flightMinutes = Number(activeFlight.minutes) || 10;
+        const flightMinutes = Math.max(1, Number(activeFlight.minutes) || 10);
 
         try {
           const nextHoney = (Number(player.honey) || 0) + gainedHoney;
@@ -748,7 +759,10 @@
             const rawUsed = JSON.parse(localStorage.getItem(`bp_bee_flight_used_${player.id}`) || 'null');
             if (rawUsed && rawUsed.day === today) usedMin = Number(rawUsed.minutes) || 0;
           } catch (_) {}
-          const nextUsed = { day: today, minutes: usedMin };
+          const nextUsed = { day: today, minutes: usedMin + flightMinutes };
+          try {
+            localStorage.setItem(`bp_bee_flight_used_${player.id}`, JSON.stringify(nextUsed));
+          } catch (_) {}
 
           const lastFlightInfo = { minutes: flightMinutes, honey: gainedHoney, pollen: gainedPollen };
           try {
