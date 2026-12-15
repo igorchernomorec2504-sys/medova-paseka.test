@@ -40,8 +40,9 @@
     .msg-box {
       margin: 8px 10px 0;
       padding: 7px 9px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 12px;
+      text-align: center;
       display: none;
     }
     .msg-box.ok {
@@ -65,43 +66,56 @@
     .train-card {
       background: #182330;
       border: 1px solid #2a3c52;
-      border-radius: 8px;
-      padding: 10px;
+      border-radius: 10px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
     }
     .train-top {
+      width: 100%;
       display: flex;
-      gap: 10px;
-      align-items: flex-start;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
     }
     .train-icon {
-      width: 46px;
-      height: 46px;
-      border-radius: 6px;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
       border: 1px solid #3a526e;
       background: #111923;
       display: grid;
       place-items: center;
-      font-size: 23px;
+      font-size: 22px;
       flex-shrink: 0;
     }
     .train-info {
-      flex: 1;
-      min-width: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
     }
     .train-name {
       font-size: 14px;
       font-weight: 700;
       color: #ffffff;
+      text-align: center;
     }
     .train-desc {
       font-size: 11px;
       color: #b7c6d8;
-      margin-top: 2px;
+      margin-top: 3px;
+      text-align: center;
+      max-width: 340px;
     }
     .train-meta {
       margin-top: 6px;
       font-size: 12px;
       color: #dce6f2;
+      text-align: center;
       font-variant-numeric: tabular-nums;
     }
     .train-meta strong {
@@ -109,9 +123,11 @@
     }
     .btn-upgrade {
       margin-top: 9px;
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 6px;
+      width: auto;
+      min-width: 150px;
+      max-width: 240px;
+      padding: 7px 16px;
+      border-radius: 12px;
       border: 1px solid #f6c445;
       background: linear-gradient(180deg, #b56516 0%, #733908 100%);
       color: #fff3c4;
@@ -174,6 +190,8 @@
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
 
     const MAX_STEP = 500;
+    const HP_BASE = 50;
+    const HP_GAIN_PER_UPGRADE = 10;
 
     // Базовые 111 шагов (Сила, Защита, Ловкость, Везение, Живучесть)
     const BASE_1_TO_111 = [
@@ -358,11 +376,11 @@
         key: 'vitality',
         colIndex: 4,
         field: 'hp_max',
-        baseVal: 50,
-        stepGain: 10,
+        baseVal: 5,
+        stepGain: 1,
         icon: '❤️',
-        ru: { name: 'Живучесть', desc: 'Увеличивает здоровье (+10 HP) и подлечивает пчелу' },
-        ua: { name: 'Живучість', desc: 'Збільшує здоров’я (+10 HP) та підліковує бджолу' }
+        ru: { name: 'Живучесть', desc: 'Увеличивает живучесть на +1 и здоровье в шапке на +10 HP' },
+        ua: { name: 'Живучість', desc: 'Збільшує живучість на +1 та здоров’я у шапці на +10 HP' }
       }
     ];
 
@@ -406,7 +424,20 @@
     const listEl = document.getElementById('train-list');
     const msgEl = document.getElementById('msg-box');
 
+    function getVitalityStatValue() {
+      const rawVitality = Number(player.vitality);
+      if (Number.isFinite(rawVitality) && rawVitality > 0) {
+        return rawVitality;
+      }
+      const hpMax = Number(player.hp_max ?? HP_BASE) || HP_BASE;
+      const stepsFromHp = Math.max(0, Math.round((hpMax - HP_BASE) / HP_GAIN_PER_UPGRADE));
+      return 5 + stepsFromHp;
+    }
+
     function getStatValue(item) {
+      if (item.key === 'vitality') {
+        return getVitalityStatValue();
+      }
       if (item.key === 'defense') {
         const val = player.defense !== undefined && player.defense !== null
           ? player.defense
@@ -503,30 +534,46 @@
       const updates = { honey: honey - cost };
 
       if (item.key === 'vitality') {
-        const nextMax = Number(player.hp_max ?? 50) + item.stepGain;
-        const nextCur = Math.min(nextMax, Number(player.hp_current ?? 50) + item.stepGain);
+        const nextVitality = getVitalityStatValue() + 1;
+        const nextMax = Number(player.hp_max ?? HP_BASE) + HP_GAIN_PER_UPGRADE;
+        const nextCur = Number(player.hp_current ?? HP_BASE) + HP_GAIN_PER_UPGRADE;
+        updates.vitality = nextVitality;
         updates.hp_max = nextMax;
-        updates.hp_current = nextCur;
+        updates.hp_current = Math.min(nextMax, nextCur);
       } else {
         const curVal = getStatValue(item);
         updates[item.field] = curVal + item.stepGain;
       }
 
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('players')
         .update(updates)
         .eq('id', player.id)
         .select('*')
         .single();
 
+      // Если в таблице players ещё нет колонки vitality, сохраняем без неё
+      if (error && item.key === 'vitality' && String(error.message || '').includes('vitality')) {
+        const fallbackUpdates = { ...updates };
+        delete fallbackUpdates.vitality;
+        const resFallback = await supabase
+          .from('players')
+          .update(fallbackUpdates)
+          .eq('id', player.id)
+          .select('*')
+          .single();
+        data = resFallback.data;
+        error = resFallback.error;
+      }
+
       if (error) {
         showMsg(error.message, true);
         return;
       }
 
-      player = data;
+      player = { ...player, ...data, ...updates };
       await renderTraining();
-      const gainText = item.key === 'vitality' ? `+${item.stepGain} HP` : `+${item.stepGain}`;
+      const gainText = item.key === 'vitality' ? `+1 (+${HP_GAIN_PER_UPGRADE} HP)` : `+${item.stepGain}`;
       showMsg(d.done((item[lang] || item.ru).name, gainText), false);
     }
 
