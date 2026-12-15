@@ -1365,7 +1365,6 @@
       }
     }
 
-    // Используем точное имя колонки `defense` из таблицы `players` и сохраняем ловкость/скорость
     function getHeroStats(p, applyBonuses = true, equippedObj = myEquipped) {
       const lvl = resolvePlayerLevel(p);
       const baseStr = Math.max(1, numVal(p, ['strength', 'attack', 'atk', 'str'], 5));
@@ -1442,9 +1441,10 @@
       );
     }
 
-    async function saveHistory({ kind, resType = null, amount = 0, title, details = null }) {
+    async function saveHistory({ targetPlayerId = player.id, kind, resType = null, amount = 0, title, details = null }) {
+      if (!targetPlayerId) return;
       await supabase.from('player_history').insert({
-        player_id: player.id,
+        player_id: targetPlayerId,
         kind,
         res_type: resType,
         amount,
@@ -1484,6 +1484,7 @@
         const finalL = Math.max(0, baseL + bonusL);
 
         return {
+          id: null,
           kind: 'merc',
           mercType,
           name,
@@ -1579,6 +1580,7 @@
             : '';
 
         return {
+          id: op.id,
           kind: 'pvp',
           mercType: null,
           name: opName,
@@ -1888,6 +1890,48 @@
           }
         });
 
+        // Записываем событие нападения в историю защищающегося игрока (PvP)
+        if (opp.kind === 'pvp' && opp.id) {
+          const defenderWon = !duel.won;
+          const defenderHoneyLoss = duel.won && !opp.honeyChestProtected ? -honeyDelta : 0;
+          const defenderSummaryRu = defenderWon
+            ? 'Защита улья отбита'
+            : opp.honeyChestProtected
+              ? 'Шкатулка защитила мёд'
+              : defenderHoneyLoss < 0
+                ? `Потеряно ${Math.abs(defenderHoneyLoss)} мёда`
+                : 'Нападение отражено без потерь';
+          const defenderSummaryUa = defenderWon
+            ? 'Захист вулика відбито'
+            : opp.honeyChestProtected
+              ? 'Скринька захистила мед'
+              : defenderHoneyLoss < 0
+                ? `Втрачено ${Math.abs(defenderHoneyLoss)} меду`
+                : 'Напад відбито без втрат';
+
+          await saveHistory({
+            targetPlayerId: opp.id,
+            kind: 'attack',
+            amount: defenderHoneyLoss,
+            title: `Нападение: ${myNameSafe}`,
+            details: {
+              incoming: true,
+              attackerId: player.id,
+              attackerName: myNameSafe,
+              won: defenderWon,
+              myName: opp.name,
+              oppName: myNameSafe,
+              myDmg: duel.oppTotalDmg,
+              oppDmg: duel.myTotalDmg,
+              myHp: duel.oppHp,
+              oppHp: duel.finalMyHp,
+              rewardRu: defenderSummaryRu,
+              rewardUa: defenderSummaryUa,
+              rounds: duel.rounds
+            }
+          });
+        }
+
         lastBattle = {
           won: duel.won,
           title: duel.won ? d.winTitle : d.lossTitle,
@@ -2012,7 +2056,6 @@
       `;
     }
 
-    // В «ХАРАКТЕРИСТИКАХ» показываем именно «база + бонус» без сложения
     function formatBasePlusBonus(baseVal, bonusVal) {
       const safeBase = Number(baseVal) || 0;
       const safeBonus = Number(bonusVal) || 0;
