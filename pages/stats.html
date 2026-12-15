@@ -202,8 +202,8 @@
         <span class="stat-val" id="val-str">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>⚡</span><span id="lbl-pwr">Мощь</span></span>
-        <span class="stat-val" id="val-pwr">0</span>
+        <span class="stat-label"><span>🛡️</span><span id="lbl-def">Защита</span></span>
+        <span class="stat-val" id="val-def">0</span>
       </div>
       <div class="stat-row">
         <span class="stat-label"><span>💨</span><span id="lbl-spd">Скорость</span></span>
@@ -322,7 +322,7 @@
         xpEarned: (cur, next) => `Заработано опыта: <strong>${cur}</strong> / ${next} XP`,
         xpLeft: (left, nextLvl) => `До ${nextLvl}-го уровня осталось: <strong>${left} XP</strong>`,
         str: 'Сила',
-        pwr: 'Мощь',
+        def: 'Защита',
         spd: 'Скорость',
         lck: 'Везение',
         hp: 'Здоровье',
@@ -348,7 +348,7 @@
         xpEarned: (cur, next) => `Зароблено досвіду: <strong>${cur}</strong> / ${next} XP`,
         xpLeft: (left, nextLvl) => `До ${nextLvl}-го рівня залишилось: <strong>${left} XP</strong>`,
         str: 'Сила',
-        pwr: 'Міць',
+        def: 'Захист',
         spd: 'Швидкість',
         lck: 'Талан',
         hp: 'Здоров’я',
@@ -368,7 +368,7 @@
       }
     };
 
-    let player = await initGamePage({ requireAuth: true });
+    let player = await initGamePage({ requireAuth: true, onLangChange: () => render() });
     if (!player) throw new Error('Unauthorized');
 
     try {
@@ -632,7 +632,7 @@
               if (!error && data) {
                 player = { ...player, ...data, hp_current: hpMax, hp_regen_at: null };
               }
-              await mountHud(player, { requireAuth: true });
+              await mountHud(player, { requireAuth: true, onLangChange: () => render() });
             } catch (_) {}
             finally {
               hpSyncBusy = false;
@@ -677,7 +677,7 @@
             player = { ...player, ...data, hp_current: hpCur, hp_regen_at: data.hp_regen_at ?? nextIso };
             nextRegenMs = parseRegenMs(player.hp_regen_at);
           }
-          await mountHud(player, { requireAuth: true });
+          await mountHud(player, { requireAuth: true, onLangChange: () => render() });
         } catch (_) {}
         finally {
           hpSyncBusy = false;
@@ -786,7 +786,7 @@
       document.getElementById('hero-xp-bar').style.width = `${lvlState.progressPct}%`;
 
       document.getElementById('lbl-str').textContent = d.str;
-      document.getElementById('lbl-pwr').textContent = d.pwr;
+      document.getElementById('lbl-def').textContent = d.def;
       document.getElementById('lbl-spd').textContent = d.spd;
       document.getElementById('lbl-lck').textContent = d.lck;
       document.getElementById('lbl-hp').textContent = d.hp;
@@ -808,7 +808,7 @@
       document.getElementById('m-home').textContent = d.mHome;
 
       document.getElementById('val-str').innerHTML = formatStatDisplay(baseStr, totalStrBonus);
-      document.getElementById('val-pwr').innerHTML = formatStatDisplay(baseDef, totalDefBonus);
+      document.getElementById('val-def').innerHTML = formatStatDisplay(baseDef, totalDefBonus);
       document.getElementById('val-spd').innerHTML = formatStatDisplay(baseSpd, totalSpdBonus);
       document.getElementById('val-lck').innerHTML = formatStatDisplay(baseLck, totalLckBonus);
 
@@ -842,7 +842,7 @@
 
     await syncDruidBuffsFromHistory();
     await syncEquippedFromHistory();
-    await mountHud(player, { requireAuth: true });
+    await mountHud(player, { requireAuth: true, onLangChange: () => render() });
     await loadCombatStats();
     await render();
   </script>
