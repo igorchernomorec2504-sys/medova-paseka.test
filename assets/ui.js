@@ -382,6 +382,11 @@ export function markHistorySeen(playerId, latestId = 0) {
   } catch (_) {}
 }
 
+function isInternalServiceRow(row) {
+  const kind = String(row?.kind || '').toLowerCase();
+  return kind === 'druid_buffs' || kind === 'home_state' || kind === 'inventory_state';
+}
+
 function isAttackRow(row) {
   const kind = String(row?.kind || '').toLowerCase();
   const title = String(row?.title || '').toLowerCase();
@@ -392,12 +397,9 @@ function isAttackRow(row) {
 
   if (kind === 'attack' || kind === 'incoming_attack') return true;
   if (
-    title.includes('напад') ||
-    title.includes('атак') ||
-    title.includes('attack') ||
-    rawDetails.includes('defender') ||
-    rawDetails.includes('attacker') ||
-    rawDetails.includes('incoming')
+    title.includes('нападение:') ||
+    title.includes('на вас напа') ||
+    rawDetails.includes('"incoming":true')
   ) {
     return true;
   }
@@ -420,15 +422,19 @@ async function fetchTopAlerts(player) {
       .select('id, kind, title, details, created_at')
       .eq('player_id', player.id)
       .order('id', { ascending: false })
-      .limit(15);
+      .limit(30);
 
     if (!error && Array.isArray(histRows) && histRows.length > 0) {
-      const maxId = Math.max(...histRows.map((r) => Number(r.id) || 0));
+      const visibleRows = histRows.filter((r) => !isInternalServiceRow(r));
+      const maxId = visibleRows.length
+        ? Math.max(...visibleRows.map((r) => Number(r.id) || 0))
+        : 0;
+
       if (isHistoryPage) {
-        markHistorySeen(player.id, maxId);
-      } else {
+        if (maxId > 0) markHistorySeen(player.id, maxId);
+      } else if (visibleRows.length > 0) {
         const seenId = getSeenHistoryId(player.id);
-        const unseenRows = histRows.filter((r) => (Number(r.id) || 0) > seenId);
+        const unseenRows = visibleRows.filter((r) => (Number(r.id) || 0) > seenId);
         if (unseenRows.length > 0) {
           const hasAttack = unseenRows.some(isAttackRow);
           result.historyAlert = {
@@ -438,7 +444,6 @@ async function fetchTopAlerts(player) {
         }
       }
 
-      // Проверяем готовность задания "Полёт пчелы на 30 минут" за сегодня
       if (!isEventsPage) {
         const now = new Date();
         const y = now.getFullYear();
@@ -448,6 +453,15 @@ async function fetchTopAlerts(player) {
         const dismissed = localStorage.getItem(questBannerDismissedKey(player.id)) === '1';
 
         if (!dismissed) {
+          const { data: questRows } = await supabase
+            .from('player_quests')
+            .select('quest_key, claimed')
+            .eq('player_id', player.id);
+
+          const claimedSet = new Set(
+            (questRows || []).filter((r) => r.claimed && r.quest_key).map((r) => r.quest_key)
+          );
+
           let flightMinToday = 0;
           for (const row of histRows) {
             if (row.created_at) {
@@ -460,18 +474,15 @@ async function fetchTopAlerts(player) {
               flightMinToday += Math.max(0, Number(match[1]) || 0);
             }
           }
+          const hasUnclaimedFlight30 =
+            flightMinToday >= 30 && !claimedSet.has(`daily:${todayStr}:bee_flight_30m`);
 
-          if (flightMinToday >= 30) {
-            const { data: questRow } = await supabase
-              .from('player_quests')
-              .select('claimed')
-              .eq('player_id', player.id)
-              .eq('quest_key', `daily:${todayStr}:bee_flight_30m`)
-              .maybeSingle();
+          const levelState = calculateLevelState(Number(player.exp ?? player.xp ?? 0), getLang());
+          const hasUnclaimedLevelReward =
+            levelState.expToNext <= 0 && !claimedSet.has(`level:${levelState.level + 1}`);
 
-            if (!questRow?.claimed) {
-              result.questReady = true;
-            }
+          if (hasUnclaimedFlight30 || hasUnclaimedLevelReward) {
+            result.questReady = true;
           }
         }
       }
@@ -547,37 +558,37 @@ function ensureHudStyles() {
       font-weight: 700;
       background: #1b2838;
       border-bottom: 1px solid #26364a;
+      color: #8fd3ff;
     }
     .bp-alert-strip:last-child {
       border-bottom: none;
     }
     .bp-alert-strip.attack {
-      background: linear-gradient(90deg, rgba(120, 28, 34, 0.55) 0%, rgba(42, 24, 34, 0.85) 100%);
+      background: linear-gradient(90deg, rgba(135, 28, 35, 0.65) 0%, rgba(44, 22, 32, 0.9) 100%);
       color: #ffd0d4;
     }
     .bp-alert-strip.quest {
-      background: linear-gradient(90deg, rgba(133, 92, 18, 0.45) 0%, rgba(34, 46, 62, 0.85) 100%);
+      background: linear-gradient(90deg, rgba(133, 92, 18, 0.5) 0%, rgba(34, 46, 62, 0.9) 100%);
       color: #ffe699;
     }
     .bp-alert-link {
       flex: 1;
       text-align: center;
       color: inherit;
-      text-decoration: none;
+      text-decoration: underline;
     }
     .bp-alert-link:hover {
-      text-decoration: underline;
       color: #ffffff;
     }
     .bp-alert-close {
       background: none;
       border: none;
       color: #c5d4e8;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 700;
       line-height: 1;
       cursor: pointer;
-      padding: 0 3px;
+      padding: 0 4px;
     }
     .bp-alert-close:hover {
       color: #ffffff;
