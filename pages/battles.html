@@ -362,6 +362,14 @@
       font-size: 12px;
       color: #eef3fa;
     }
+    .opp-profile-link {
+      color: #ffd55a;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+    .opp-profile-link:hover {
+      color: #ffffff;
+    }
     .details-box {
       margin-top: 10px;
       padding-top: 8px;
@@ -694,6 +702,7 @@
     const SMALL_CUBE_REGEN_MS = 6 * 60 * 1000;
     const BIG_CUBE_REGEN_MS = 5 * 60 * 1000;
     const STRIKES_PER_SIDE = 3;
+    const PVP_MIN_LEVEL = 5;
     const IMG_DIR = '../images';
 
     const HONEY_RANGE_BY_LVL = {
@@ -803,7 +812,7 @@
         pergaWord: 'перги',
         noBattles: 'Попытки боя закончились. Ждём восстановления.',
         noPlayers: 'Соперников выбранного уровня пока нет.',
-        lvlBlocked: (minLv) => `Нападение запрещено: с вашего уровня можно бить не ниже ${minLv} ур.`,
+        pvpBelow5Blocked: 'Бои между игроками доступны только с 5-го уровня (для обоих игроков).',
         fullBattles: 'Полный запас',
         nextBattleIn: '+1 бой через',
         mInv: '🎒 Инвентарь',
@@ -856,7 +865,7 @@
         pergaWord: 'перги',
         noBattles: 'Спроби бою закінчились. Чекаємо відновлення.',
         noPlayers: 'Суперників обраного рівня поки немає.',
-        lvlBlocked: (minLv) => `Напад заборонено: з вашого рівня можна бити не нижче ${minLv} рів.`,
+        pvpBelow5Blocked: 'Бої між гравцями доступні лише з 5-го рівня (для обох гравців).',
         fullBattles: 'Повний запас',
         nextBattleIn: '+1 бій через',
         mInv: '🎒 Інвентар',
@@ -904,14 +913,14 @@
       return Math.max(1, Math.round(val * (1 + sign * pct)));
     }
 
-    function getMinAttackableLevel(attackerLvl) {
-      const lv = Math.max(1, Math.floor(Number(attackerLvl) || 1));
-      if (lv < 5) return 1;
-      return Math.max(5, lv - 2);
+    // Наёмников можно бить с 1-го уровня, а PvP между игроками — только с 5-го уровня для обеих сторон
+    function isPvpMode(mode) {
+      return mode === 'equal' || mode === 'younger' || mode === 'older';
     }
 
-    function canAttackLevel(attackerLvl, targetLvl) {
-      return Number(targetLvl) >= getMinAttackableLevel(attackerLvl);
+    function canAttackOpponent(attackerLvl, targetLvl, mode) {
+      if (!isPvpMode(mode)) return true;
+      return Number(attackerLvl) >= PVP_MIN_LEVEL && Number(targetLvl) >= PVP_MIN_LEVEL;
     }
 
     function getMercAutoEquipped(lvl) {
@@ -1195,10 +1204,9 @@
     }
 
     function getBracketLevel(mode, baseLvl) {
-      const minAllowed = getMinAttackableLevel(heroLvl);
-      if (mode === 'younger') return Math.max(minAllowed, baseLvl - 1);
+      if (mode === 'younger') return Math.max(1, baseLvl - 1);
       if (mode === 'older') return baseLvl + 1;
-      return Math.max(minAllowed, baseLvl);
+      return Math.max(1, baseLvl);
     }
 
     const heroLvl = resolvePlayerLevel(player);
@@ -1259,6 +1267,13 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function renderOppNameHtml(name, oppId, kind) {
+      if (kind === 'pvp' && oppId) {
+        return `<a class="opp-profile-link" href="../account.html?player_id=${encodeURIComponent(oppId)}">${esc(name)}</a>`;
+      }
+      return esc(name);
     }
 
     function numVal(obj, keys, fallback) {
@@ -1702,7 +1717,7 @@
         const opp = await getCurrentOpponentSpec(lang);
         if (!opp) return;
 
-        if (!canAttackLevel(me.lvl, opp.lvl)) {
+        if (!canAttackOpponent(me.lvl, opp.lvl, currentMode)) {
           await renderAll({ skipHudReload: true });
           return;
         }
@@ -1877,6 +1892,8 @@
           title: opp.name,
           details: {
             won: duel.won,
+            oppId: opp.id || null,
+            oppKind: opp.kind,
             myName: myNameSafe,
             oppName: opp.name,
             myDmg: duel.myTotalDmg,
@@ -1890,7 +1907,6 @@
           }
         });
 
-        // Записываем событие нападения в историю защищающегося игрока (PvP)
         if (opp.kind === 'pvp' && opp.id) {
           const defenderWon = !duel.won;
           const defenderHoneyLoss = duel.won && !opp.honeyChestProtected ? -honeyDelta : 0;
@@ -1938,6 +1954,8 @@
           reason: duel.reason,
           isWin: duel.won,
           summaryText: summaryLine || '—',
+          oppId: opp.id || null,
+          oppKind: opp.kind,
           myName: myNameSafe,
           oppName: opp.name,
           myDmg: duel.myTotalDmg,
@@ -1960,7 +1978,7 @@
     }
 
     async function refreshPvpPool() {
-      if (currentMode !== 'equal' && currentMode !== 'younger' && currentMode !== 'older') {
+      if (!isPvpMode(currentMode)) {
         pvpPool = [];
         pvpIndex = 0;
         return;
@@ -1974,14 +1992,13 @@
 
       pvpPool = (data || []).filter((op) => {
         const opLv = resolvePlayerLevel(op);
-        return opLv === targetLvl && canAttackLevel(heroLvl, opLv);
+        return opLv === targetLvl && canAttackOpponent(heroLvl, opLv, currentMode);
       });
       pvpIndex = 0;
     }
 
     function renderLevelStrip() {
-      const minAllowed = getMinAttackableLevel(heroLvl);
-      const start = Math.max(minAllowed, heroLvl - 2);
+      const start = Math.max(1, heroLvl - 2);
       const levels = [start, start + 1, start + 2, start + 3, start + 4];
       if (!levels.includes(selectedLvl)) {
         selectedLvl = heroLvl;
@@ -1989,7 +2006,7 @@
       const box = document.getElementById('lvl-buttons');
       box.innerHTML = levels
         .map((lv) => {
-          const locked = !canAttackLevel(heroLvl, lv);
+          const locked = isPvpMode(currentMode) && !canAttackOpponent(heroLvl, lv, currentMode);
           const cls = [
             'lvl-btn',
             lv === heroLvl ? 'is-hero' : '',
@@ -2067,6 +2084,8 @@
       const mySnap = lastBattle?.meSnapshot || me;
       const oppSnap = lastBattle?.oppSnapshot || opp;
       const oppName = oppSnap ? oppSnap.name : '—';
+      const oppId = oppSnap?.id || lastBattle?.oppId || null;
+      const oppKind = oppSnap?.kind || lastBattle?.oppKind || 'merc';
       const oppAvatar = oppSnap?.avatarUrl || '';
       const oppGlyph = oppSnap?.placeholderGlyph || '🛡️';
       const oppSub = oppSnap?.placeholderSub || '';
@@ -2089,7 +2108,7 @@
           <div class="chars-fighters">
             <span>${esc(myNameSafe)}</span>
             <span class="chars-vs">VS</span>
-            <span>${esc(oppName)}</span>
+            <span>${renderOppNameHtml(oppName, oppId, oppKind)}</span>
           </div>
           <div class="chars-avatars">
             ${renderCharsAvatar(playerAvatarUrl, '🐝', myNameSafe)}
@@ -2274,6 +2293,8 @@
           `
           : '';
 
+        const oppDisplayHtml = renderOppNameHtml(lastBattle.oppName, lastBattle.oppId, lastBattle.oppKind);
+
         document.getElementById('result-slot').innerHTML = `
           <div class="result-wrap">
             <div class="result-head">ИТОГ БОЯ</div>
@@ -2285,11 +2306,11 @@
 
             <div class="outcome-block-title">${esc(d.dmgLbl)}</div>
             <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myDmg}</div>
-            <div class="outcome-line">${esc(lastBattle.oppName)}: ${lastBattle.oppDmg}</div>
+            <div class="outcome-line">${oppDisplayHtml}: ${lastBattle.oppDmg}</div>
 
             <div class="outcome-block-title">${esc(d.hpLbl)}</div>
             <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myHp}</div>
-            <div class="outcome-line">${esc(lastBattle.oppName)}: ${lastBattle.oppHp}</div>
+            <div class="outcome-line">${oppDisplayHtml}: ${lastBattle.oppHp}</div>
 
             ${detailsHtml}
           </div>
@@ -2318,9 +2339,14 @@
 
       const opp = currentOpp;
       if (!opp) {
+        const pvpNotice =
+          isPvpMode(currentMode) && me.lvl < PVP_MIN_LEVEL
+            ? `<div class="duel-desc warn" style="margin-top:6px;">${esc(d.pvpBelow5Blocked)}</div>`
+            : '';
         duelSlot.innerHTML = `
           <div class="duel-box">
             <div class="duel-desc">${esc(d.noPlayers)}</div>
+            ${pvpNotice}
             <div class="duel-actions" style="margin-top:10px;">
               <button type="button" class="btn-secondary" id="btn-next-opp">${esc(d.nextBtn)}</button>
               <button type="button" class="btn-secondary" id="btn-back-list">${esc(d.backListBtn)}</button>
@@ -2329,11 +2355,10 @@
         `;
       } else {
         const oppAvatar = opp.avatarUrl || '';
-        const minAllowed = getMinAttackableLevel(me.lvl);
-        const lvlAllowed = canAttackLevel(me.lvl, opp.lvl);
+        const lvlAllowed = canAttackOpponent(me.lvl, opp.lvl, currentMode);
         const attackDisabled = battlesLeft <= 0 || !lvlAllowed;
         const noteHtml = !lvlAllowed
-          ? `<div class="duel-desc warn">${esc(d.lvlBlocked(minAllowed))}</div>`
+          ? `<div class="duel-desc warn">${esc(d.pvpBelow5Blocked)}</div>`
           : battlesLeft <= 0
             ? `<div class="duel-desc">${esc(d.noBattles)}</div>`
             : `<div class="duel-desc">${esc(opp.desc)}</div>`;
