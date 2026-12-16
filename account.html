@@ -37,6 +37,17 @@
       font-weight: 700;
       color: #ffffff;
     }
+    .hero-badge {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffd55a;
+      background: rgba(246, 196, 69, 0.12);
+      border: 1px solid rgba(246, 196, 69, 0.35);
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
     .avatar-box {
       width: 148px;
       height: 148px;
@@ -97,6 +108,10 @@
       color: #5ee677;
       font-size: 11px;
     }
+    .dot-offline {
+      color: #8fa3b8;
+      font-size: 11px;
+    }
     .id-val {
       color: #7cc4ff;
       font-weight: 700;
@@ -133,6 +148,9 @@
       background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
       color: #ffd55a;
     }
+    .menu-item.hidden {
+      display: none;
+    }
     .menu-left {
       display: inline-flex;
       align-items: center;
@@ -143,12 +161,23 @@
       font-weight: 700;
       letter-spacing: -1px;
     }
+    .notice-box {
+      margin: 10px 14px;
+      padding: 10px;
+      border-radius: 6px;
+      background: #24191d;
+      border: 1px solid #69363e;
+      color: #ffadb6;
+      font-size: 12px;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
   <div class="page-shell">
     <section class="hero-top">
       <div class="hero-name" id="acc-nick">Игрок</div>
+      <div class="hero-badge" id="acc-foreign-badge" style="display:none;"></div>
       <div class="avatar-box">
         <img id="acc-avatar-img" class="avatar-img" alt="Avatar" />
         <div id="acc-avatar-emoji" class="avatar-emoji">🐝</div>
@@ -156,9 +185,11 @@
       </div>
     </section>
 
-    <section class="status-list">
+    <div class="notice-box" id="acc-not-found" style="display:none;"></div>
+
+    <section class="status-list" id="acc-status-list">
       <div class="status-row"><span>🆔</span> <span id="st-id">ID: —</span></div>
-      <div class="status-row"><span class="dot-online">●</span> <span id="st-online">Сейчас играет</span></div>
+      <div class="status-row"><span id="st-online-dot" class="dot-online">●</span> <span id="st-online">Сейчас играет</span></div>
       <div class="status-row"><span>⭐</span> <span id="st-level">Уровень: 1</span></div>
       <div class="status-row"><span>🐝</span> <span id="st-swarm">Рой: Вольный рой</span></div>
       <div class="status-row">
@@ -171,23 +202,23 @@
     </section>
 
     <nav class="menu-stack">
-      <a class="menu-item" href="./pages/avatar.html">
+      <a class="menu-item" id="m-avatar-link" href="./pages/avatar.html">
         <span class="menu-left"><span>🖼️</span> <span id="m-avatar">Аватар</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="./pages/stats.html">
+      <a class="menu-item" id="m-stats-link" href="./pages/stats.html">
         <span class="menu-left"><span>📊</span> <span id="m-stats">Характеристики</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="./pages/training.html">
+      <a class="menu-item" id="m-training-link" href="./pages/training.html">
         <span class="menu-left"><span>💪</span> <span id="m-training">Тренировка</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="./pages/mail.html">
+      <a class="menu-item" id="m-mail-link" href="./pages/mail.html">
         <span class="menu-left"><span>✉️</span> <span id="m-mail">Сообщения</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="./game.html">
+      <a class="menu-item" id="m-back-link" href="./game.html">
         <span class="menu-left"><span>↩️</span> <span id="m-back">Назад</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
@@ -201,8 +232,11 @@
 
     const I18N = {
       ru: {
+        foreignBadge: 'Профиль соперника',
+        notFound: 'Игрок не найден.',
         id: (val) => `ID: ${val}`,
         online: 'Сейчас играет',
+        offline: 'Не в сети',
         level: (n) => `Уровень: ${n}`,
         swarm: (name) => `Рой: ${name}`,
         defaultSwarm: 'Вольный рой',
@@ -215,11 +249,16 @@
         mStats: 'Характеристики',
         mTraining: 'Тренировка',
         mMail: 'Сообщения',
+        mWriteToPlayer: 'Написать сообщение',
+        mBackArena: 'К арене',
         mBack: 'Назад'
       },
       ua: {
+        foreignBadge: 'Профіль суперника',
+        notFound: 'Гравця не знайдено.',
         id: (val) => `ID: ${val}`,
         online: 'Зараз грає',
+        offline: 'Не в мережі',
         level: (n) => `Рівень: ${n}`,
         swarm: (name) => `Рій: ${name}`,
         defaultSwarm: 'Вільний рій',
@@ -232,73 +271,150 @@
         mStats: 'Характеристики',
         mTraining: 'Тренування',
         mMail: 'Повідомлення',
+        mWriteToPlayer: 'Написати повідомлення',
+        mBackArena: 'До арени',
         mBack: 'Назад'
       }
     };
 
-    let player = await initGamePage({ requireAuth: true });
-    if (!player) throw new Error('Unauthorized');
+    const currentPlayer = await initGamePage({ requireAuth: true });
+    if (!currentPlayer) throw new Error('Unauthorized');
 
-    if (player?.id && (player.player_num === undefined || player.player_num === null)) {
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestedPlayerId = (urlParams.get('player_id') || '').trim();
+    const isForeign = Boolean(requestedPlayerId && String(requestedPlayerId) !== String(currentPlayer.id));
+
+    let profilePlayer = currentPlayer;
+    let notFound = false;
+
+    if (isForeign) {
+      try {
+        const { data, error } = await supabase
+          .from('players')
+          .select('*')
+          .eq('id', requestedPlayerId)
+          .maybeSingle();
+        if (error || !data) {
+          notFound = true;
+        } else {
+          profilePlayer = data;
+        }
+      } catch (_) {
+        notFound = true;
+      }
+    } else if (profilePlayer?.id && (profilePlayer.player_num === undefined || profilePlayer.player_num === null)) {
       try {
         const { data } = await supabase
           .from('players')
           .select('player_num')
-          .eq('id', player.id)
+          .eq('id', profilePlayer.id)
           .maybeSingle();
         if (data && data.player_num !== undefined && data.player_num !== null) {
-          player = { ...player, player_num: data.player_num };
+          profilePlayer = { ...profilePlayer, player_num: data.player_num };
         }
       } catch (_) {}
     }
 
     const lang = getLang();
     const d = I18N[lang] || I18N.ru;
-    const state = calculateLevelState(player.exp ?? 0, lang);
 
-    const localAvatarKey = `bw_avatar_url_${player.id || 'guest'}`;
-    const savedAvatarUrl = localStorage.getItem(localAvatarKey) || player.avatar_url || '';
+    if (notFound) {
+      document.getElementById('acc-nick').textContent = '—';
+      document.getElementById('acc-status-list').style.display = 'none';
+      const nfEl = document.getElementById('acc-not-found');
+      nfEl.textContent = d.notFound;
+      nfEl.style.display = 'block';
+      document.getElementById('m-avatar-link').classList.add('hidden');
+      document.getElementById('m-stats-link').classList.add('hidden');
+      document.getElementById('m-training-link').classList.add('hidden');
+      document.getElementById('m-mail-link').classList.add('hidden');
+      document.getElementById('m-back').textContent = d.mBack;
+      document.getElementById('m-back-link').href = isForeign ? './pages/battles.html' : './game.html';
+    } else {
+      const state = calculateLevelState(profilePlayer.exp ?? profilePlayer.xp ?? 0, lang);
+      const localAvatarKey = `bw_avatar_url_${profilePlayer.id || 'guest'}`;
+      let savedAvatarUrl = (!isForeign ? localStorage.getItem(localAvatarKey) : '') || profilePlayer.avatar_url || '';
 
-    const avatarImgEl = document.getElementById('acc-avatar-img');
-    const avatarEmojiEl = document.getElementById('acc-avatar-emoji');
+      if (!savedAvatarUrl && profilePlayer.id) {
+        try {
+          const { data: avRow } = await supabase
+            .from('player_avatars')
+            .select('avatar_url, url, image_url')
+            .eq('player_id', profilePlayer.id)
+            .limit(1)
+            .maybeSingle();
+          if (avRow) {
+            savedAvatarUrl = String(avRow.avatar_url || avRow.url || avRow.image_url || '');
+          }
+        } catch (_) {}
+      }
 
-    if (savedAvatarUrl) {
-      avatarImgEl.src = savedAvatarUrl;
-      avatarImgEl.onload = () => {
-        avatarImgEl.classList.add('visible');
-        avatarEmojiEl.classList.add('hidden');
-      };
-      avatarImgEl.onerror = () => {
-        avatarImgEl.classList.remove('visible');
-        avatarEmojiEl.classList.remove('hidden');
-      };
+      const avatarImgEl = document.getElementById('acc-avatar-img');
+      const avatarEmojiEl = document.getElementById('acc-avatar-emoji');
+
+      if (savedAvatarUrl) {
+        avatarImgEl.src = savedAvatarUrl;
+        avatarImgEl.onload = () => {
+          avatarImgEl.classList.add('visible');
+          avatarEmojiEl.classList.add('hidden');
+        };
+        avatarImgEl.onerror = () => {
+          avatarImgEl.classList.remove('visible');
+          avatarEmojiEl.classList.remove('hidden');
+        };
+      }
+
+      const displayId =
+        profilePlayer.player_num !== undefined && profilePlayer.player_num !== null && profilePlayer.player_num !== ''
+          ? profilePlayer.player_num
+          : (profilePlayer.player_id ?? profilePlayer.uid ?? profilePlayer.id ?? '—');
+      const swarmName = profilePlayer.clan_name || profilePlayer.swarm_name || d.defaultSwarm;
+      const apiaryName = profilePlayer.brotherhood_name || profilePlayer.apiary_name || d.defaultApiary;
+      const gloryVal = Number(profilePlayer.glory ?? 0);
+      const isOnline = isForeign ? Boolean(profilePlayer.is_online) : true;
+
+      document.getElementById('acc-nick').textContent = profilePlayer.nickname || profilePlayer.username || 'Игрок';
+      document.getElementById('acc-rank').textContent = state.title;
+
+      const foreignBadge = document.getElementById('acc-foreign-badge');
+      if (isForeign) {
+        foreignBadge.textContent = d.foreignBadge;
+        foreignBadge.style.display = 'inline-block';
+      }
+
+      const dotEl = document.getElementById('st-online-dot');
+      dotEl.className = isOnline ? 'dot-online' : 'dot-offline';
+
+      document.getElementById('st-id').innerHTML = `${d.id(`<span class="id-val">${displayId}</span>`)}`;
+      document.getElementById('st-online').textContent = isOnline ? d.online : d.offline;
+      document.getElementById('st-level').textContent = d.level(state.level);
+      document.getElementById('st-swarm').textContent = d.swarm(swarmName);
+      document.getElementById('st-apiary').textContent = d.apiary(apiaryName);
+      document.getElementById('st-apiary-bonus').textContent = d.apiaryBonus;
+      document.getElementById('st-title').textContent = d.title(state.title);
+      document.getElementById('st-glory').innerHTML = `${d.glory(`<span class="glory-val">${gloryVal}</span>`)}`;
+
+      const statsLink = document.getElementById('m-stats-link');
+      const mailLink = document.getElementById('m-mail-link');
+      const backLink = document.getElementById('m-back-link');
+
+      if (isForeign) {
+        document.getElementById('m-avatar-link').classList.add('hidden');
+        document.getElementById('m-training-link').classList.add('hidden');
+        statsLink.href = `./pages/stats.html?player_id=${encodeURIComponent(profilePlayer.id)}`;
+        document.getElementById('m-stats').textContent = d.mStats;
+        mailLink.href = `./pages/mail.html?to=${encodeURIComponent(profilePlayer.id)}`;
+        document.getElementById('m-mail').textContent = d.mWriteToPlayer;
+        backLink.href = './pages/battles.html';
+        document.getElementById('m-back').textContent = d.mBackArena;
+      } else {
+        document.getElementById('m-avatar').textContent = d.mAvatar;
+        document.getElementById('m-stats').textContent = d.mStats;
+        document.getElementById('m-training').textContent = d.mTraining;
+        document.getElementById('m-mail').textContent = d.mMail;
+        document.getElementById('m-back').textContent = d.mBack;
+      }
     }
-
-    const displayId =
-      player.player_num !== undefined && player.player_num !== null && player.player_num !== ''
-        ? player.player_num
-        : (player.player_id ?? player.uid ?? player.id ?? '—');
-    const swarmName = player.clan_name || player.swarm_name || d.defaultSwarm;
-    const apiaryName = player.brotherhood_name || player.apiary_name || d.defaultApiary;
-    const gloryVal = Number(player.glory ?? 0);
-
-    document.getElementById('acc-nick').textContent = player.nickname || 'Игрок';
-    document.getElementById('acc-rank').textContent = state.title;
-
-    document.getElementById('st-id').innerHTML = `${d.id(`<span class="id-val">${displayId}</span>`)}`;
-    document.getElementById('st-online').textContent = d.online;
-    document.getElementById('st-level').textContent = d.level(state.level);
-    document.getElementById('st-swarm').textContent = d.swarm(swarmName);
-    document.getElementById('st-apiary').textContent = d.apiary(apiaryName);
-    document.getElementById('st-apiary-bonus').textContent = d.apiaryBonus;
-    document.getElementById('st-title').textContent = d.title(state.title);
-    document.getElementById('st-glory').innerHTML = `${d.glory(`<span class="glory-val">${gloryVal}</span>`)}`;
-
-    document.getElementById('m-avatar').textContent = d.mAvatar;
-    document.getElementById('m-stats').textContent = d.mStats;
-    document.getElementById('m-training').textContent = d.mTraining;
-    document.getElementById('m-mail').textContent = d.mMail;
-    document.getElementById('m-back').textContent = d.mBack;
   </script>
 </body>
 </html>
