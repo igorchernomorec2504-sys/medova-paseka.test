@@ -268,11 +268,15 @@
     </section>
 
     <nav class="menu-stack">
-      <a class="menu-item" href="./inventory.html">
+      <a class="menu-item" id="m-acc-link" href="../account.html">
+        <span id="m-acc">👤 Аккаунт</span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" id="m-inv-link" href="./inventory.html">
         <span id="m-inv">🎒 Инвентарь</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="./history.html">
+      <a class="menu-item" id="m-hist-link" href="./history.html">
         <span id="m-hist">📜 История</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
@@ -336,6 +340,7 @@
         lootHoney: 'Добыто мёда',
         lootPollen: 'Добыто пыльцы',
         lootPerga: 'Добыто перги',
+        mAcc: '👤 Аккаунт игрока',
         mInv: '🎒 Инвентарь',
         mHist: '📜 История',
         mHome: '🏠 Главная'
@@ -362,14 +367,21 @@
         lootHoney: 'Здобуто меду',
         lootPollen: 'Здобуто пилку',
         lootPerga: 'Здобуто перги',
+        mAcc: '👤 Акаунт гравця',
         mInv: '🎒 Інвентар',
         mHist: '📜 Історія',
         mHome: '🏠 Головна'
       }
     };
 
-    let player = await initGamePage({ requireAuth: true, onLangChange: () => render() });
-    if (!player) throw new Error('Unauthorized');
+    const currentPlayer = await initGamePage({ requireAuth: true, onLangChange: () => render() });
+    if (!currentPlayer) throw new Error('Unauthorized');
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestedPlayerId = (urlParams.get('player_id') || '').trim();
+    const isForeign = Boolean(requestedPlayerId && String(requestedPlayerId) !== String(currentPlayer.id));
+
+    let player = isForeign ? { id: requestedPlayerId } : { ...currentPlayer };
 
     try {
       if (player.id) {
@@ -430,11 +442,13 @@
     }
 
     function resolvePlayerAvatarUrl(p) {
-      const keys = [
-        `bw_avatar_url_${p.id || ''}`,
-        `bw_avatar_url_${p.player_num ?? ''}`,
-        'bw_avatar_url_guest'
-      ].filter((k) => !k.endsWith('_'));
+      const keys = !isForeign
+        ? [
+            `bw_avatar_url_${p.id || ''}`,
+            `bw_avatar_url_${p.player_num ?? ''}`,
+            'bw_avatar_url_guest'
+          ].filter((k) => !k.endsWith('_'))
+        : [];
 
       let cached = '';
       for (const k of keys) {
@@ -477,6 +491,7 @@
     let nextRegenMs = parseRegenMs(player.hp_regen_at);
 
     function loadLocalDruidBuffs() {
+      if (isForeign) return {};
       try {
         const raw = localStorage.getItem(druidKey);
         if (raw) {
@@ -488,6 +503,7 @@
     }
 
     function loadLocalEquipped() {
+      if (isForeign) return {};
       try {
         const raw = localStorage.getItem(invKey);
         if (raw) {
@@ -518,9 +534,11 @@
               : data[0].details;
           if (det?.equipped && typeof det.equipped === 'object') {
             equippedMap = det.equipped;
-            try {
-              localStorage.setItem(invKey, JSON.stringify({ equipped: det.equipped, bag: det.bag || {} }));
-            } catch (_) {}
+            if (!isForeign) {
+              try {
+                localStorage.setItem(invKey, JSON.stringify({ equipped: det.equipped, bag: det.bag || {} }));
+              } catch (_) {}
+            }
           }
         }
       } catch (_) {}
@@ -563,9 +581,11 @@
               : data[0].druid_buffs;
           if (parsed && typeof parsed === 'object') {
             druidBuffs = parsed;
-            try {
-              localStorage.setItem(druidKey, JSON.stringify(druidBuffs));
-            } catch (_) {}
+            if (!isForeign) {
+              try {
+                localStorage.setItem(druidKey, JSON.stringify(druidBuffs));
+              } catch (_) {}
+            }
           }
         }
       } catch (_) {}
@@ -614,6 +634,10 @@
     async function syncHpRegen(nowMs = Date.now(), persist = true) {
       const hpMax = Math.max(1, Number(player.hp_max ?? 100) || 100);
       let hpCur = Math.max(0, Math.min(hpMax, Number(player.hp_current ?? hpMax) || 0));
+
+      if (isForeign) {
+        return { hpCur, hpMax, remainingMs: null };
+      }
 
       if (hpCur >= hpMax) {
         const hadAnchor = Boolean(nextRegenMs || player.hp_regen_at);
@@ -738,7 +762,7 @@
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const nowMs = Date.now();
-      const hpState = await syncHpRegen(nowMs, true);
+      const hpState = await syncHpRegen(nowMs, !isForeign);
 
       const exp = Number(player.exp ?? player.xp ?? 0);
       const lvlState = calculateLevelState(exp, lang);
@@ -803,8 +827,22 @@
       document.getElementById('lbl-loot-pollen').textContent = d.lootPollen;
       document.getElementById('lbl-loot-perga').textContent = d.lootPerga;
 
-      document.getElementById('m-inv').textContent = d.mInv;
-      document.getElementById('m-hist').textContent = d.mHist;
+      const accLink = document.getElementById('m-acc-link');
+      const invLink = document.getElementById('m-inv-link');
+      const histLink = document.getElementById('m-hist-link');
+      if (isForeign) {
+        accLink.href = `../account.html?player_id=${encodeURIComponent(player.id)}`;
+        document.getElementById('m-acc').textContent = d.mAcc;
+        invLink.style.display = 'none';
+        histLink.style.display = 'none';
+      } else {
+        accLink.href = '../account.html';
+        document.getElementById('m-acc').textContent = lang === 'ua' ? '👤 Мій акаунт' : '👤 Мой аккаунт';
+        invLink.style.display = '';
+        histLink.style.display = '';
+        document.getElementById('m-inv').textContent = d.mInv;
+        document.getElementById('m-hist').textContent = d.mHist;
+      }
       document.getElementById('m-home').textContent = d.mHome;
 
       document.getElementById('val-str').innerHTML = formatStatDisplay(baseStr, totalStrBonus);
@@ -842,7 +880,7 @@
 
     await syncDruidBuffsFromHistory();
     await syncEquippedFromHistory();
-    await mountHud(player, { requireAuth: true, onLangChange: () => render() });
+    await mountHud(currentPlayer, { requireAuth: true, onLangChange: () => render() });
     await loadCombatStats();
     await render();
   </script>
