@@ -119,6 +119,29 @@
       color: #9fb0c7;
       margin-top: 2px;
     }
+    .log-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .opp-mini-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: #223449;
+      border: 1px solid #3c597a;
+      color: #ffd55a;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .opp-mini-link:hover {
+      background: #2b425c;
+      color: #ffffff;
+    }
     .log-delta {
       font-size: 13px;
       font-weight: 700;
@@ -189,6 +212,24 @@
       font-size: 11px;
       color: #9fb0c7;
       margin-top: 2px;
+    }
+    .detail-opp-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #24384f 0%, #192738 100%);
+      border: 1px solid #3c5878;
+      color: #ffd55a;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .detail-opp-btn:hover {
+      background: linear-gradient(180deg, #2d4663 0%, #203147 100%);
+      color: #ffffff;
     }
     .detail-sec-title {
       font-size: 12px;
@@ -337,6 +378,7 @@
         emptyBattles: 'Записей о боях пока нет.',
         win: 'Победа',
         loss: 'Поражение',
+        oppProfile: '👤 Профиль соперника',
         mAcc: '👤 Аккаунт',
         mHome: '↩️ На главную',
         mHomeDetail: '🏠 На главную',
@@ -366,6 +408,7 @@
         emptyBattles: 'Записів про бої поки немає.',
         win: 'Перемога',
         loss: 'Поразка',
+        oppProfile: '👤 Профіль суперника',
         mAcc: '👤 Акаунт',
         mHome: '↩️ На головну',
         mHomeDetail: '🏠 На головну',
@@ -437,6 +480,25 @@
       }
     }
 
+    function getOpponentId(row, det) {
+      const candidate =
+        det.oppId ??
+        det.opp_id ??
+        det.opponentId ??
+        det.opponent_id ??
+        det.targetId ??
+        det.target_id ??
+        det.enemyId ??
+        det.enemy_id ??
+        row.opp_id ??
+        row.opponent_id ??
+        row.target_id ??
+        '';
+      const str = String(candidate ?? '').trim();
+      if (!str || str === String(player.id)) return '';
+      return str;
+    }
+
     async function pruneExpiredLogs() {
       if (!player?.id) return;
       const cutoffIso = new Date(Date.now() - RETENTION_MS).toISOString();
@@ -490,6 +552,7 @@
       document.getElementById('m-home-detail').textContent = d.mHomeDetail;
 
       const det = parseBattleDetails(selectedBattleRow.details);
+      const oppId = getOpponentId(selectedBattleRow, det);
       const won = typeof det.won === 'boolean' ? det.won : Number(selectedBattleRow.amount ?? 0) >= 0;
       const oppName = selectedBattleRow.title || (lang === 'ua' ? 'Бій' : 'Бой');
       const myName = det.myName || player.nickname || (lang === 'ua' ? 'Ти' : 'Ты');
@@ -528,6 +591,12 @@
             </div>
             <span class="${won ? 'badge-win' : 'badge-loss'}">${won ? d.win : d.loss}</span>
           </div>
+
+          ${
+            oppId
+              ? `<a class="detail-opp-btn" href="../account.html?player_id=${encodeURIComponent(oppId)}">${esc(d.oppProfile)} &gt;&gt;</a>`
+              : ''
+          }
 
           ${
             summaryText
@@ -635,6 +704,7 @@
         logListEl.innerHTML = battles
           .map((b, idx) => {
             const det = parseBattleDetails(b.details);
+            const oppId = getOpponentId(b, det);
             const won = typeof det.won === 'boolean' ? det.won : Number(b.amount ?? 0) >= 0;
             const opp = esc(b.title || (lang === 'ua' ? 'Бій' : 'Бой'));
             const reward =
@@ -644,22 +714,42 @@
             const extra = [xpPart, reward, timeStr].filter(Boolean).join(' · ');
 
             return `
-              <button type="button" class="log-card clickable" data-battle-idx="${idx}">
+              <div class="log-card clickable" data-battle-idx="${idx}" role="button" tabindex="0">
                 <div class="log-main">
                   <div class="log-title">${opp}</div>
                   ${extra ? `<div class="log-sub">${esc(extra)}</div>` : ''}
                 </div>
-                <span class="${won ? 'badge-win' : 'badge-loss'}">${won ? d.win : d.loss}</span>
-              </button>
+                <div class="log-right">
+                  ${
+                    oppId
+                      ? `<a class="opp-mini-link" href="../account.html?player_id=${encodeURIComponent(oppId)}" title="${esc(d.oppProfile)}">👤</a>`
+                      : ''
+                  }
+                  <span class="${won ? 'badge-win' : 'badge-loss'}">${won ? d.win : d.loss}</span>
+                </div>
+              </div>
             `;
           })
           .join('');
 
-        logListEl.querySelectorAll('[data-battle-idx]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const idx = Number(btn.dataset.battleIdx);
+        logListEl.querySelectorAll('.opp-mini-link').forEach((link) => {
+          link.addEventListener('click', (e) => {
+            e.stopPropagation();
+          });
+        });
+
+        logListEl.querySelectorAll('[data-battle-idx]').forEach((card) => {
+          const openBattle = () => {
+            const idx = Number(card.dataset.battleIdx);
             selectedBattleRow = battles[idx] || null;
             renderBattleDetail();
+          };
+          card.addEventListener('click', openBattle);
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openBattle();
+            }
           });
         });
       }
