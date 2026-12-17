@@ -118,9 +118,14 @@
       font-variant-numeric: tabular-nums;
       word-break: break-all;
     }
-    .apiary-bonus {
+    .status-link {
       color: #ffd55a;
       font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .status-link:hover {
+      color: #ffffff;
     }
     .glory-val {
       color: #ffd55a;
@@ -213,12 +218,8 @@
       <div class="status-row"><span>🆔</span> <span id="st-id">ID: —</span></div>
       <div class="status-row"><span id="st-online-dot" class="dot-online">●</span> <span id="st-online">Сейчас играет</span></div>
       <div class="status-row"><span>⭐</span> <span id="st-level">Уровень: 1</span></div>
-      <div class="status-row"><span>🐝</span> <span id="st-swarm">Рой: Вольный рой</span></div>
-      <div class="status-row">
-        <span>🏡</span>
-        <span id="st-apiary">Пасека: №1</span>
-        <span class="apiary-bonus" id="st-apiary-bonus">(+5% к мёду)</span>
-      </div>
+      <div class="status-row"><span>🐝</span> <span id="st-swarm">Рой: <a class="status-link" id="st-swarm-link" href="./clan.html">Вольный рой</a></span></div>
+      <div class="status-row"><span>🏡</span> <span id="st-apiary">Пасека: <a class="status-link" id="st-apiary-link" href="./братство.html">не создана</a></span></div>
       <div class="status-row"><span>🏅</span> <span id="st-title">Звание: Личинка</span></div>
       <div class="status-row"><span>🏆</span> <span id="st-glory">Слава: 0</span></div>
     </section>
@@ -272,11 +273,10 @@
         online: 'Сейчас играет',
         offline: 'Не в сети',
         level: (n) => `Уровень: ${n}`,
-        swarm: (name) => `Рой: ${name}`,
+        swarmPrefix: 'Рой:',
         defaultSwarm: 'Вольный рой',
-        apiary: (name) => `Пасека: ${name}`,
-        defaultApiary: '№1',
-        apiaryBonus: '(+5% к мёду)',
+        apiaryPrefix: 'Пасека:',
+        defaultApiary: 'не создана',
         title: (t) => `Звание: ${t}`,
         glory: (g) => `Слава: ${g}`,
         mFriend: 'Добавить в друзья',
@@ -302,11 +302,10 @@
         online: 'Зараз грає',
         offline: 'Не в мережі',
         level: (n) => `Рівень: ${n}`,
-        swarm: (name) => `Рій: ${name}`,
+        swarmPrefix: 'Рій:',
         defaultSwarm: 'Вільний рій',
-        apiary: (name) => `Пасіка: ${name}`,
-        defaultApiary: '№1',
-        apiaryBonus: '(+5% до меду)',
+        apiaryPrefix: 'Пасіка:',
+        defaultApiary: 'не створена',
         title: (t) => `Звання: ${t}`,
         glory: (g) => `Слава: ${g}`,
         mFriend: 'Додати в друзі',
@@ -441,12 +440,23 @@
       const dotEl = document.getElementById('st-online-dot');
       dotEl.className = isOnline ? 'dot-online' : 'dot-offline';
 
+      const targetQuery = isForeign ? `?player_id=${encodeURIComponent(profilePlayer.id)}` : '';
+      const swarmLinkEl = document.getElementById('st-swarm-link');
+      const apiaryLinkEl = document.getElementById('st-apiary-link');
+
+      swarmLinkEl.textContent = swarmName;
+      swarmLinkEl.href = `./clan.html${targetQuery}`;
+
+      apiaryLinkEl.textContent = apiaryName;
+      apiaryLinkEl.href = `./братство.html${targetQuery}`;
+
       document.getElementById('st-id').innerHTML = `${d.id(`<span class="id-val">${displayId}</span>`)}`;
       document.getElementById('st-online').textContent = isOnline ? d.online : d.offline;
       document.getElementById('st-level').textContent = d.level(state.level);
-      document.getElementById('st-swarm').textContent = d.swarm(swarmName);
-      document.getElementById('st-apiary').textContent = d.apiary(apiaryName);
-      document.getElementById('st-apiary-bonus').textContent = d.apiaryBonus;
+      document.getElementById('st-swarm').innerHTML = `${d.swarmPrefix} `;
+      document.getElementById('st-swarm').appendChild(swarmLinkEl);
+      document.getElementById('st-apiary').innerHTML = `${d.apiaryPrefix} `;
+      document.getElementById('st-apiary').appendChild(apiaryLinkEl);
       document.getElementById('st-title').textContent = d.title(state.title);
       document.getElementById('st-glory').innerHTML = `${d.glory(`<span class="glory-val">${gloryVal}</span>`)}`;
 
