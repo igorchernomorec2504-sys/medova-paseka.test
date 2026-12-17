@@ -143,10 +143,14 @@
       background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
       border-top: 1px solid #2c4159;
       border-bottom: 1px solid #0e151d;
+      cursor: pointer;
     }
     .menu-item:hover {
       background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
       color: #ffd55a;
+    }
+    .menu-item.danger:hover {
+      color: #ff8c8c;
     }
     .menu-item.hidden {
       display: none;
@@ -171,6 +175,26 @@
       font-size: 12px;
       text-align: center;
     }
+    .toast-msg {
+      margin: 8px 14px 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      text-align: center;
+      display: none;
+    }
+    .toast-msg.ok {
+      display: block;
+      background: #172b21;
+      border: 1px solid #2f6f4e;
+      color: #8ef0b6;
+    }
+    .toast-msg.err {
+      display: block;
+      background: #2b191d;
+      border: 1px solid #753842;
+      color: #ff9aa6;
+    }
   </style>
 </head>
 <body>
@@ -186,6 +210,7 @@
     </section>
 
     <div class="notice-box" id="acc-not-found" style="display:none;"></div>
+    <div class="toast-msg" id="acc-toast"></div>
 
     <section class="status-list" id="acc-status-list">
       <div class="status-row"><span>🆔</span> <span id="st-id">ID: —</span></div>
@@ -202,6 +227,18 @@
     </section>
 
     <nav class="menu-stack">
+      <a class="menu-item hidden" id="m-friend-btn" role="button" tabindex="0">
+        <span class="menu-left"><span>🤝</span> <span id="m-friend">Добавить в друзья</span></span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item hidden" id="m-attack-link" href="./pages/battles.html">
+        <span class="menu-left"><span>⚔️</span> <span id="m-attack">Напасть</span></span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item hidden" id="m-gift-link" href="./podarok.html">
+        <span class="menu-left"><span>🎁</span> <span id="m-gift">Подарить подарок</span></span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
       <a class="menu-item" id="m-avatar-link" href="./pages/avatar.html">
         <span class="menu-left"><span>🖼️</span> <span id="m-avatar">Аватар</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
@@ -216,6 +253,14 @@
       </a>
       <a class="menu-item" id="m-mail-link" href="./pages/mail.html">
         <span class="menu-left"><span>✉️</span> <span id="m-mail">Сообщения</span></span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" id="m-swarm-link" href="./pages/roy.html">
+        <span class="menu-left"><span>🐝</span> <span id="m-swarm-nav">Рой</span></span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item" id="m-apiary-link" href="./pages/paseka.html">
+        <span class="menu-left"><span>🏡</span> <span id="m-apiary-nav">Пасека</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
       <a class="menu-item" id="m-back-link" href="./game.html">
@@ -245,13 +290,23 @@
         apiaryBonus: '(+5% к мёду)',
         title: (t) => `Звание: ${t}`,
         glory: (g) => `Слава: ${g}`,
+        mFriend: 'Добавить в друзья',
+        mFriendSent: 'Заявка отправлена',
+        mFriendAlready: 'Уже в друзьях / заявка есть',
+        mAttack: 'Напасть',
+        mGift: 'Подарить подарок',
         mAvatar: 'Аватар',
         mStats: 'Характеристики',
         mTraining: 'Тренировка',
         mMail: 'Сообщения',
         mWriteToPlayer: 'Написать сообщение',
+        mSwarmNav: 'Рой',
+        mApiaryNav: 'Пасека',
         mBackArena: 'К арене',
-        mBack: 'Назад'
+        mBack: 'Назад',
+        friendOk: 'Заявка в друзья отправлена!',
+        friendExists: 'Вы уже друзья или заявка уже отправлена.',
+        friendErr: 'Не удалось отправить заявку в друзья.'
       },
       ua: {
         foreignBadge: 'Профіль суперника',
@@ -267,13 +322,23 @@
         apiaryBonus: '(+5% до меду)',
         title: (t) => `Звання: ${t}`,
         glory: (g) => `Слава: ${g}`,
+        mFriend: 'Додати в друзі',
+        mFriendSent: 'Заявку надіслано',
+        mFriendAlready: 'Вже в друзях / заявка є',
+        mAttack: 'Напасти',
+        mGift: 'Подарувати подарунок',
         mAvatar: 'Аватар',
         mStats: 'Характеристики',
         mTraining: 'Тренування',
         mMail: 'Повідомлення',
         mWriteToPlayer: 'Написати повідомлення',
+        mSwarmNav: 'Рій',
+        mApiaryNav: 'Пасіка',
         mBackArena: 'До арени',
-        mBack: 'Назад'
+        mBack: 'Назад',
+        friendOk: 'Заявку в друзі надіслано!',
+        friendExists: 'Ви вже друзі або заявка вже надіслана.',
+        friendErr: 'Не вдалося надіслати заявку в друзі.'
       }
     };
 
@@ -318,6 +383,12 @@
     const lang = getLang();
     const d = I18N[lang] || I18N.ru;
 
+    const showToast = (text, type = 'ok') => {
+      const el = document.getElementById('acc-toast');
+      el.textContent = text;
+      el.className = `toast-msg ${type}`;
+    };
+
     if (notFound) {
       document.getElementById('acc-nick').textContent = '—';
       document.getElementById('acc-status-list').style.display = 'none';
@@ -328,6 +399,8 @@
       document.getElementById('m-stats-link').classList.add('hidden');
       document.getElementById('m-training-link').classList.add('hidden');
       document.getElementById('m-mail-link').classList.add('hidden');
+      document.getElementById('m-swarm-link').classList.add('hidden');
+      document.getElementById('m-apiary-link').classList.add('hidden');
       document.getElementById('m-back').textContent = d.mBack;
       document.getElementById('m-back-link').href = isForeign ? './pages/battles.html' : './game.html';
     } else {
@@ -394,19 +467,90 @@
       document.getElementById('st-title').textContent = d.title(state.title);
       document.getElementById('st-glory').innerHTML = `${d.glory(`<span class="glory-val">${gloryVal}</span>`)}`;
 
+      const friendBtn = document.getElementById('m-friend-btn');
+      const friendLabel = document.getElementById('m-friend');
+      const attackLink = document.getElementById('m-attack-link');
+      const giftLink = document.getElementById('m-gift-link');
       const statsLink = document.getElementById('m-stats-link');
       const mailLink = document.getElementById('m-mail-link');
+      const swarmLink = document.getElementById('m-swarm-link');
+      const apiaryLink = document.getElementById('m-apiary-link');
       const backLink = document.getElementById('m-back-link');
+
+      document.getElementById('m-swarm-nav').textContent = d.mSwarmNav;
+      document.getElementById('m-apiary-nav').textContent = d.mApiaryNav;
 
       if (isForeign) {
         document.getElementById('m-avatar-link').classList.add('hidden');
         document.getElementById('m-training-link').classList.add('hidden');
+        swarmLink.classList.add('hidden');
+        apiaryLink.classList.add('hidden');
+
+        friendBtn.classList.remove('hidden');
+        attackLink.classList.remove('hidden');
+        giftLink.classList.remove('hidden');
+
+        friendLabel.textContent = d.mFriend;
+        document.getElementById('m-attack').textContent = d.mAttack;
+        document.getElementById('m-gift').textContent = d.mGift;
+
+        attackLink.href = `./pages/battles.html?target_id=${encodeURIComponent(profilePlayer.id)}`;
+        giftLink.href = `./podarok.html?to=${encodeURIComponent(profilePlayer.id)}`;
         statsLink.href = `./pages/stats.html?player_id=${encodeURIComponent(profilePlayer.id)}`;
         document.getElementById('m-stats').textContent = d.mStats;
         mailLink.href = `./pages/mail.html?to=${encodeURIComponent(profilePlayer.id)}`;
         document.getElementById('m-mail').textContent = d.mWriteToPlayer;
         backLink.href = './pages/battles.html';
         document.getElementById('m-back').textContent = d.mBackArena;
+
+        let friendBusy = false;
+        const sendFriendRequest = async () => {
+          if (friendBusy) return;
+          friendBusy = true;
+          try {
+            const { data: existing } = await supabase
+              .from('friends')
+              .select('id, status')
+              .or(
+                `and(requester_id.eq.${currentPlayer.id},addressee_id.eq.${profilePlayer.id}),and(requester_id.eq.${profilePlayer.id},addressee_id.eq.${currentPlayer.id})`
+              )
+              .limit(1)
+              .maybeSingle();
+
+            if (existing) {
+              friendLabel.textContent = d.mFriendAlready;
+              showToast(d.friendExists, 'ok');
+              return;
+            }
+
+            const { error: insErr } = await supabase
+              .from('friends')
+              .insert({
+                requester_id: currentPlayer.id,
+                addressee_id: profilePlayer.id,
+                status: 'pending'
+              });
+
+            if (insErr) {
+              showToast(d.friendErr, 'err');
+            } else {
+              friendLabel.textContent = d.mFriendSent;
+              showToast(d.friendOk, 'ok');
+            }
+          } catch (_) {
+            showToast(d.friendErr, 'err');
+          } finally {
+            friendBusy = false;
+          }
+        };
+
+        friendBtn.addEventListener('click', sendFriendRequest);
+        friendBtn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            sendFriendRequest();
+          }
+        });
       } else {
         document.getElementById('m-avatar').textContent = d.mAvatar;
         document.getElementById('m-stats').textContent = d.mStats;
