@@ -379,6 +379,7 @@
         win: 'Победа',
         loss: 'Поражение',
         oppProfile: '👤 Профиль соперника',
+        playerProfile: '👤 Аккаунт игрока',
         mAcc: '👤 Аккаунт',
         mHome: '↩️ На главную',
         mHomeDetail: '🏠 На главную',
@@ -409,6 +410,7 @@
         win: 'Перемога',
         loss: 'Поразка',
         oppProfile: '👤 Профіль суперника',
+        playerProfile: '👤 Акаунт гравця',
         mAcc: '👤 Акаунт',
         mHome: '↩️ На головну',
         mHomeDetail: '🏠 На головну',
@@ -469,7 +471,7 @@
       });
     }
 
-    function parseBattleDetails(rawDetails) {
+    function parseDetails(rawDetails) {
       if (!rawDetails) return {};
       if (typeof rawDetails === 'object') return rawDetails;
       try {
@@ -480,7 +482,7 @@
       }
     }
 
-    function getOpponentId(row, det) {
+    function getRelatedPlayerId(row, det) {
       const candidate =
         det.oppId ??
         det.opp_id ??
@@ -490,9 +492,14 @@
         det.target_id ??
         det.enemyId ??
         det.enemy_id ??
+        det.otherPlayerId ??
+        det.other_player_id ??
+        det.playerId ??
+        det.player_id ??
         row.opp_id ??
         row.opponent_id ??
         row.target_id ??
+        row.other_player_id ??
         '';
       const str = String(candidate ?? '').trim();
       if (!str || str === String(player.id)) return '';
@@ -551,8 +558,8 @@
       document.getElementById('m-back').textContent = d.mBack;
       document.getElementById('m-home-detail').textContent = d.mHomeDetail;
 
-      const det = parseBattleDetails(selectedBattleRow.details);
-      const oppId = getOpponentId(selectedBattleRow, det);
+      const det = parseDetails(selectedBattleRow.details);
+      const oppId = getRelatedPlayerId(selectedBattleRow, det);
       const won = typeof det.won === 'boolean' ? det.won : Number(selectedBattleRow.amount ?? 0) >= 0;
       const oppName = selectedBattleRow.title || (lang === 'ua' ? 'Бій' : 'Бой');
       const myName = det.myName || player.nickname || (lang === 'ua' ? 'Ти' : 'Ты');
@@ -673,6 +680,8 @@
 
         logListEl.innerHTML = items
           .map((row) => {
+            const det = parseDetails(row.details);
+            const otherPlayerId = getRelatedPlayerId(row, det);
             const delta = Number(row.amount ?? 0);
             const isPlus = delta >= 0;
             const sign = isPlus ? '+' : '−';
@@ -689,7 +698,14 @@
                   <div class="log-title">${reason}</div>
                   <div class="log-sub">${resLabel}${timeStr ? ` · ${esc(timeStr)}` : ''}</div>
                 </div>
-                <div class="log-delta ${isPlus ? 'plus' : 'minus'}">${sign}${absVal} ${icon}</div>
+                <div class="log-right">
+                  ${
+                    otherPlayerId
+                      ? `<a class="opp-mini-link" href="../account.html?player_id=${encodeURIComponent(otherPlayerId)}" title="${esc(d.playerProfile)}">👤</a>`
+                      : ''
+                  }
+                  <div class="log-delta ${isPlus ? 'plus' : 'minus'}">${sign}${absVal} ${icon}</div>
+                </div>
               </article>
             `;
           })
@@ -703,8 +719,8 @@
 
         logListEl.innerHTML = battles
           .map((b, idx) => {
-            const det = parseBattleDetails(b.details);
-            const oppId = getOpponentId(b, det);
+            const det = parseDetails(b.details);
+            const oppId = getRelatedPlayerId(b, det);
             const won = typeof det.won === 'boolean' ? det.won : Number(b.amount ?? 0) >= 0;
             const opp = esc(b.title || (lang === 'ua' ? 'Бій' : 'Бой'));
             const reward =
