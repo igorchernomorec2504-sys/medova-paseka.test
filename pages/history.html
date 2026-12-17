@@ -360,7 +360,6 @@
     import { supabase } from '../assets/supabase.js';
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
 
-    // Срок хранения записей истории (в сутках): можно поменять на 1, 2, 3 или 7
     const HISTORY_RETENTION_DAYS = 1;
     const RETENTION_MS = HISTORY_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
@@ -390,6 +389,7 @@
         roundsLbl: 'Ход боя (3 раунда):',
         roundWord: 'Раунд',
         noRounds: 'Данные по раундам для этого боя не записаны.',
+        xpUnit: 'опыта',
         resNames: {
           honey: '🍯 Мёд',
           pollen: '🌼 Пыльца',
@@ -421,6 +421,7 @@
         roundsLbl: 'Хід бою (3 раунди):',
         roundWord: 'Раунд',
         noRounds: 'Дані по раундах для цього бою не записані.',
+        xpUnit: 'досвіду',
         resNames: {
           honey: '🍯 Мед',
           pollen: '🌼 Пилок',
@@ -506,6 +507,22 @@
       return str;
     }
 
+    function buildSummaryText(det, lang, d) {
+      const rawReward =
+        lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
+      const cleanReward = String(rawReward)
+        .replace(/\s*[·|,;]\s*[+-]?\d+\s*(?:xp|опыта|опыт|досвіду|досвід)\b/gi, '')
+        .replace(/^[+-]?\d+\s*(?:xp|опыта|опыт|досвіду|досвід)\s*[·|,;]\s*/gi, '')
+        .replace(/\b([+-]?\d+)\s*xp\b/gi, `$1 ${d.xpUnit}`)
+        .trim();
+
+      const hasExpInReward = /(?:опыта|опыт|досвіду|досвід)/i.test(cleanReward);
+      const xpGain = Number(det.xpGain ?? 0);
+      const xpPart = !hasExpInReward && xpGain ? `${xpGain} ${d.xpUnit}` : '';
+
+      return [xpPart, cleanReward].filter(Boolean).join(', ');
+    }
+
     async function pruneExpiredLogs() {
       if (!player?.id) return;
       const cutoffIso = new Date(Date.now() - RETENTION_MS).toISOString();
@@ -565,10 +582,7 @@
       const myName = det.myName || player.nickname || (lang === 'ua' ? 'Ти' : 'Ты');
       const oppLabel = det.oppName || oppName;
       const timeStr = formatTime(selectedBattleRow.created_at, lang);
-      const xpPart = det.xpGain ? `+${Number(det.xpGain)} XP` : '';
-      const rewardPart =
-        lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
-      const summaryText = [xpPart, rewardPart].filter(Boolean).join(' · ');
+      const summaryText = buildSummaryText(det, lang, d);
 
       const rounds = Array.isArray(det.rounds) ? det.rounds : [];
       const roundsHtml = rounds.length
@@ -723,11 +737,9 @@
             const oppId = getRelatedPlayerId(b, det);
             const won = typeof det.won === 'boolean' ? det.won : Number(b.amount ?? 0) >= 0;
             const opp = esc(b.title || (lang === 'ua' ? 'Бій' : 'Бой'));
-            const reward =
-              lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
+            const summaryText = buildSummaryText(det, lang, d);
             const timeStr = formatTime(b.created_at, lang);
-            const xpPart = det.xpGain ? `+${Number(det.xpGain)} XP` : '';
-            const extra = [xpPart, reward, timeStr].filter(Boolean).join(' · ');
+            const extra = [summaryText, timeStr].filter(Boolean).join(' · ');
 
             return `
               <div class="log-card clickable" data-battle-idx="${idx}" role="button" tabindex="0">
