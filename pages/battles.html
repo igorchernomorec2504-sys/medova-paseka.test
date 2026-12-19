@@ -913,7 +913,6 @@
       return Math.max(1, Math.round(val * (1 + sign * pct)));
     }
 
-    // Наёмников можно бить с 1-го уровня, а PvP между игроками — только с 5-го уровня для обеих сторон
     function isPvpMode(mode) {
       return mode === 'equal' || mode === 'younger' || mode === 'older';
     }
@@ -1803,6 +1802,15 @@
         const nextPerga = Math.max(0, curPerga + pergaDelta);
         const nextExp = Math.max(0, curExp + xpDelta);
 
+        const nextTotalWins = Math.max(0, Math.floor(Number(player.total_wins ?? 0))) + (duel.won ? 1 : 0);
+        const nextTotalLosses = Math.max(0, Math.floor(Number(player.total_losses ?? 0))) + (duel.won ? 0 : 1);
+        const nextTotalHoneyLooted =
+          Math.max(0, Math.floor(Number(player.total_honey_looted ?? 0))) + (honeyDelta > 0 ? honeyDelta : 0);
+        const nextTotalPollenLooted =
+          Math.max(0, Math.floor(Number(player.total_pollen_looted ?? 0))) + (pollenDelta > 0 ? pollenDelta : 0);
+        const nextTotalPergaLooted =
+          Math.max(0, Math.floor(Number(player.total_perga_looted ?? 0))) + (pergaDelta > 0 ? pergaDelta : 0);
+
         battlesLeft = nextBattlesLeft;
         nextRegenAt = nextResetMs;
         saveLocalBattleState(battlesLeft, nextRegenAt);
@@ -1814,7 +1822,12 @@
           perga: nextPerga,
           exp: nextExp,
           battles_left: battlesLeft,
-          battles_reset_at: nextResetIso
+          battles_reset_at: nextResetIso,
+          total_wins: nextTotalWins,
+          total_losses: nextTotalLosses,
+          total_honey_looted: nextTotalHoneyLooted,
+          total_pollen_looted: nextTotalPollenLooted,
+          total_perga_looted: nextTotalPergaLooted
         };
 
         const { data: updated, error: updateError } = await supabase
@@ -1830,13 +1843,7 @@
 
         player = {
           ...(updated || player),
-          hp_current: duel.finalMyHp,
-          honey: nextHoney,
-          pollen: nextPollen,
-          perga: nextPerga,
-          exp: nextExp,
-          battles_left: battlesLeft,
-          battles_reset_at: nextResetIso
+          ...updatePayload
         };
 
         updateHudStats(player);
@@ -1861,41 +1868,21 @@
         }
         const summaryLine = summaryParts.join(', ');
 
-        if (honeyDelta !== 0) {
-          await saveHistory({
-            kind: 'resource',
-            resType: 'honey',
-            amount: honeyDelta,
-            title: opp.name
-          });
-        }
-        if (pollenDelta !== 0) {
-          await saveHistory({
-            kind: 'resource',
-            resType: 'pollen',
-            amount: pollenDelta,
-            title: opp.name
-          });
-        }
-        if (pergaDelta > 0) {
-          await saveHistory({
-            kind: 'resource',
-            resType: 'perga',
-            amount: pergaDelta,
-            title: opp.name
-          });
-        }
-
+        // Одна запись о бое со всеми трофеями внутри details (без дублирующих строк resource)
         await saveHistory({
           kind: 'battle',
           amount: honeyDelta,
           title: opp.name,
           details: {
             won: duel.won,
+            isBattleLoot: true,
             oppId: opp.id || null,
             oppKind: opp.kind,
             myName: myNameSafe,
             oppName: opp.name,
+            honey: honeyDelta,
+            pollen: pollenDelta,
+            perga: pergaDelta,
             myDmg: duel.myTotalDmg,
             oppDmg: duel.oppTotalDmg,
             myHp: duel.finalMyHp,
