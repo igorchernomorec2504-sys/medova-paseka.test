@@ -34,6 +34,7 @@
     }
     .arena-banner {
       width: 100%;
+      aspect-ratio: 16 / 9;
       border-radius: 6px;
       border: 1px solid #354d69;
       background: #0d1520;
@@ -42,12 +43,17 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 96px;
     }
     .arena-banner img {
       width: 100%;
-      height: auto;
+      height: 100%;
+      object-fit: cover;
       display: block;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .arena-banner img.is-loaded {
+      opacity: 1;
     }
     .arena-banner-fallback {
       font-size: 16px;
@@ -592,7 +598,13 @@
   <div class="page-shell">
     <div class="arena-banner-wrap">
       <div class="arena-banner">
-        <img id="arena-img" src="../images/arena.png" alt="Арена" />
+        <img
+          id="arena-img"
+          src="../images/arena.png"
+          alt="Арена"
+          decoding="async"
+          fetchpriority="high"
+        />
         <span class="arena-banner-fallback" id="arena-fallback">🐝 АРЕНА ПАСЕКИ</span>
       </div>
     </div>
@@ -1254,11 +1266,30 @@
     const arenaImg = document.getElementById('arena-img');
     const arenaFallback = document.getElementById('arena-fallback');
     arenaFallback.style.display = 'none';
-    arenaImg.onload = () => { arenaFallback.style.display = 'none'; };
-    arenaImg.onerror = () => {
+
+    const revealArenaBanner = () => {
+      arenaFallback.style.display = 'none';
+      arenaImg.classList.add('is-loaded');
+    };
+
+    const showArenaIfDecoded = () => {
+      if (arenaImg.decode) {
+        arenaImg.decode().then(revealArenaBanner).catch(revealArenaBanner);
+      } else {
+        revealArenaBanner();
+      }
+    };
+
+    if (arenaImg.complete && arenaImg.naturalWidth > 0) {
+      showArenaIfDecoded();
+    } else {
+      arenaImg.addEventListener('load', showArenaIfDecoded, { once: true });
+    }
+
+    arenaImg.addEventListener('error', () => {
       arenaImg.style.display = 'none';
       arenaFallback.style.display = 'block';
-    };
+    }, { once: true });
 
     function esc(str) {
       return String(str ?? '')
@@ -1868,7 +1899,6 @@
         }
         const summaryLine = summaryParts.join(', ');
 
-        // Одна запись о бое со всеми трофеями внутри details (без дублирующих строк resource)
         await saveHistory({
           kind: 'battle',
           amount: honeyDelta,
