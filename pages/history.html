@@ -109,6 +109,12 @@
       min-width: 0;
       flex: 1;
     }
+    .log-top-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
     .log-title {
       font-size: 13px;
       font-weight: 700;
@@ -117,7 +123,10 @@
     .log-sub {
       font-size: 11px;
       color: #9fb0c7;
-      margin-top: 2px;
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .log-right {
       display: flex;
@@ -125,11 +134,11 @@
       gap: 6px;
       flex-shrink: 0;
     }
-    .opp-mini-link {
+    .opp-inline-link {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      padding: 3px 7px;
+      gap: 3px;
+      padding: 2px 6px;
       border-radius: 5px;
       background: #223449;
       border: 1px solid #3c597a;
@@ -137,8 +146,9 @@
       text-decoration: none;
       font-size: 11px;
       font-weight: 700;
+      white-space: nowrap;
     }
-    .opp-mini-link:hover {
+    .opp-inline-link:hover {
       background: #2b425c;
       color: #ffffff;
     }
@@ -360,9 +370,6 @@
     import { supabase } from '../assets/supabase.js';
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
 
-    const HISTORY_RETENTION_DAYS = 1;
-    const RETENTION_MS = HISTORY_RETENTION_DAYS * 24 * 60 * 60 * 1000;
-
     const I18N = {
       ru: {
         secHead: '📜 История ресурсов и боёв',
@@ -377,8 +384,11 @@
         emptyBattles: 'Записей о боях пока нет.',
         win: 'Победа',
         loss: 'Поражение',
-        oppProfile: '👤 Профиль соперника',
-        playerProfile: '👤 Аккаунт игрока',
+        winOver: 'Победа над',
+        lossTo: 'Поражение от',
+        oppProfile: 'Профиль',
+        oppProfileTitle: '👤 Профиль соперника',
+        playerProfileTitle: '👤 Аккаунт игрока',
         mAcc: '👤 Аккаунт',
         mHome: '↩️ На главную',
         mHomeDetail: '🏠 На главную',
@@ -409,8 +419,11 @@
         emptyBattles: 'Записів про бої поки немає.',
         win: 'Перемога',
         loss: 'Поразка',
-        oppProfile: '👤 Профіль суперника',
-        playerProfile: '👤 Акаунт гравця',
+        winOver: 'Перемога над',
+        lossTo: 'Поразка від',
+        oppProfile: 'Профіль',
+        oppProfileTitle: '👤 Профіль суперника',
+        playerProfileTitle: '👤 Акаунт гравця',
         mAcc: '👤 Акаунт',
         mHome: '↩️ На головну',
         mHomeDetail: '🏠 На головну',
@@ -507,7 +520,21 @@
       return str;
     }
 
+    function formatLootCompact(det) {
+      const parts = [];
+      const h = Number(det.honey ?? det.honeyLoot ?? det.honey_loot ?? 0);
+      const p = Number(det.pollen ?? det.pollenLoot ?? det.pollen_loot ?? 0);
+      const g = Number(det.perga ?? det.pergaLoot ?? det.perga_loot ?? 0);
+      if (h) parts.push(`${h > 0 ? '+' : ''}${h} 🍯`);
+      if (p) parts.push(`${p > 0 ? '+' : ''}${p} 🌼`);
+      if (g) parts.push(`${g > 0 ? '+' : ''}${g} 🥖`);
+      return parts.join(', ');
+    }
+
     function buildSummaryText(det, lang, d) {
+      const lootCompact = formatLootCompact(det);
+      if (lootCompact) return lootCompact;
+
       const rawReward =
         lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
       const cleanReward = String(rawReward)
@@ -523,33 +550,15 @@
       return [xpPart, cleanReward].filter(Boolean).join(', ');
     }
 
-    async function pruneExpiredLogs() {
-      if (!player?.id) return;
-      const cutoffIso = new Date(Date.now() - RETENTION_MS).toISOString();
-      try {
-        await supabase
-          .from('player_history')
-          .delete()
-          .eq('player_id', player.id)
-          .in('kind', ['battle', 'resource'])
-          .lt('created_at', cutoffIso);
-      } catch (err) {
-        console.warn('Ошибка автоочистки старой истории:', err);
-      }
-    }
-
+    // Только чтение — никакого DELETE в player_history при открытии страницы
     async function loadHistoryFromDb() {
-      await pruneExpiredLogs();
-
-      const cutoffIso = new Date(Date.now() - RETENTION_MS).toISOString();
       const { data, error } = await supabase
         .from('player_history')
         .select('*')
         .eq('player_id', player.id)
         .in('kind', ['battle', 'resource'])
-        .gte('created_at', cutoffIso)
         .order('created_at', { ascending: false })
-        .limit(150);
+        .limit(200);
 
       if (error) {
         logListEl.innerHTML = `<div class="empty-box">${esc(error.message)}</div>`;
@@ -578,9 +587,8 @@
       const det = parseDetails(selectedBattleRow.details);
       const oppId = getRelatedPlayerId(selectedBattleRow, det);
       const won = typeof det.won === 'boolean' ? det.won : Number(selectedBattleRow.amount ?? 0) >= 0;
-      const oppName = selectedBattleRow.title || (lang === 'ua' ? 'Бій' : 'Бой');
+      const oppName = det.oppName || selectedBattleRow.title || (lang === 'ua' ? 'Бій' : 'Бой');
       const myName = det.myName || player.nickname || (lang === 'ua' ? 'Ти' : 'Ты');
-      const oppLabel = det.oppName || oppName;
       const timeStr = formatTime(selectedBattleRow.created_at, lang);
       const summaryText = buildSummaryText(det, lang, d);
 
@@ -615,7 +623,7 @@
 
           ${
             oppId
-              ? `<a class="detail-opp-btn" href="../account.html?player_id=${encodeURIComponent(oppId)}">${esc(d.oppProfile)} &gt;&gt;</a>`
+              ? `<a class="detail-opp-btn" href="../account.html?player_id=${encodeURIComponent(oppId)}">${esc(d.oppProfileTitle)} &gt;&gt;</a>`
               : ''
           }
 
@@ -633,7 +641,7 @@
               ? `
                 <div class="detail-sec-title">${esc(d.dmgLbl)}</div>
                 <div class="detail-text">${esc(myName)}: ${Number(det.myDmg ?? 0)}</div>
-                <div class="detail-text">${esc(oppLabel)}: ${Number(det.oppDmg ?? 0)}</div>
+                <div class="detail-text">${esc(oppName)}: ${Number(det.oppDmg ?? 0)}</div>
               `
               : ''
           }
@@ -643,7 +651,7 @@
               ? `
                 <div class="detail-sec-title">${esc(d.hpLbl)}</div>
                 <div class="detail-text">${esc(myName)}: ${Math.max(1, Number(det.myHp ?? 1))}</div>
-                <div class="detail-text">${esc(oppLabel)}: ${Math.max(0, Number(det.oppHp ?? 0))}</div>
+                <div class="detail-text">${esc(oppName)}: ${Math.max(0, Number(det.oppHp ?? 0))}</div>
               `
               : ''
           }
@@ -681,11 +689,13 @@
       });
 
       if (activeTab === 'resources') {
-        const items = historyRows.filter(
-          (row) =>
-            row.kind === 'resource' &&
-            (activeResFilter === 'all' || row.res_type === activeResFilter)
-        );
+        const items = historyRows.filter((row) => {
+          if (row.kind !== 'resource') return false;
+          const det = parseDetails(row.details);
+          // Не дублируем трофеи боя отдельными строками в ресурсах
+          if (det.isBattleLoot || det.battleId || det.battle_id) return false;
+          return activeResFilter === 'all' || row.res_type === activeResFilter;
+        });
 
         if (!items.length) {
           logListEl.innerHTML = `<div class="empty-box">${d.emptyRes}</div>`;
@@ -709,15 +719,17 @@
             return `
               <article class="log-card">
                 <div class="log-main">
-                  <div class="log-title">${reason}</div>
+                  <div class="log-top-line">
+                    <div class="log-title">${reason}</div>
+                    ${
+                      otherPlayerId
+                        ? `<a class="opp-inline-link" href="../account.html?player_id=${encodeURIComponent(otherPlayerId)}" title="${esc(d.playerProfileTitle)}">👤 ${esc(d.oppProfile)}</a>`
+                        : ''
+                    }
+                  </div>
                   <div class="log-sub">${resLabel}${timeStr ? ` · ${esc(timeStr)}` : ''}</div>
                 </div>
                 <div class="log-right">
-                  ${
-                    otherPlayerId
-                      ? `<a class="opp-mini-link" href="../account.html?player_id=${encodeURIComponent(otherPlayerId)}" title="${esc(d.playerProfile)}">👤</a>`
-                      : ''
-                  }
                   <div class="log-delta ${isPlus ? 'plus' : 'minus'}">${sign}${absVal} ${icon}</div>
                 </div>
               </article>
@@ -736,23 +748,26 @@
             const det = parseDetails(b.details);
             const oppId = getRelatedPlayerId(b, det);
             const won = typeof det.won === 'boolean' ? det.won : Number(b.amount ?? 0) >= 0;
-            const opp = esc(b.title || (lang === 'ua' ? 'Бій' : 'Бой'));
-            const summaryText = buildSummaryText(det, lang, d);
+            const oppName = det.oppName || b.title || (lang === 'ua' ? 'Бій' : 'Бой');
+            const headline = `${won ? d.winOver : d.lossTo} ${oppName}`;
+            const lootText = buildSummaryText(det, lang, d);
             const timeStr = formatTime(b.created_at, lang);
-            const extra = [summaryText, timeStr].filter(Boolean).join(' · ');
+            const oneLineMeta = [lootText, timeStr].filter(Boolean).join(' · ');
 
             return `
               <div class="log-card clickable" data-battle-idx="${idx}" role="button" tabindex="0">
                 <div class="log-main">
-                  <div class="log-title">${opp}</div>
-                  ${extra ? `<div class="log-sub">${esc(extra)}</div>` : ''}
+                  <div class="log-top-line">
+                    <div class="log-title">${esc(headline)}</div>
+                    ${
+                      oppId
+                        ? `<a class="opp-inline-link" href="../account.html?player_id=${encodeURIComponent(oppId)}" title="${esc(d.oppProfileTitle)}">👤 ${esc(d.oppProfile)}</a>`
+                        : ''
+                    }
+                  </div>
+                  ${oneLineMeta ? `<div class="log-sub">${esc(oneLineMeta)}</div>` : ''}
                 </div>
                 <div class="log-right">
-                  ${
-                    oppId
-                      ? `<a class="opp-mini-link" href="../account.html?player_id=${encodeURIComponent(oppId)}" title="${esc(d.oppProfile)}">👤</a>`
-                      : ''
-                  }
                   <span class="${won ? 'badge-win' : 'badge-loss'}">${won ? d.win : d.loss}</span>
                 </div>
               </div>
@@ -760,7 +775,7 @@
           })
           .join('');
 
-        logListEl.querySelectorAll('.opp-mini-link').forEach((link) => {
+        logListEl.querySelectorAll('.opp-inline-link').forEach((link) => {
           link.addEventListener('click', (e) => {
             e.stopPropagation();
           });
