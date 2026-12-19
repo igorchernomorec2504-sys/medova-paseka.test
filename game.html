@@ -450,6 +450,14 @@
         .replace(/"/g, '&quot;');
     }
 
+    function todayLocalStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
     function getLocalFlightState() {
       try {
         const raw = localStorage.getItem(`bp_bee_flight_${player.id}`);
@@ -483,7 +491,7 @@
 
         if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
           const det = typeof data[0].details === 'string' ? JSON.parse(data[0].details) : data[0].details;
-          const today = new Date().toISOString().slice(0, 10);
+          const today = todayLocalStr();
           if (det?.usedToday && det.usedToday.day === today) {
             try {
               localStorage.setItem(`bp_bee_flight_used_${player.id}`, JSON.stringify(det.usedToday));
@@ -726,15 +734,30 @@
         try {
           const nextHoney = (Number(player.honey) || 0) + gainedHoney;
           const nextPollen = (Number(player.pollen) || 0) + gainedPollen;
+          const nextTotalHoney = (Number(player.total_honey_looted) || 0) + gainedHoney;
+          const nextTotalPollen = (Number(player.total_pollen_looted) || 0) + gainedPollen;
 
           const { data: updatedPlayer, error } = await supabase
             .from('players')
-            .update({ honey: nextHoney, pollen: nextPollen })
+            .update({
+              honey: nextHoney,
+              pollen: nextPollen,
+              total_honey_looted: nextTotalHoney,
+              total_pollen_looted: nextTotalPollen
+            })
             .eq('id', player.id)
             .select('*')
             .maybeSingle();
 
-          player = !error && updatedPlayer ? updatedPlayer : { ...player, honey: nextHoney, pollen: nextPollen };
+          player = !error && updatedPlayer
+            ? updatedPlayer
+            : {
+                ...player,
+                honey: nextHoney,
+                pollen: nextPollen,
+                total_honey_looted: nextTotalHoney,
+                total_pollen_looted: nextTotalPollen
+              };
 
           try {
             await supabase.from('player_history').insert({
@@ -753,18 +776,20 @@
             });
           } catch (_) {}
 
-          const today = new Date().toISOString().slice(0, 10);
+          const today = todayLocalStr();
           let usedMin = 0;
           try {
             const rawUsed = JSON.parse(localStorage.getItem(`bp_bee_flight_used_${player.id}`) || 'null');
-            if (rawUsed && rawUsed.day === today) usedMin = Number(rawUsed.minutes) || 0;
+            if (rawUsed && rawUsed.day === today) usedMin = Math.max(0, Number(rawUsed.minutes) || 0);
           } catch (_) {}
-          const nextUsed = { day: today, minutes: usedMin + flightMinutes };
+
+          const flightMin = Math.max(0, Number(activeFlight.minutes) || 0);
+          const nextUsed = { day: today, minutes: Math.max(usedMin, flightMin) };
           try {
             localStorage.setItem(`bp_bee_flight_used_${player.id}`, JSON.stringify(nextUsed));
           } catch (_) {}
 
-          const lastFlightInfo = { minutes: flightMinutes, honey: gainedHoney, pollen: gainedPollen };
+          const lastFlightInfo = { day: today, minutes: flightMinutes, honey: gainedHoney, pollen: gainedPollen };
           try {
             localStorage.setItem(`bp_bee_flight_last_${player.id}`, JSON.stringify(lastFlightInfo));
           } catch (_) {}
