@@ -304,7 +304,7 @@
         healedOk: (added) => `Відновлено +${added} здоров’я!`,
         battlesOk: 'Ліміт боїв відновлено до 6/6!',
         mHive: '🐝 Вулик та видобуток',
-        mApiary: '🏡 Назад на пасіку',
+        mApiary: '🏡 Назад на пасеку',
         mHome: '↩️ На головну'
       }
     };
@@ -568,6 +568,9 @@
       }
     });
 
+    try {
+      await mountHud(player, { requireAuth: true, onLangChange: () => renderShop() });
+    } catch (_) {}
     renderShop();
   </script>
 </body>
