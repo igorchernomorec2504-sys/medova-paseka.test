@@ -333,7 +333,6 @@
 
     const storageKey = `bp_hive_state_${player.id}`;
 
-    // Рамка №2 стоит 25 мёда, каждая следующая рамка (3..10) дорожает на +10 мёда
     function getFrameCost(targetFrameNumber) {
       const stepIndex = Math.max(0, Number(targetFrameNumber) - 2);
       return BASE_FRAME_COST + stepIndex * FRAME_COST_STEP;
@@ -628,7 +627,11 @@
       renderAll();
       try {
         const nextPollen = (Number(player.pollen) || 0) + amount;
-        await persistPlayerResources({ pollen: nextPollen });
+        const nextTotalPollen = (Number(player.total_pollen_looted) || 0) + amount;
+        await persistPlayerResources({
+          pollen: nextPollen,
+          total_pollen_looted: nextTotalPollen
+        });
 
         const expResult = await awardPlayerExp(player, 5, { grantLevelRewards: false });
         if (expResult?.player) {
@@ -674,11 +677,13 @@
         const nowMs = Date.now();
         const pending = getHiveAccumulated(hive, nowMs);
         const nextPollen = (Number(player.pollen) || 0) + pending;
+        const nextTotalPollen = (Number(player.total_pollen_looted) || 0) + pending;
         const nextHoney = honey - cost;
 
         await persistPlayerResources({
           honey: nextHoney,
-          pollen: nextPollen
+          pollen: nextPollen,
+          total_pollen_looted: nextTotalPollen
         });
 
         hive.frames += 1;
