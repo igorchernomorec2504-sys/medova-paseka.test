@@ -492,12 +492,16 @@
     let usedTodayData = { day: todayStr(), minutes: 0 };
     let busy = false;
 
-    function todayStr() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
+    function formatLocalDate(ms) {
+      const dt = new Date(Number(ms));
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
+    }
+
+    function todayStr() {
+      return formatLocalDate(Date.now());
     }
 
     function normalizeUsedData(rawObj) {
@@ -540,7 +544,7 @@
       }
 
       if (currentFlight && !currentFlight.claimed) {
-        const startDay = currentFlight.startedAt ? new Date(Number(currentFlight.startedAt)).toISOString().slice(0, 10) : today;
+        const startDay = currentFlight.startedAt ? formatLocalDate(currentFlight.startedAt) : today;
         if (startDay === today) {
           const flMin = Math.max(0, Number(currentFlight.minutes) || 0);
           if (used < flMin) used = flMin;
