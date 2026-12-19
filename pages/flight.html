@@ -864,14 +864,30 @@
         try {
           const nextHoney = (Number(player.honey) || 0) + gainedHoney;
           const nextPollen = (Number(player.pollen) || 0) + gainedPollen;
+          const nextTotalHoney = (Number(player.total_honey_looted) || 0) + gainedHoney;
+          const nextTotalPollen = (Number(player.total_pollen_looted) || 0) + gainedPollen;
+
           const { data: updated, error } = await supabase
             .from('players')
-            .update({ honey: nextHoney, pollen: nextPollen })
+            .update({
+              honey: nextHoney,
+              pollen: nextPollen,
+              total_honey_looted: nextTotalHoney,
+              total_pollen_looted: nextTotalPollen
+            })
             .eq('id', player.id)
             .select('*')
             .maybeSingle();
 
-          player = !error && updated ? updated : { ...player, honey: nextHoney, pollen: nextPollen };
+          player = !error && updated
+            ? updated
+            : {
+                ...player,
+                honey: nextHoney,
+                pollen: nextPollen,
+                total_honey_looted: nextTotalHoney,
+                total_pollen_looted: nextTotalPollen
+              };
           await mountHud(player, { requireAuth: true });
 
           try {
