@@ -259,8 +259,8 @@
     const MAX_ACCUM_HOURS = 24;
     const HOUR_MS = 60 * 60 * 1000;
 
-    // Улей №1: оставляем прежнюю сетку рамок
-    const FRAME_COSTS_HIVE1_PERGA = {
+    // Цена покупки рамки 2..10 в перге (10-я рамка максимум 50 перги)
+    const FRAME_COSTS_PERGA = {
       2: 8,
       3: 12,
       4: 16,
@@ -272,21 +272,21 @@
       10: 50
     };
 
-    // Мягкий множитель по номеру улья (1..10), чтобы добыча оставалась адекватной
-    const HIVE_MULT_BY_INDEX = [1, 1.35, 1.75, 2.2, 2.7, 3.25, 3.85, 4.5, 5.2, 6];
+    // Цена покупки улья 1..10 в перге (1-й улей = 5 перги, далее дороже)
+    const HIVE_PRICES_PERGA = [5, 15, 30, 50, 75, 105, 140, 180, 225, 275];
 
-    // Базовая добыча мёда в час по числу рамок для 1-го улья
+    // Базовая добыча мёда в час по числу рамок для 1-го улья (1 рамка = 48/ч, 10 рамок = 4000/ч)
     const BASE_HONEY_PER_HOUR_BY_FRAMES = {
       1: 48,
-      2: 85,
-      3: 130,
-      4: 185,
-      5: 245,
-      6: 310,
-      7: 380,
-      8: 450,
-      9: 525,
-      10: 600
+      2: 118,
+      3: 220,
+      4: 360,
+      5: 550,
+      6: 800,
+      7: 1140,
+      8: 1610,
+      9: 2340,
+      10: 4000
     };
 
     const I18N = {
@@ -306,11 +306,11 @@
         frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🥖)`,
         frameMax: 'Макс. рамок (10)',
         buyFirstTitle: 'Создать Улей Дадан №1',
-        buyFirstSub: 'Сразу 1 рамка (+48 мёда/ч). На 10 рамках — 600 мёда/ч.',
+        buyFirstSub: 'Сразу даётся 1 рамка (+48 мёда/ч, 1152/сут). На 10 рамках — 4000 мёда/ч.',
         buyFirstBtn: 'Создать Улей Дадан №1 за 5 🥖',
         buyNextTitle: (idx) => `Создать Улей Дадан №${idx}`,
-        buyNextSub: (idx, price, maxFrameCost) =>
-          `Улей №${idx} с 1 рамкой за ${price} 🥖. Рамки 2–10: от ${price * 2} до ${maxFrameCost} 🥖.`,
+        buyNextSub: (idx, base1, cost) =>
+          `Улей №${idx} за ${cost} 🥖: 1 рамка даёт ${base1} мёда/ч (×2 к прошлому улью).`,
         buyNextBtn: (idx, cost) => `Создать Улей Дадан №${idx} за ${cost} 🥖`,
         maxHivesReached: 'Создано максимум ульев Дадан (10/10).',
         notEnoughPerga: 'Недостаточно перги!',
@@ -338,11 +338,11 @@
         frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🥖)`,
         frameMax: 'Макс. рамок (10)',
         buyFirstTitle: 'Створити Вулик Дадан №1',
-        buyFirstSub: 'Одразу 1 рамка (+48 меду/год). На 10 рамках — 600 меду/год.',
+        buyFirstSub: 'Одразу дається 1 рамка (+48 меду/год, 1152/доб). На 10 рамках — 4000 меду/год.',
         buyFirstBtn: 'Створити Вулик Дадан №1 за 5 🥖',
         buyNextTitle: (idx) => `Створити Вулик Дадан №${idx}`,
-        buyNextSub: (idx, price, maxFrameCost) =>
-          `Вулик №${idx} з 1 рамкою за ${price} 🥖. Рамки 2–10: від ${price * 2} до ${maxFrameCost} 🥖.`,
+        buyNextSub: (idx, base1, cost) =>
+          `Вулик №${idx} за ${cost} 🥖: 1 рамка дає ${base1} меду/год (×2 до попереднього вулика).`,
         buyNextBtn: (idx, cost) => `Створити Вулик Дадан №${idx} за ${cost} 🥖`,
         maxHivesReached: 'Створено максимум вуликів Дадан (10/10).',
         notEnoughPerga: 'Недостатньо перги!',
@@ -361,24 +361,12 @@
 
     const storageKey = `bp_hive_state_${player.id}`;
 
-    function getHivePricePerga(hiveIndex) {
-      const hiveNum = Math.max(1, Number(hiveIndex) + 1);
-      if (hiveNum === 1) return 5;
-      return hiveNum * 5; // №2 -> 10, №3 -> 15, №4 -> 20 ... №10 -> 50
-    }
-
-    function getFrameCostPerga(hiveIndex, targetFrameNumber) {
-      const hiveNum = Math.max(1, Number(hiveIndex) + 1);
-      if (hiveNum === 1) {
-        return Math.min(50, FRAME_COSTS_HIVE1_PERGA[targetFrameNumber] ?? 50);
-      }
-      // №2: 10*1..10*10 (10..100), №3: 15*1..15*10 (15..150), и т.д.
-      const baseUnit = hiveNum * 5;
-      return baseUnit * targetFrameNumber;
-    }
-
     function getHiveMultiplier(hiveIndex) {
-      return HIVE_MULT_BY_INDEX[Math.max(0, Math.min(MAX_HIVES - 1, Number(hiveIndex) || 0))] ?? 1;
+      return Math.pow(2, Math.max(0, Number(hiveIndex) || 0));
+    }
+
+    function getFrameCostPerga(targetFrameNumber) {
+      return Math.min(50, FRAME_COSTS_PERGA[targetFrameNumber] ?? 50);
     }
 
     function normalizeHives(rawHives) {
@@ -476,7 +464,7 @@
     function getHiveRatePerHour(hive, hiveIndex = 0) {
       const frames = Math.max(1, Math.min(MAX_FRAMES_PER_HIVE, Number(hive.frames) || 1));
       const base = BASE_HONEY_PER_HOUR_BY_FRAMES[frames] ?? 48;
-      return Math.round(base * getHiveMultiplier(hiveIndex));
+      return base * getHiveMultiplier(hiveIndex);
     }
 
     function getHiveRatePerDay(hive, hiveIndex = 0) {
@@ -582,7 +570,7 @@
           const nextMs = getNextHoneyMs(hive, idx, nowMs);
           const isFull = stored >= cap;
           const isMaxFrames = hive.frames >= MAX_FRAMES_PER_HIVE;
-          const nextFrameCost = getFrameCostPerga(idx, hive.frames + 1);
+          const nextFrameCost = getFrameCostPerga(hive.frames + 1);
 
           return `
             <div class="hive-card">
@@ -628,7 +616,7 @@
       if (hiveState.hives.length >= MAX_HIVES) {
         buyBox.innerHTML = `<div class="buy-hive-sub">${d.maxHivesReached}</div>`;
       } else if (hiveState.hives.length === 0) {
-        const price = getHivePricePerga(0);
+        const price = HIVE_PRICES_PERGA[0];
         buyBox.innerHTML = `
           <div class="buy-hive-title">${d.buyFirstTitle}</div>
           <div class="buy-hive-sub">${d.buyFirstSub}</div>
@@ -643,11 +631,11 @@
         `;
       } else {
         const nextIdx = hiveState.hives.length;
-        const price = getHivePricePerga(nextIdx);
-        const maxFrameCost = getFrameCostPerga(nextIdx, MAX_FRAMES_PER_HIVE);
+        const price = HIVE_PRICES_PERGA[nextIdx] ?? 275;
+        const base1 = BASE_HONEY_PER_HOUR_BY_FRAMES[1] * getHiveMultiplier(nextIdx);
         buyBox.innerHTML = `
           <div class="buy-hive-title">${d.buyNextTitle(nextHiveIdx)}</div>
-          <div class="buy-hive-sub">${d.buyNextSub(nextHiveIdx, price, maxFrameCost)}</div>
+          <div class="buy-hive-sub">${d.buyNextSub(nextHiveIdx, base1, price)}</div>
           <button
             type="button"
             class="btn"
@@ -711,7 +699,7 @@
       const hive = hiveState.hives[idx];
       if (!hive || hive.frames >= MAX_FRAMES_PER_HIVE) return;
 
-      const cost = getFrameCostPerga(idx, hive.frames + 1);
+      const cost = getFrameCostPerga(hive.frames + 1);
       const perga = Number(player.perga) || 0;
       if (perga < cost) {
         showMsg(d.notEnoughPerga, 'err');
@@ -757,7 +745,7 @@
       const d = I18N[lang] || I18N.ru;
       if (hiveState.hives.length >= MAX_HIVES) return;
 
-      const price = getHivePricePerga(hiveState.hives.length);
+      const price = HIVE_PRICES_PERGA[hiveState.hives.length] ?? 275;
       const perga = Number(player.perga) || 0;
       if (perga < price) {
         showMsg(d.notEnoughPerga, 'err');
