@@ -222,6 +222,10 @@
         <span class="summary-val perga" id="val-perga">0</span>
       </div>
       <div class="summary-row">
+        <span class="summary-label" id="lbl-level">⭐ Бонус уровня:</span>
+        <span class="summary-val" id="val-level">Ур. 1 (×1.00)</span>
+      </div>
+      <div class="summary-row">
         <span class="summary-label" id="lbl-rate">⚡ Добыча мёда в час:</span>
         <span class="summary-val" id="val-rate">0 / ч</span>
       </div>
@@ -263,6 +267,7 @@
     const MAX_ACCUM_HOURS = 24;
     const HOUR_MS = 60 * 60 * 1000;
     const HONEY_OUTPUT_MULT = 0.5;
+    const LEVEL_BONUS_PER_LEVEL = 0.05; // +5% добычи мёда за каждый уровень выше 1-го
 
     // Цена покупки улья 1..10 в перге (№1 = 5, №2 = 15, дальше рост)
     const HIVE_PRICES_PERGA = [5, 15, 30, 50, 75, 105, 140, 180, 225, 275];
@@ -286,6 +291,8 @@
         secTitle: '🐝 Улей и добыча мёда',
         lblHoney: '🍯 Ваш мёд:',
         lblPerga: '🥖 Ваша перга:',
+        lblLevel: '⭐ Бонус уровня:',
+        levelVal: (lvl, mult) => `Ур. ${lvl} (×${mult.toFixed(2)})`,
         lblRate: '⚡ Добыча мёда в час:',
         lblDayRate: '📅 Добыча мёда в сутки:',
         hiveName: (idx) => `Улей Дадан №${idx}`,
@@ -299,11 +306,11 @@
         frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🥖)`,
         frameMax: 'Макс. рамок (10)',
         buyFirstTitle: 'Создать Улей Дадан №1',
-        buyFirstSub: 'Сразу даётся 1 рамка (+24 мёда/ч, 576/сут). Рамки 2–10: по 5 🥖 за номер (10..50).',
+        buyFirstSub: 'Сразу даётся 1 рамка (+24 мёда/ч на 1 ур., 576/сут). Рамки 2–10: по 5 🥖 за номер (10..50).',
         buyFirstBtn: 'Создать Улей Дадан №1 за 5 🥖',
         buyNextTitle: (idx) => `Создать Улей Дадан №${idx}`,
         buyNextSub: (idx, base1, cost) =>
-          `Улей №${idx} за ${cost} 🥖: 1 рамка даёт ${base1} мёда/ч (×2 к прошлому улью).`,
+          `Улей №${idx} за ${cost} 🥖: 1 рамка даёт ${base1} мёда/ч (×2 к прошлому улью + бонус уровня).`,
         buyNextBtn: (idx, cost) => `Создать Улей Дадан №${idx} за ${cost} 🥖`,
         maxHivesReached: 'Создано максимум ульев Дадан (10/10).',
         notEnoughPerga: 'Недостаточно перги!',
@@ -319,6 +326,8 @@
         secTitle: '🐝 Вулик та видобуток меду',
         lblHoney: '🍯 Ваш мед:',
         lblPerga: '🥖 Ваша перга:',
+        lblLevel: '⭐ Бонус рівня:',
+        levelVal: (lvl, mult) => `Рів. ${lvl} (×${mult.toFixed(2)})`,
         lblRate: '⚡ Видобуток меду за годину:',
         lblDayRate: '📅 Видобуток меду за добу:',
         hiveName: (idx) => `Вулик Дадан №${idx}`,
@@ -332,11 +341,11 @@
         frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🥖)`,
         frameMax: 'Макс. рамок (10)',
         buyFirstTitle: 'Створити Вулик Дадан №1',
-        buyFirstSub: 'Одразу дається 1 рамка (+24 меду/год, 576/доб). Рамки 2–10: по 5 🥖 за номер (10..50).',
+        buyFirstSub: 'Одразу дається 1 рамка (+24 меду/год на 1 рів., 576/доб). Рамки 2–10: по 5 🥖 за номер (10..50).',
         buyFirstBtn: 'Створити Вулик Дадан №1 за 5 🥖',
         buyNextTitle: (idx) => `Створити Вулик Дадан №${idx}`,
         buyNextSub: (idx, base1, cost) =>
-          `Вулик №${idx} за ${cost} 🥖: 1 рамка дає ${base1} меду/год (×2 до попереднього вулика).`,
+          `Вулик №${idx} за ${cost} 🥖: 1 рамка дає ${base1} меду/год (×2 до попереднього вулика + бонус рівня).`,
         buyNextBtn: (idx, cost) => `Створити Вулик Дадан №${idx} за ${cost} 🥖`,
         maxHivesReached: 'Створено максимум вуликів Дадан (10/10).',
         notEnoughPerga: 'Недостатньо перги!',
@@ -355,6 +364,15 @@
 
     const storageKey = `bp_hive_state_${player.id}`;
 
+    function getPlayerLevel() {
+      return Math.max(1, Number(player?.level) || 1);
+    }
+
+    function getLevelBonusMultiplier() {
+      const lvl = getPlayerLevel();
+      return 1 + (lvl - 1) * LEVEL_BONUS_PER_LEVEL;
+    }
+
     function getHiveMultiplier(hiveIndex) {
       return Math.pow(2, Math.max(0, Number(hiveIndex) || 0));
     }
@@ -362,9 +380,8 @@
     function getFrameCostPerga(hiveIndex, targetFrameNumber) {
       const frameNum = Math.max(2, Math.min(MAX_FRAMES_PER_HIVE, Number(targetFrameNumber) || 2));
       if (hiveIndex === 0) {
-        return frameNum * 5; // 2->10, 3->15 ... 10->50
+        return frameNum * 5;
       }
-      // Со 2-го улья: 2-я рамка = 20, 3-я = 30, и т.д. (шаг +10 за рамку + надбавка за номер улья)
       const hiveExtra = (hiveIndex - 1) * 10;
       return frameNum * 10 + hiveExtra;
     }
@@ -464,7 +481,8 @@
     function getHiveRatePerHour(hive, hiveIndex = 0) {
       const frames = Math.max(1, Math.min(MAX_FRAMES_PER_HIVE, Number(hive.frames) || 1));
       const base = BASE_HONEY_PER_HOUR_BY_FRAMES[frames] ?? 48;
-      return Math.floor(base * getHiveMultiplier(hiveIndex) * HONEY_OUTPUT_MULT);
+      const lvlMult = getLevelBonusMultiplier();
+      return Math.floor(base * getHiveMultiplier(hiveIndex) * HONEY_OUTPUT_MULT * lvlMult);
     }
 
     function getHiveRatePerDay(hive, hiveIndex = 0) {
@@ -546,6 +564,7 @@
       document.getElementById('sec-title').textContent = d.secTitle;
       document.getElementById('lbl-honey').textContent = d.lblHoney;
       document.getElementById('lbl-perga').textContent = d.lblPerga;
+      document.getElementById('lbl-level').textContent = d.lblLevel;
       document.getElementById('lbl-rate').textContent = d.lblRate;
       document.getElementById('lbl-day-rate').textContent = d.lblDayRate;
       document.getElementById('m-shop').textContent = d.mShop;
@@ -554,11 +573,14 @@
 
       const honey = Number(player.honey ?? 0);
       const perga = Number(player.perga ?? 0);
+      const lvl = getPlayerLevel();
+      const lvlMult = getLevelBonusMultiplier();
       const totalRate = hiveState.hives.reduce((acc, h, idx) => acc + getHiveRatePerHour(h, idx), 0);
       const totalDayRate = hiveState.hives.reduce((acc, h, idx) => acc + getHiveRatePerDay(h, idx), 0);
 
       document.getElementById('val-honey').textContent = String(honey);
       document.getElementById('val-perga').textContent = String(perga);
+      document.getElementById('val-level').textContent = d.levelVal(lvl, lvlMult);
       document.getElementById('val-rate').textContent = `${totalRate} / ч`;
       document.getElementById('val-day-rate').textContent = `${totalDayRate} / сут`;
 
@@ -635,7 +657,9 @@
       } else {
         const nextIdx = hiveState.hives.length;
         const price = HIVE_PRICES_PERGA[nextIdx] ?? 275;
-        const base1 = Math.floor(BASE_HONEY_PER_HOUR_BY_FRAMES[1] * getHiveMultiplier(nextIdx) * HONEY_OUTPUT_MULT);
+        const base1 = Math.floor(
+          BASE_HONEY_PER_HOUR_BY_FRAMES[1] * getHiveMultiplier(nextIdx) * HONEY_OUTPUT_MULT * lvlMult
+        );
         buyBox.innerHTML = `
           <div class="buy-hive-title">${d.buyNextTitle(nextHiveIdx)}</div>
           <div class="buy-hive-sub">${d.buyNextSub(nextHiveIdx, base1, price)}</div>
