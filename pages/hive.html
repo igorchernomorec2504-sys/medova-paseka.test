@@ -266,7 +266,7 @@
     const MAX_HIVES = 10;
     const MAX_ACCUM_HOURS = 24;
     const HOUR_MS = 60 * 60 * 1000;
-    const HONEY_OUTPUT_MULT = 0.5;
+    const HONEY_OUTPUT_MULT = 0.25; // ещё -50% к предыдущему 0.5
     const LEVEL_BONUS_PER_LEVEL = 0.05; // +5% добычи мёда за каждый уровень выше 1-го
 
     // Цена покупки улья 1..10 в перге (№1 = 5, №2 = 15, дальше рост)
@@ -306,7 +306,7 @@
         frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🥖)`,
         frameMax: 'Макс. рамок (10)',
         buyFirstTitle: 'Создать Улей Дадан №1',
-        buyFirstSub: 'Сразу даётся 1 рамка (+24 мёда/ч на 1 ур., 576/сут). Рамки 2–10: по 5 🥖 за номер (10..50).',
+        buyFirstSub: 'Сразу даётся 1 рамка (+12 мёда/ч на 1 ур., 288/сут). Рамки 2–10: по 5 🥖 за номер (10..50).',
         buyFirstBtn: 'Создать Улей Дадан №1 за 5 🥖',
         buyNextTitle: (idx) => `Создать Улей Дадан №${idx}`,
         buyNextSub: (idx, base1, cost) =>
@@ -341,7 +341,7 @@
         frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🥖)`,
         frameMax: 'Макс. рамок (10)',
         buyFirstTitle: 'Створити Вулик Дадан №1',
-        buyFirstSub: 'Одразу дається 1 рамка (+24 меду/год на 1 рів., 576/доб). Рамки 2–10: по 5 🥖 за номер (10..50).',
+        buyFirstSub: 'Одразу дається 1 рамка (+12 меду/год на 1 рів., 288/доб). Рамки 2–10: по 5 🥖 за номер (10..50).',
         buyFirstBtn: 'Створити Вулик Дадан №1 за 5 🥖',
         buyNextTitle: (idx) => `Створити Вулик Дадан №${idx}`,
         buyNextSub: (idx, base1, cost) =>
