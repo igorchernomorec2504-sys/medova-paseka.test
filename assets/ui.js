@@ -914,6 +914,28 @@ export function mountBottomNav(options = {}) {
   }
 }
 
+function renderAlertStrips(alerts, prefix) {
+  const alertStrips = [];
+  if (alerts?.historyAlert) {
+    const isAtk = alerts.historyAlert.type === 'attack';
+    alertStrips.push(`
+      <div class="bp-alert-strip ${isAtk ? 'attack' : ''}" data-alert-kind="history" data-latest-id="${alerts.historyAlert.latestId}">
+        <a href="${prefix}pages/history.html" class="bp-alert-link" id="bp-alert-history-link">${isAtk ? t('attackAlert') : t('newEventsAlert')}</a>
+        <button type="button" class="bp-alert-close" id="bp-alert-history-close" aria-label="Close">×</button>
+      </div>
+    `);
+  }
+  if (alerts?.questReady) {
+    alertStrips.push(`
+      <div class="bp-alert-strip quest" data-alert-kind="quest">
+        <a href="${prefix}pages/events.html" class="bp-alert-link">${t('questReadyAlert')}</a>
+        <button type="button" class="bp-alert-close" id="bp-alert-quest-close" aria-label="Close">×</button>
+      </div>
+    `);
+  }
+  return alertStrips.length ? `<div class="bp-hud-alerts">${alertStrips.join('')}</div>` : '';
+}
+
 export async function mountHud(player, options = {}) {
   const {
     requireAuth = true,
@@ -929,12 +951,6 @@ export async function mountHud(player, options = {}) {
     return null;
   }
 
-  if (player) {
-    try {
-      player = await syncPlayerLevel(player);
-    } catch (_) {}
-  }
-
   if (player?.lang) {
     setLang(player.lang);
   }
@@ -942,18 +958,6 @@ export async function mountHud(player, options = {}) {
   const lang = getLang();
   ensureHudStyles();
   mountHolidaySnow({ enabled: holidaySnow });
-
-  let activeBuffs = null;
-  let unreadCount = 0;
-  let alerts = { historyAlert: null, questReady: false };
-
-  if (player) {
-    try {
-      activeBuffs = await syncDruidBuffsFromCloud(player);
-    } catch (_) {}
-    unreadCount = await getUnreadMailCount(player.id);
-    alerts = await fetchTopAlerts(player);
-  }
 
   let hudEl = document.getElementById('bp-sticky-hud');
   if (!hudEl) {
@@ -963,6 +967,7 @@ export async function mountHud(player, options = {}) {
     document.body.prepend(hudEl);
   }
 
+  let activeBuffs = getLocalDruidBuffs(player?.id);
   const nowInit = Date.now();
   const syncedInit = computeSyncedBattleState(player, nowInit, activeBuffs);
   let maxBattles = syncedInit.maxBattles;
@@ -978,17 +983,6 @@ export async function mountHud(player, options = {}) {
     };
   }
 
-  if (player && syncedInit.changed) {
-    supabase
-      .from('players')
-      .update({
-        battles_left: battlesLeft,
-        battles_reset_at: player.battles_reset_at
-      })
-      .eq('id', player.id)
-      .then(() => {});
-  }
-
   const levelState = calculateLevelState(player?.exp ?? 0, lang);
   const nick = player?.nickname || 'Игрок';
   const hpText = `${player?.hp_current ?? 50}/${player?.hp_max ?? 50}`;
@@ -1001,35 +995,16 @@ export async function mountHud(player, options = {}) {
       ? formatRegenCountdown(resetMs - Date.now())
       : '';
 
-  const alertStrips = [];
-  if (alerts.historyAlert) {
-    const isAtk = alerts.historyAlert.type === 'attack';
-    alertStrips.push(`
-      <div class="bp-alert-strip ${isAtk ? 'attack' : ''}" data-alert-kind="history" data-latest-id="${alerts.historyAlert.latestId}">
-        <a href="${prefix}pages/history.html" class="bp-alert-link" id="bp-alert-history-link">${isAtk ? t('attackAlert') : t('newEventsAlert')}</a>
-        <button type="button" class="bp-alert-close" id="bp-alert-history-close" aria-label="Close">×</button>
-      </div>
-    `);
-  }
-  if (alerts.questReady) {
-    alertStrips.push(`
-      <div class="bp-alert-strip quest" data-alert-kind="quest">
-        <a href="${prefix}pages/events.html" class="bp-alert-link">${t('questReadyAlert')}</a>
-        <button type="button" class="bp-alert-close" id="bp-alert-quest-close" aria-label="Close">×</button>
-      </div>
-    `);
-  }
-
   hudEl.innerHTML = `
     <div class="bp-hud-banner">
       <a href="${prefix}game.html" class="bp-hud-title-link">${t('gameTitle')}</a>
       <div class="bp-hud-sub">${t('gameSub')}</div>
     </div>
-    ${alertStrips.length ? `<div class="bp-hud-alerts">${alertStrips.join('')}</div>` : ''}
+    <div id="bp-hud-alerts-host"></div>
     <div class="bp-hud-body">
       <div class="bp-hud-row">
         <span class="bp-hud-item">
-          <a href="${prefix}pages/mail.html" class="bp-hud-mail" title="${t('mail')}">✉️${unreadCount > 0 ? `<span class="bp-hud-badge">${unreadCount}</span>` : ''}</a>
+          <a href="${prefix}pages/mail.html" class="bp-hud-mail" id="bp-hud-mail-link" title="${t('mail')}">✉️</a>
           <a href="${prefix}account.html" class="bp-hud-nick">${nick}</a>
         </span>
         <span class="bp-hud-item" title="${t('lvl')}">⭐ <span id="bp-hud-lvl">${levelState.level}</span></span>
@@ -1048,30 +1023,6 @@ export async function mountHud(player, options = {}) {
       </div>
     </div>
   `;
-
-  const histCloseBtn = hudEl.querySelector('#bp-alert-history-close');
-  const histLinkEl = hudEl.querySelector('#bp-alert-history-link');
-  if (histCloseBtn && player?.id) {
-    histCloseBtn.addEventListener('click', () => {
-      markHistorySeen(player.id, alerts.historyAlert?.latestId || 0);
-      histCloseBtn.closest('.bp-alert-strip')?.remove();
-    });
-  }
-  if (histLinkEl && player?.id) {
-    histLinkEl.addEventListener('click', () => {
-      markHistorySeen(player.id, alerts.historyAlert?.latestId || 0);
-    });
-  }
-
-  const questCloseBtn = hudEl.querySelector('#bp-alert-quest-close');
-  if (questCloseBtn && player?.id) {
-    questCloseBtn.addEventListener('click', () => {
-      try {
-        localStorage.setItem(questBannerDismissedKey(player.id), '1');
-      } catch (_) {}
-      questCloseBtn.closest('.bp-alert-strip')?.remove();
-    });
-  }
 
   mountBottomNav({ hide: hideBottomNav, pages: bottomNavPages, onLangChange });
 
@@ -1120,6 +1071,68 @@ export async function mountHud(player, options = {}) {
   }, 1000);
 
   if (player) {
+    if (syncedInit.changed) {
+      supabase
+        .from('players')
+        .update({
+          battles_left: battlesLeft,
+          battles_reset_at: player.battles_reset_at
+        })
+        .eq('id', player.id)
+        .then(() => {});
+    }
+
+    Promise.allSettled([
+      syncPlayerLevel(player),
+      syncDruidBuffsFromCloud(player),
+      getUnreadMailCount(player.id),
+      fetchTopAlerts(player)
+    ]).then((results) => {
+      const syncedPlayer = results[0].status === 'fulfilled' && results[0].value ? results[0].value : player;
+      const buffs = results[1].status === 'fulfilled' ? results[1].value : null;
+      const unreadCount = results[2].status === 'fulfilled' ? results[2].value : 0;
+      const alerts = results[3].status === 'fulfilled' ? results[3].value : { historyAlert: null, questReady: false };
+
+      player = syncedPlayer;
+      if (buffs) activeBuffs = buffs;
+      updateHudStats(player);
+      refreshHudBattleDisplay(player, Date.now(), activeBuffs);
+
+      const mailLink = document.getElementById('bp-hud-mail-link');
+      if (mailLink) {
+        mailLink.innerHTML = `✉️${unreadCount > 0 ? `<span class="bp-hud-badge">${unreadCount}</span>` : ''}`;
+      }
+
+      const alertsHost = document.getElementById('bp-hud-alerts-host');
+      if (alertsHost) {
+        alertsHost.innerHTML = renderAlertStrips(alerts, prefix);
+
+        const histCloseBtn = alertsHost.querySelector('#bp-alert-history-close');
+        const histLinkEl = alertsHost.querySelector('#bp-alert-history-link');
+        if (histCloseBtn && player?.id) {
+          histCloseBtn.addEventListener('click', () => {
+            markHistorySeen(player.id, alerts.historyAlert?.latestId || 0);
+            histCloseBtn.closest('.bp-alert-strip')?.remove();
+          });
+        }
+        if (histLinkEl && player?.id) {
+          histLinkEl.addEventListener('click', () => {
+            markHistorySeen(player.id, alerts.historyAlert?.latestId || 0);
+          });
+        }
+
+        const questCloseBtn = alertsHost.querySelector('#bp-alert-quest-close');
+        if (questCloseBtn && player?.id) {
+          questCloseBtn.addEventListener('click', () => {
+            try {
+              localStorage.setItem(questBannerDismissedKey(player.id), '1');
+            } catch (_) {}
+            questCloseBtn.closest('.bp-alert-strip')?.remove();
+          });
+        }
+      }
+    });
+
     try {
       setOnlineStatus(true);
     } catch (_) {}
@@ -1138,9 +1151,6 @@ export async function initGamePage(options = {}) {
   let player = null;
   try {
     player = await getCurrentPlayer();
-    if (player) {
-      player = await syncPlayerLevel(player);
-    }
   } catch (_) {}
   return mountHud(player, options);
 }
