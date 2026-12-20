@@ -226,6 +226,10 @@
         <span class="stat-val gold" id="val-rank">—</span>
       </div>
       <div class="stat-row">
+        <span class="stat-label"><span>🏆</span><span id="lbl-fame">Слава</span></span>
+        <span class="stat-val gold" id="val-fame">0</span>
+      </div>
+      <div class="stat-row">
         <span class="stat-label"><span>✨</span><span id="lbl-exp">Опыт</span></span>
         <span class="stat-val gold" id="val-exp">0 XP</span>
       </div>
@@ -331,6 +335,7 @@
         lck: 'Везение',
         hp: 'Здоровье',
         rank: 'Звание',
+        fame: 'Слава',
         exp: 'Опыт',
         honey: 'Мёд',
         fights: 'Бои',
@@ -358,6 +363,7 @@
         lck: 'Талан',
         hp: 'Здоров’я',
         rank: 'Звання',
+        fame: 'Слава',
         exp: 'Досвід',
         honey: 'Мед',
         fights: 'Бої',
@@ -382,6 +388,7 @@
     const isForeign = Boolean(requestedPlayerId && String(requestedPlayerId) !== String(currentPlayer.id));
 
     let player = isForeign ? { id: requestedPlayerId } : { ...currentPlayer };
+    let resolvedFame = Math.max(0, Math.floor(Number(player.fame ?? 0) || 0));
 
     try {
       if (player.id) {
@@ -409,6 +416,19 @@
             player.player_num = avRow.player_num;
           }
         }
+
+        const { data: questFameRow } = await supabase
+          .from('player_quests')
+          .select('progress')
+          .eq('player_id', player.id)
+          .eq('quest_key', 'stat:fame')
+          .maybeSingle();
+
+        resolvedFame = Math.max(
+          0,
+          Math.floor(Number(player.fame ?? 0) || 0),
+          Math.floor(Number(questFameRow?.progress ?? 0) || 0)
+        );
       }
     } catch (_) {}
 
@@ -732,7 +752,6 @@
       lootPollen = Math.max(0, Number(player.total_pollen_looted ?? 0) || 0);
       lootPerga = Math.max(0, Number(player.total_perga_looted ?? 0) || 0);
 
-      // Разовый бэкап из player_history, если вечные счётчики в players ещё по нулям
       const allZero = wins === 0 && losses === 0 && lootHoney === 0 && lootPollen === 0 && lootPerga === 0;
       if (!hasTotalColumns || !allZero || !player?.id) return;
 
@@ -847,6 +866,7 @@
       document.getElementById('lbl-hp').textContent = d.hp;
 
       document.getElementById('lbl-rank').textContent = d.rank;
+      document.getElementById('lbl-fame').textContent = d.fame;
       document.getElementById('lbl-exp').textContent = d.exp;
       document.getElementById('lbl-honey').textContent = d.honey;
       document.getElementById('lbl-fights').textContent = d.fights;
@@ -889,6 +909,7 @@
       }
 
       document.getElementById('val-rank').textContent = lvlState.title;
+      document.getElementById('val-fame').textContent = String(resolvedFame);
       document.getElementById('val-exp').textContent = `${exp} XP`;
       document.getElementById('val-honey').textContent = String(player.honey ?? 0);
 
