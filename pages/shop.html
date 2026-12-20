@@ -55,20 +55,6 @@
       border-top: 1px solid #2b4a69;
       border-bottom: 1px solid #2b4a69;
     }
-    .wallet-bar {
-      padding: 9px 12px;
-      background: #142538;
-      border-bottom: 1px solid #243e59;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-    .wallet-item {
-      color: #ffd55a;
-    }
     .banner-msg {
       margin: 10px 12px 0;
       padding: 8px 10px;
@@ -256,15 +242,6 @@
       <div class="shop-sub" id="shop-sub">Купец меняет ресурсы по лимитам уровня</div>
     </div>
 
-    <section class="wallet-bar">
-      <span class="wallet-item" id="w-lvl">⭐ Ур. 1</span>
-      <span class="wallet-item" id="w-pollen">🌼 0</span>
-      <span class="wallet-item" id="w-perga">🥖 0</span>
-      <span class="wallet-item" id="w-honey">🍯 0</span>
-      <span class="wallet-item" id="w-hp">❤️ 50/50</span>
-      <span class="wallet-item" id="w-battles">⚔️ 6/6</span>
-    </section>
-
     <div class="banner-msg" id="banner-msg"></div>
 
     <div class="sec-head" id="sec-exchange">🥖 Обмен пыльцы на пергу (курс 5 : 1)</div>
@@ -394,7 +371,7 @@
         healedOk: (added) => `Відновлено +${added} здоров’я!`,
         battlesOk: 'Ліміт боїв відновлено до 6/6!',
         mHive: '🐝 Вулик та видобуток',
-        mApiary: '🏡 Назад на пасіку',
+        mApiary: '🏡 Назад на пасеку',
         mHome: '↩️ На головну'
       }
     };
@@ -556,7 +533,6 @@
 
       const pollen = Math.max(0, Number(player.pollen) || 0);
       const perga = Math.max(0, Number(player.perga) || 0);
-      const honey = Math.max(0, Number(player.honey) || 0);
       const hpCur = Math.max(0, Number(player.hp_current ?? player.hp_max ?? 50));
       const hpMax = Math.max(1, Number(player.hp_max ?? 50));
       const battlesLeft = Math.max(0, Math.min(6, Number(player.battles_left ?? 6)));
@@ -570,13 +546,6 @@
       document.getElementById('m-hive').textContent = d.mHive;
       document.getElementById('m-apiary').textContent = d.mApiary;
       document.getElementById('m-home').textContent = d.mHome;
-
-      document.getElementById('w-lvl').textContent = d.lvlShort(lvl);
-      document.getElementById('w-pollen').textContent = `🌼 ${pollen}`;
-      document.getElementById('w-perga').textContent = `🥖 ${perga}`;
-      document.getElementById('w-honey').textContent = `🍯 ${honey}`;
-      document.getElementById('w-hp').textContent = `❤️ ${hpCur}/${hpMax}`;
-      document.getElementById('w-battles').textContent = `⚔️ ${battlesLeft}/6`;
 
       const pollenLocked = limitsState.lastPollenSwapAt > 0 && now - limitsState.lastPollenSwapAt < WEEK_MS;
       const pollenRemMs = Math.max(0, WEEK_MS - (now - limitsState.lastPollenSwapAt));
