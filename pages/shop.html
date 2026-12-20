@@ -11,8 +11,8 @@
       padding: 0;
     }
     body {
-      background: #14171d;
-      color: #eef1f6;
+      background: #0b131d;
+      color: #eef4fc;
       font-family: Arial, Helvetica, sans-serif;
       font-size: 13px;
       line-height: 1.35;
@@ -22,26 +22,43 @@
       max-width: 480px;
       margin: 0 auto;
       min-height: calc(100vh - 86px);
-      background: #131c26;
-      border-left: 1px solid #263545;
-      border-right: 1px solid #263545;
+      background: linear-gradient(180deg, #102236 0%, #0d1927 100%);
+      border-left: 1px solid #26405c;
+      border-right: 1px solid #26405c;
       display: flex;
       flex-direction: column;
+    }
+    .shop-header {
+      text-align: center;
+      padding: 13px 12px 10px;
+      background: linear-gradient(180deg, #1b3a59 0%, #102438 100%);
+      border-bottom: 1px solid #2f547a;
+    }
+    .shop-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffd55a;
+      letter-spacing: 0.4px;
+    }
+    .shop-sub {
+      margin-top: 3px;
+      font-size: 12px;
+      color: #c7d9ec;
     }
     .sec-head {
       padding: 7px 12px;
       text-align: center;
       font-size: 13px;
       font-weight: 700;
-      color: #f6c445;
-      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
-      border-top: 1px solid #2d4157;
-      border-bottom: 1px solid #2d4157;
+      color: #7ee2ff;
+      background: linear-gradient(90deg, rgba(20,44,68,0.15) 0%, rgba(45,86,126,0.65) 50%, rgba(20,44,68,0.15) 100%);
+      border-top: 1px solid #2b4a69;
+      border-bottom: 1px solid #2b4a69;
     }
     .wallet-bar {
-      padding: 10px 12px;
-      background: #182330;
-      border-bottom: 1px solid #223042;
+      padding: 9px 12px;
+      background: #142538;
+      border-bottom: 1px solid #243e59;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -53,11 +70,12 @@
       color: #ffd55a;
     }
     .banner-msg {
-      margin: 8px 12px 0;
+      margin: 10px 12px 0;
       padding: 8px 10px;
       border-radius: 6px;
       font-size: 12px;
       font-weight: 700;
+      text-align: center;
       display: none;
     }
     .banner-msg.ok {
@@ -78,73 +96,127 @@
       flex-direction: column;
       gap: 10px;
     }
-    .offer-card {
-      background: #182330;
-      border: 1px solid #2a3d52;
+    .merchant-card {
+      background: linear-gradient(180deg, #172f47 0%, #112234 100%);
+      border: 1px solid #35587c;
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 12px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
       display: flex;
       flex-direction: column;
-      gap: 6px;
-    }
-    .offer-card.locked {
-      opacity: 0.72;
-    }
-    .offer-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
       gap: 8px;
     }
-    .offer-title {
-      font-size: 14px;
+    .merchant-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .merchant-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .merchant-icons {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: #0d1c2b;
+      border: 1px solid #3e648a;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .merchant-offer {
+      font-size: 13px;
       font-weight: 700;
       color: #ffffff;
+    }
+    .merchant-offer span {
+      color: #ffd55a;
     }
     .offer-tag {
       font-size: 11px;
       font-weight: 700;
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 4px;
-      background: #233447;
+      background: #1b3148;
       color: #ffd55a;
+      border: 1px solid #35587c;
+      white-space: nowrap;
     }
     .offer-tag.active {
       background: rgba(63, 185, 80, 0.2);
       color: #7ee787;
-      border: 1px solid rgba(63, 185, 80, 0.45);
+      border-color: rgba(63, 185, 80, 0.45);
     }
-    .offer-desc {
+    .merchant-limit {
       font-size: 12px;
-      color: #b7c8de;
+      color: #b7d2ec;
     }
-    .offer-foot {
+    .merchant-limit strong {
+      color: #7ef0a6;
+    }
+    .merchant-limit .warn {
+      color: #ff9aa6;
+    }
+    .input-label {
+      display: block;
+      text-align: center;
+      font-size: 12px;
+      color: #d6e6f6;
+    }
+    .qty-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #5d86ad;
+      background: #0b1826;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .qty-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: #a9c4de;
+      font-variant-numeric: tabular-nums;
+    }
+    .status-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-top: 2px;
-    }
-    .offer-avail {
       font-size: 12px;
-      color: #9fb4cc;
+      color: #cfe0f0;
+      padding: 6px 8px;
+      border-radius: 5px;
+      background: rgba(9, 20, 32, 0.65);
       font-variant-numeric: tabular-nums;
     }
-    .btn {
-      padding: 7px 11px;
+    .btn-merchant {
+      width: 100%;
+      padding: 9px 12px;
       border-radius: 6px;
-      border: 1px solid #395370;
-      font-size: 12px;
+      border: 1px solid #8bc3f5;
+      background: linear-gradient(180deg, #3c74a8 0%, #1d4266 100%);
+      color: #ffffff;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
-      color: #eef3fa;
-      background: linear-gradient(180deg, #24384f 0%, #182636 100%);
+      box-shadow: 0 3px 0 #0d1f30;
     }
-    .btn:hover:not(:disabled) {
-      border-color: #f6c445;
+    .btn-merchant:hover:not(:disabled) {
+      filter: brightness(1.1);
+      border-color: #ffd55a;
       color: #ffd55a;
     }
-    .btn:disabled {
+    .btn-merchant:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
@@ -179,12 +251,16 @@
 </head>
 <body>
   <div class="page-shell">
-    <div class="sec-head" id="sec-title">🛒 Лавка ресурсов</div>
+    <div class="shop-header">
+      <div class="shop-title" id="sec-title">🛒 Лавка ресурсов</div>
+      <div class="shop-sub" id="shop-sub">Купец меняет ресурсы по лимитам уровня</div>
+    </div>
 
     <section class="wallet-bar">
       <span class="wallet-item" id="w-lvl">⭐ Ур. 1</span>
       <span class="wallet-item" id="w-pollen">🌼 0</span>
       <span class="wallet-item" id="w-perga">🥖 0</span>
+      <span class="wallet-item" id="w-honey">🍯 0</span>
       <span class="wallet-item" id="w-hp">❤️ 50/50</span>
       <span class="wallet-item" id="w-battles">⚔️ 6/6</span>
     </section>
@@ -193,6 +269,9 @@
 
     <div class="sec-head" id="sec-exchange">🥖 Обмен пыльцы на пергу (курс 5 : 1)</div>
     <section class="offer-list" id="exchange-list"></section>
+
+    <div class="sec-head" id="sec-honey">🍯 Покупка мёда за пергу (курс 1 : 100)</div>
+    <section class="offer-list" id="honey-list"></section>
 
     <div class="sec-head" id="sec-extras">⚡ Усиления за пыльцу</div>
     <section class="offer-list" id="extras-list"></section>
@@ -218,57 +297,56 @@
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
     import { resolveEffectiveLevel } from '../assets/levels.js';
 
+    const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+    const POLLEN_PACK = 50;
+    const PERGA_PACK = 10;
+    const HONEY_RATE = 100;
+
     const EXCHANGE_TIERS = [
-      {
-        id: 'tier_1_10',
-        minLevel: 1,
-        maxLevel: 10,
-        pollenCost: 50,
-        pergaGain: 10
-      },
-      {
-        id: 'tier_11_20',
-        minLevel: 11,
-        maxLevel: 20,
-        pollenCost: 150,
-        pergaGain: 30
-      },
-      {
-        id: 'tier_21_plus',
-        minLevel: 21,
-        maxLevel: Infinity,
-        pollenCost: 300,
-        pergaGain: 60
-      }
+      { id: 'tier_1_10', minLevel: 1, maxLevel: 10, labelRu: 'Уровни 1–10', labelUa: 'Рівні 1–10' },
+      { id: 'tier_11_20', minLevel: 11, maxLevel: 20, labelRu: 'Уровни 11–20', labelUa: 'Рівні 11–20' },
+      { id: 'tier_21_plus', minLevel: 21, maxLevel: Infinity, labelRu: 'Уровень 21+', labelUa: 'Рівень 21+' }
     ];
 
     const I18N = {
       ru: {
         secTitle: '🛒 Лавка ресурсов',
+        shopSub: 'Купец меняет ресурсы по лимитам уровня',
         secExchange: '🥖 Обмен пыльцы на пергу (курс 5 : 1)',
+        secHoney: '🍯 Покупка мёда за пергу (курс 1 : 100)',
         secExtras: '⚡ Усиления за пыльцу',
         lvlShort: (lvl) => `⭐ Ур. ${lvl}`,
-        tierRange1: 'Уровни 1–10',
-        tierRange2: 'Уровни 11–20',
-        tierRange3: 'Уровень 21+',
-        tierTitle: (pollen, perga) => `${pollen} пыльцы → ${perga} перги`,
-        tierDesc: (pollen, perga) => `Обмен по курсу 5 пыльцы за 1 пергу (${pollen} 🌼 → ${perga} 🥖).`,
-        tagAvailable: 'Доступно по уровню',
-        tagLocked: (minLvl) => `Нужен ${minLvl} ур.`,
-        availPacks: (cnt) => `Доступно обменов сейчас: ${cnt}`,
-        btnExchange: (pollen, perga) => `Обменять (${pollen} → ${perga})`,
+        pollenOffer: 'Купец меняет <span>50 пыльцы</span> на <span>10 перги</span>',
+        pollenLimitOk: 'Лимит: <strong>1 обмен (50 → 10) раз в 7 дней</strong>',
+        pollenLimitWait: (t) => `Лимит 7 дней исчерпан · <span class="warn">Обновится через ${t}</span>`,
+        pollenInputLbl: 'Сколько обменять пыльцы? (строгий счётчик: 50 → 10)',
+        pollenBal: (v) => `Ваша пыльца: ${v}`,
+        pollenOut: (v) => `Получите: ${v} перги`,
+        btnPollen: 'Обменять (50 → 10)',
+        honeyOffer: 'Купец меняет <span>1 пергу</span> на <span>100 мёда</span>',
+        honeyLimitUnlim: 'Суточный лимит: <strong>Безлимит (10+ ур.)</strong>',
+        honeyLimitCap: (used, cap, t) => `Суточный лимит: <strong>${used} / ${cap} перги</strong> · сброс через ${t}`,
+        honeyInputLbl: 'Сколько обменять перги?',
+        honeyBal: (v) => `Ваша перга: ${v}`,
+        honeyOut: (v) => `Получите: ${v} мёда`,
+        btnHoney: (qty, out) => `Обменять (${qty} → ${out} 🍯)`,
         hpTitle: 'Восстановить +100 здоровья',
-        hpDesc: 'Пополняет здоровье героя на 100 ед. (не выше максимума).',
-        hpCostLabel: 'Цена: 10 пыльцы',
+        hpTag: 'Цена: 10 пыльцы',
+        hpStatus: (cur, max) => `Здоровье героя: ${cur} / ${max}`,
         btnHeal: 'Лечить (+100 ❤️)',
         battlesTitle: 'Пополнить +6 боёв',
-        battlesDesc: 'Восстанавливает лимит боёв до 6/6.',
-        battlesCostLabel: 'Цена: 50 пыльцы',
+        battlesTag: 'Цена: 50 пыльцы',
+        battlesStatus: (cur) => `Запас боёв: ${cur} / 6`,
         btnBattles: 'Купить бои (+6 ⚔️)',
         noPollen: 'Недостаточно пыльцы!',
+        noPerga: 'Недостаточно перги!',
+        pollenLocked: 'Недельный лимит обмена пыльцы уже использован.',
+        pollenStepErr: 'Доступен только строгий пакет 50 пыльцы → 10 перги.',
+        honeyCapErr: (rem) => `Превышен суточный лимит! Осталось: ${rem} перги.`,
         hpFull: 'Здоровье уже полное!',
         battlesFull: 'Бои уже пополнены (6/6)!',
-        exchangedOk: (pollen, perga) => `Обменяно ${pollen} пыльцы на ${perga} перги!`,
+        pollenOk: 'Обменено 50 пыльцы на 10 перги!',
+        honeyOk: (qty, out) => `Куплено ${out} мёда за ${qty} перги!`,
         healedOk: (added) => `Восстановлено +${added} здоровья!`,
         battlesOk: 'Лимит боёв восстановлен до 6/6!',
         mHive: '🐝 Улей и добыча',
@@ -277,34 +355,46 @@
       },
       ua: {
         secTitle: '🛒 Лавка ресурсів',
+        shopSub: 'Купець міняє ресурси за лімітами рівня',
         secExchange: '🥖 Обмін пилку на пергу (курс 5 : 1)',
+        secHoney: '🍯 Купівля меду за пергу (курс 1 : 100)',
         secExtras: '⚡ Підсилення за пилок',
         lvlShort: (lvl) => `⭐ Рів. ${lvl}`,
-        tierRange1: 'Рівні 1–10',
-        tierRange2: 'Рівні 11–20',
-        tierRange3: 'Рівень 21+',
-        tierTitle: (pollen, perga) => `${pollen} пилку → ${perga} перги`,
-        tierDesc: (pollen, perga) => `Обмін за курсом 5 пилку за 1 пергу (${pollen} 🌼 → ${perga} 🥖).`,
-        tagAvailable: 'Доступно за рівнем',
-        tagLocked: (minLvl) => `Потрібен ${minLvl} рів.`,
-        availPacks: (cnt) => `Доступно обмінів зараз: ${cnt}`,
-        btnExchange: (pollen, perga) => `Обміняти (${pollen} → ${perga})`,
+        pollenOffer: 'Купець міняє <span>50 пилку</span> на <span>10 перги</span>',
+        pollenLimitOk: 'Ліміт: <strong>1 обмін (50 → 10) раз на 7 днів</strong>',
+        pollenLimitWait: (t) => `Ліміт 7 днів вичерпано · <span class="warn">Оновиться через ${t}</span>`,
+        pollenInputLbl: 'Скільки обміняти пилку? (суворий лічильник: 50 → 10)',
+        pollenBal: (v) => `Ваш пилок: ${v}`,
+        pollenOut: (v) => `Отримаєте: ${v} перги`,
+        btnPollen: 'Обміняти (50 → 10)',
+        honeyOffer: 'Купець міняє <span>1 пергу</span> на <span>100 меду</span>',
+        honeyLimitUnlim: 'Добовий ліміт: <strong>Безліміт (10+ рів.)</strong>',
+        honeyLimitCap: (used, cap, t) => `Добовий ліміт: <strong>${used} / ${cap} перги</strong> · скидання через ${t}`,
+        honeyInputLbl: 'Скільки обміняти перги?',
+        honeyBal: (v) => `Ваша перга: ${v}`,
+        honeyOut: (v) => `Отримаєте: ${v} меду`,
+        btnHoney: (qty, out) => `Обміняти (${qty} → ${out} 🍯)`,
         hpTitle: 'Відновити +100 здоров’я',
-        hpDesc: 'Поповнює здоров’я героя на 100 од. (не вище максимуму).',
-        hpCostLabel: 'Ціна: 10 пилку',
+        hpTag: 'Ціна: 10 пилку',
+        hpStatus: (cur, max) => `Здоров’я героя: ${cur} / ${max}`,
         btnHeal: 'Лікувати (+100 ❤️)',
         battlesTitle: 'Поповнити +6 боїв',
-        battlesDesc: 'Відновлює ліміт боїв до 6/6.',
-        battlesCostLabel: 'Ціна: 50 пилку',
+        battlesTag: 'Ціна: 50 пилку',
+        battlesStatus: (cur) => `Запас боїв: ${cur} / 6`,
         btnBattles: 'Купити бої (+6 ⚔️)',
         noPollen: 'Недостатньо пилку!',
+        noPerga: 'Недостатньо перги!',
+        pollenLocked: 'Тижневий ліміт обміну пилку вже використано.',
+        pollenStepErr: 'Доступний лише суворий пакет 50 пилку → 10 перги.',
+        honeyCapErr: (rem) => `Перевищено добовий ліміт! Залишилось: ${rem} перги.`,
         hpFull: 'Здоров’я вже повне!',
         battlesFull: 'Бої вже поповнені (6/6)!',
-        exchangedOk: (pollen, perga) => `Обміняно ${pollen} пилку на ${perga} перги!`,
+        pollenOk: 'Обміняно 50 пилку на 10 перги!',
+        honeyOk: (qty, out) => `Куплено ${out} меду за ${qty} перги!`,
         healedOk: (added) => `Відновлено +${added} здоров’я!`,
         battlesOk: 'Ліміт боїв відновлено до 6/6!',
         mHive: '🐝 Вулик та видобуток',
-        mApiary: '🏡 Назад на пасеку',
+        mApiary: '🏡 Назад на пасіку',
         mHome: '↩️ На головну'
       }
     };
@@ -313,6 +403,66 @@
     if (!player) throw new Error('Unauthorized');
 
     let busy = false;
+    let pollenQtyDraft = POLLEN_PACK;
+    let honeyQtyDraft = 1;
+    let limitsState = {
+      lastPollenSwapAt: 0,
+      dailyPergaUsed: 0,
+      dailyCap: 1,
+      dailyResetAt: Date.now() + 24 * 60 * 60 * 1000
+    };
+
+    function parseDetails(raw) {
+      if (!raw) return {};
+      if (typeof raw === 'object') return raw;
+      try {
+        return JSON.parse(raw) || {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function getDayKey(ms = Date.now()) {
+      const dt = new Date(ms);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function getEndOfDayMs(ms = Date.now()) {
+      const dt = new Date(ms);
+      dt.setHours(24, 0, 0, 0);
+      return dt.getTime();
+    }
+
+    function getTierForLevel(lvl) {
+      return EXCHANGE_TIERS.find((t) => lvl >= t.minLevel && lvl <= t.maxLevel) || EXCHANGE_TIERS[0];
+    }
+
+    function rollDailyPergaCap(lvl, savedCap) {
+      if (lvl === 1) return 1;
+      if (lvl === 2) return 3;
+      if (lvl === 3) return 4;
+      if (lvl === 4 || lvl === 5) {
+        if (Number.isFinite(Number(savedCap)) && Number(savedCap) >= 5 && Number(savedCap) <= 7) {
+          return Number(savedCap);
+        }
+        return 5 + Math.floor(Math.random() * 3);
+      }
+      if (lvl === 6) return 8;
+      if (lvl === 7) return 9;
+      if (lvl === 8) return 10;
+      if (lvl === 9) return 12;
+      return Infinity;
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const days = Math.floor(totalSec / 86400);
+      const hours = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      if (days > 0) return `${days}д ${hours}ч`;
+      if (hours > 0) return `${hours}ч ${mins}м`;
+      return `${mins}м`;
+    }
 
     function showMsg(text, type = 'ok') {
       const el = document.getElementById('banner-msg');
@@ -320,10 +470,48 @@
       el.className = `banner-msg ${type}`;
     }
 
-    function getRangeLabel(tier, d) {
-      if (tier.id === 'tier_1_10') return d.tierRange1;
-      if (tier.id === 'tier_11_20') return d.tierRange2;
-      return d.tierRange3;
+    async function syncLimitsFromSupabase() {
+      const now = Date.now();
+      const todayKey = getDayKey(now);
+      const lvl = resolveEffectiveLevel(player);
+
+      let lastPollenSwapAt = 0;
+      let dailyPergaUsed = 0;
+      let savedCap = null;
+
+      if (player?.id) {
+        try {
+          const { data } = await supabase
+            .from('player_history')
+            .select('id, kind, details, created_at')
+            .eq('player_id', player.id)
+            .in('kind', ['shop_pollen_swap', 'shop_honey_swap'])
+            .order('id', { ascending: false })
+            .limit(40);
+
+          for (const row of data || []) {
+            const det = parseDetails(row.details);
+            const ts = new Date(det.at || row.created_at || 0).getTime() || 0;
+
+            if (row.kind === 'shop_pollen_swap' && !lastPollenSwapAt && now - ts < WEEK_MS) {
+              lastPollenSwapAt = ts;
+            }
+            if (row.kind === 'shop_honey_swap' && det.dayKey === todayKey) {
+              dailyPergaUsed += Math.max(0, Number(det.pergaSpent) || 0);
+              if (savedCap === null && det.cap !== undefined && det.cap !== null) {
+                savedCap = Number(det.cap);
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      limitsState = {
+        lastPollenSwapAt,
+        dailyPergaUsed,
+        dailyCap: rollDailyPergaCap(lvl, savedCap),
+        dailyResetAt: getEndOfDayMs(now)
+      };
     }
 
     async function updatePlayerRow(updates) {
@@ -340,11 +528,11 @@
         player = nextPlayer;
       }
       try {
-        await mountHud(player, { requireAuth: true });
+        await mountHud(player, { requireAuth: true, onLangChange: () => renderShop() });
       } catch (_) {}
     }
 
-    async function logHistory(kind, resType, amount, details = {}) {
+    async function logHistory(kind, resType, amount, title, details = {}) {
       if (!player?.id) return;
       try {
         await supabase.from('player_history').insert({
@@ -352,6 +540,7 @@
           kind,
           res_type: resType,
           amount,
+          title,
           details
         });
       } catch (_) {}
@@ -360,16 +549,23 @@
     function renderShop() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
+      const now = Date.now();
       const lvl = resolveEffectiveLevel(player);
-      const pollen = Number(player.pollen) || 0;
-      const perga = Number(player.perga) || 0;
-      const hpCur = Number(player.hp_current ?? player.hp_max ?? 50);
+      const tier = getTierForLevel(lvl);
+      const tierLabel = lang === 'ua' ? tier.labelUa : tier.labelRu;
+
+      const pollen = Math.max(0, Number(player.pollen) || 0);
+      const perga = Math.max(0, Number(player.perga) || 0);
+      const honey = Math.max(0, Number(player.honey) || 0);
+      const hpCur = Math.max(0, Number(player.hp_current ?? player.hp_max ?? 50));
       const hpMax = Math.max(1, Number(player.hp_max ?? 50));
       const battlesLeft = Math.max(0, Math.min(6, Number(player.battles_left ?? 6)));
 
       document.documentElement.lang = lang;
       document.getElementById('sec-title').textContent = d.secTitle;
+      document.getElementById('shop-sub').textContent = d.shopSub;
       document.getElementById('sec-exchange').textContent = d.secExchange;
+      document.getElementById('sec-honey').textContent = d.secHoney;
       document.getElementById('sec-extras').textContent = d.secExtras;
       document.getElementById('m-hive').textContent = d.mHive;
       document.getElementById('m-apiary').textContent = d.mApiary;
@@ -378,91 +574,181 @@
       document.getElementById('w-lvl').textContent = d.lvlShort(lvl);
       document.getElementById('w-pollen').textContent = `🌼 ${pollen}`;
       document.getElementById('w-perga').textContent = `🥖 ${perga}`;
+      document.getElementById('w-honey').textContent = `🍯 ${honey}`;
       document.getElementById('w-hp').textContent = `❤️ ${hpCur}/${hpMax}`;
       document.getElementById('w-battles').textContent = `⚔️ ${battlesLeft}/6`;
 
-      const exchangeList = document.getElementById('exchange-list');
-      exchangeList.innerHTML = EXCHANGE_TIERS.map((tier) => {
-        const unlocked = lvl >= tier.minLevel && lvl <= tier.maxLevel;
-        const canAfford = unlocked && pollen >= tier.pollenCost;
-        const availablePacks = unlocked ? Math.floor(pollen / tier.pollenCost) : 0;
+      const pollenLocked = limitsState.lastPollenSwapAt > 0 && now - limitsState.lastPollenSwapAt < WEEK_MS;
+      const pollenRemMs = Math.max(0, WEEK_MS - (now - limitsState.lastPollenSwapAt));
+      const pollenValid = !pollenLocked && pollenQtyDraft === POLLEN_PACK && pollen >= POLLEN_PACK;
 
-        return `
-          <div class="offer-card ${unlocked ? '' : 'locked'}">
-            <div class="offer-head">
-              <span class="offer-title">${d.tierTitle(tier.pollenCost, tier.pergaGain)}</span>
-              <span class="offer-tag ${unlocked ? 'active' : ''}">
-                ${getRangeLabel(tier, d)} · ${unlocked ? d.tagAvailable : d.tagLocked(tier.minLevel)}
-              </span>
+      document.getElementById('exchange-list').innerHTML = `
+        <div class="merchant-card">
+          <div class="merchant-top">
+            <div class="merchant-left">
+              <div class="merchant-icons">🌼<span>→</span>🥖</div>
+              <div class="merchant-offer">${d.pollenOffer}</div>
             </div>
-            <div class="offer-desc">${d.tierDesc(tier.pollenCost, tier.pergaGain)}</div>
-            <div class="offer-foot">
-              <span class="offer-avail">${d.availPacks(availablePacks)}</span>
-              <button
-                type="button"
-                class="btn"
-                data-action="exchange"
-                data-tier="${tier.id}"
-                ${busy || !canAfford ? 'disabled' : ''}
-              >
-                ${d.btnExchange(tier.pollenCost, tier.pergaGain)}
-              </button>
-            </div>
+            <span class="offer-tag active">${tierLabel}</span>
           </div>
-        `;
-      }).join('');
-
-      const extrasList = document.getElementById('extras-list');
-      extrasList.innerHTML = `
-        <div class="offer-card">
-          <div class="offer-head">
-            <span class="offer-title">❤️ ${d.hpTitle}</span>
-            <span class="offer-tag">${d.hpCostLabel}</span>
+          <div class="merchant-limit">
+            ${pollenLocked ? d.pollenLimitWait(formatDuration(pollenRemMs)) : d.pollenLimitOk}
           </div>
-          <div class="offer-desc">${d.hpDesc}</div>
-          <div class="offer-foot">
-            <span class="offer-avail">❤️ ${hpCur}/${hpMax}</span>
-            <button
-              type="button"
-              class="btn"
-              data-action="heal"
-              ${busy || pollen < 10 || hpCur >= hpMax ? 'disabled' : ''}
-            >
-              ${d.btnHeal}
-            </button>
+          <label class="input-label" for="pollen-qty-input">${d.pollenInputLbl}</label>
+          <input
+            class="qty-input"
+            id="pollen-qty-input"
+            type="number"
+            min="50"
+            step="50"
+            value="${pollenQtyDraft}"
+          />
+          <div class="qty-meta">
+            <span>${d.pollenBal(pollen)}</span>
+            <span>${d.pollenOut(pollenQtyDraft === POLLEN_PACK ? PERGA_PACK : 0)}</span>
           </div>
-        </div>
-        <div class="offer-card">
-          <div class="offer-head">
-            <span class="offer-title">⚔️ ${d.battlesTitle}</span>
-            <span class="offer-tag">${d.battlesCostLabel}</span>
-          </div>
-          <div class="offer-desc">${d.battlesDesc}</div>
-          <div class="offer-foot">
-            <span class="offer-avail">⚔️ ${battlesLeft}/6</span>
-            <button
-              type="button"
-              class="btn"
-              data-action="battles"
-              ${busy || pollen < 50 || battlesLeft >= 6 ? 'disabled' : ''}
-            >
-              ${d.btnBattles}
-            </button>
-          </div>
+          <button
+            type="button"
+            class="btn-merchant"
+            id="btn-swap-pollen"
+            ${busy || !pollenValid ? 'disabled' : ''}
+          >
+            ${d.btnPollen}
+          </button>
         </div>
       `;
+
+      const isUnlimited = !Number.isFinite(limitsState.dailyCap);
+      const remDaily = isUnlimited
+        ? Infinity
+        : Math.max(0, limitsState.dailyCap - limitsState.dailyPergaUsed);
+      const maxHoneyInput = isUnlimited ? Math.max(1, perga) : Math.max(1, Math.min(perga || 1, remDaily || 1));
+      const safeHoneyQty = Math.max(1, Math.min(honeyQtyDraft, isUnlimited ? 999999 : Math.max(1, limitsState.dailyCap)));
+      const honeyValid =
+        perga >= safeHoneyQty &&
+        (isUnlimited || (remDaily > 0 && safeHoneyQty <= remDaily));
+
+      document.getElementById('honey-list').innerHTML = `
+        <div class="merchant-card">
+          <div class="merchant-top">
+            <div class="merchant-left">
+              <div class="merchant-icons">🥖<span>→</span>🍯</div>
+              <div class="merchant-offer">${d.honeyOffer}</div>
+            </div>
+            <span class="offer-tag">${d.lvlShort(lvl)}</span>
+          </div>
+          <div class="merchant-limit">
+            ${
+              isUnlimited
+                ? d.honeyLimitUnlim
+                : d.honeyLimitCap(
+                    limitsState.dailyPergaUsed,
+                    limitsState.dailyCap,
+                    formatDuration(limitsState.dailyResetAt - now)
+                  )
+            }
+          </div>
+          <label class="input-label" for="honey-qty-input">${d.honeyInputLbl}</label>
+          <input
+            class="qty-input"
+            id="honey-qty-input"
+            type="number"
+            min="1"
+            max="${maxHoneyInput}"
+            step="1"
+            value="${safeHoneyQty}"
+          />
+          <div class="qty-meta">
+            <span>${d.honeyBal(perga)}</span>
+            <span>${d.honeyOut(safeHoneyQty * HONEY_RATE)}</span>
+          </div>
+          <button
+            type="button"
+            class="btn-merchant"
+            id="btn-swap-honey"
+            ${busy || !honeyValid ? 'disabled' : ''}
+          >
+            ${d.btnHoney(safeHoneyQty, safeHoneyQty * HONEY_RATE)}
+          </button>
+        </div>
+      `;
+
+      document.getElementById('extras-list').innerHTML = `
+        <div class="merchant-card">
+          <div class="merchant-top">
+            <div class="merchant-left">
+              <div class="merchant-icons">🌼<span>→</span>❤️</div>
+              <div class="merchant-offer">${d.hpTitle}</div>
+            </div>
+            <span class="offer-tag">${d.hpTag}</span>
+          </div>
+          <div class="status-row">
+            <span>${d.hpStatus(hpCur, hpMax)}</span>
+          </div>
+          <button
+            type="button"
+            class="btn-merchant"
+            id="btn-buy-hp"
+            ${busy || pollen < 10 || hpCur >= hpMax ? 'disabled' : ''}
+          >
+            ${d.btnHeal}
+          </button>
+        </div>
+        <div class="merchant-card">
+          <div class="merchant-top">
+            <div class="merchant-left">
+              <div class="merchant-icons">🌼<span>→</span>⚔️</div>
+              <div class="merchant-offer">${d.battlesTitle}</div>
+            </div>
+            <span class="offer-tag">${d.battlesTag}</span>
+          </div>
+          <div class="status-row">
+            <span>${d.battlesStatus(battlesLeft)}</span>
+          </div>
+          <button
+            type="button"
+            class="btn-merchant"
+            id="btn-buy-battles"
+            ${busy || pollen < 50 || battlesLeft >= 6 ? 'disabled' : ''}
+          >
+            ${d.btnBattles}
+          </button>
+        </div>
+      `;
+
+      document.getElementById('pollen-qty-input')?.addEventListener('input', (e) => {
+        pollenQtyDraft = Math.max(0, Math.floor(Number(e.target.value) || 0));
+        renderShop();
+      });
+
+      document.getElementById('honey-qty-input')?.addEventListener('input', (e) => {
+        honeyQtyDraft = Math.max(1, Math.floor(Number(e.target.value) || 1));
+        renderShop();
+      });
+
+      document.getElementById('btn-swap-pollen')?.addEventListener('click', handleExchangePollen);
+      document.getElementById('btn-swap-honey')?.addEventListener('click', handleExchangeHoney);
+      document.getElementById('btn-buy-hp')?.addEventListener('click', handleHeal);
+      document.getElementById('btn-buy-battles')?.addEventListener('click', handleBattles);
     }
 
-    async function handleExchange(tierId) {
+    async function handleExchangePollen() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
-      const tier = EXCHANGE_TIERS.find((t) => t.id === tierId);
-      if (!tier) return;
+      await syncLimitsFromSupabase();
 
-      const lvl = resolveEffectiveLevel(player);
+      const now = Date.now();
+      if (limitsState.lastPollenSwapAt > 0 && now - limitsState.lastPollenSwapAt < WEEK_MS) {
+        showMsg(d.pollenLocked, 'err');
+        renderShop();
+        return;
+      }
+      if (pollenQtyDraft !== POLLEN_PACK) {
+        showMsg(d.pollenStepErr, 'err');
+        return;
+      }
       const pollen = Number(player.pollen) || 0;
-      if (lvl < tier.minLevel || lvl > tier.maxLevel) return;
-      if (pollen < tier.pollenCost) {
+      if (pollen < POLLEN_PACK) {
         showMsg(d.noPollen, 'err');
         return;
       }
@@ -470,15 +756,65 @@
       busy = true;
       renderShop();
       try {
-        const nextPollen = pollen - tier.pollenCost;
-        const nextPerga = (Number(player.perga) || 0) + tier.pergaGain;
-        await updatePlayerRow({ pollen: nextPollen, perga: nextPerga });
-        await logHistory('resource', 'perga', tier.pergaGain, {
-          source: 'shop_exchange',
-          pollen_spent: tier.pollenCost,
-          tier: tier.id
+        const tier = getTierForLevel(resolveEffectiveLevel(player));
+        await updatePlayerRow({
+          pollen: pollen - POLLEN_PACK,
+          perga: (Number(player.perga) || 0) + PERGA_PACK
         });
-        showMsg(d.exchangedOk(tier.pollenCost, tier.pergaGain), 'ok');
+        await logHistory('shop_pollen_swap', 'perga', PERGA_PACK, 'Обмен пыльцы на пергу', {
+          at: new Date(now).toISOString(),
+          tier: tier.id,
+          pollenSpent: POLLEN_PACK,
+          pergaReceived: PERGA_PACK
+        });
+        await syncLimitsFromSupabase();
+        showMsg(d.pollenOk, 'ok');
+      } finally {
+        busy = false;
+        renderShop();
+      }
+    }
+
+    async function handleExchangeHoney() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      await syncLimitsFromSupabase();
+
+      const perga = Number(player.perga) || 0;
+      const qty = Math.max(1, Math.floor(honeyQtyDraft || 1));
+      if (perga < qty) {
+        showMsg(d.noPerga, 'err');
+        return;
+      }
+
+      const isUnlimited = !Number.isFinite(limitsState.dailyCap);
+      const remDaily = isUnlimited
+        ? Infinity
+        : Math.max(0, limitsState.dailyCap - limitsState.dailyPergaUsed);
+
+      if (!isUnlimited && qty > remDaily) {
+        showMsg(d.honeyCapErr(remDaily), 'err');
+        return;
+      }
+
+      busy = true;
+      renderShop();
+      try {
+        const now = Date.now();
+        const honeyGain = qty * HONEY_RATE;
+        await updatePlayerRow({
+          perga: perga - qty,
+          honey: (Number(player.honey) || 0) + honeyGain
+        });
+        await logHistory('shop_honey_swap', 'honey', honeyGain, 'Покупка мёда за пергу', {
+          at: new Date(now).toISOString(),
+          dayKey: getDayKey(now),
+          pergaSpent: qty,
+          honeyReceived: honeyGain,
+          cap: isUnlimited ? null : limitsState.dailyCap
+        });
+        await syncLimitsFromSupabase();
+        showMsg(d.honeyOk(qty, honeyGain), 'ok');
       } finally {
         busy = false;
         renderShop();
@@ -492,29 +828,17 @@
       const hpMax = Math.max(1, Number(player.hp_max ?? 50));
       const hpCur = Number(player.hp_current ?? hpMax);
 
-      if (hpCur >= hpMax) {
-        showMsg(d.hpFull, 'err');
-        return;
-      }
-      if (pollen < 10) {
-        showMsg(d.noPollen, 'err');
-        return;
-      }
+      if (hpCur >= hpMax) return showMsg(d.hpFull, 'err');
+      if (pollen < 10) return showMsg(d.noPollen, 'err');
 
       busy = true;
       renderShop();
       try {
         const nextHp = Math.min(hpMax, hpCur + 100);
-        const healedAmount = nextHp - hpCur;
-        await updatePlayerRow({
-          pollen: pollen - 10,
-          hp_current: nextHp
-        });
-        await logHistory('resource', 'pollen', -10, {
-          source: 'shop_heal',
-          hp_restored: healedAmount
-        });
-        showMsg(d.healedOk(healedAmount), 'ok');
+        const healed = nextHp - hpCur;
+        await updatePlayerRow({ pollen: pollen - 10, hp_current: nextHp });
+        await logHistory('resource', 'pollen', -10, 'Лечение в лавке', { hp_restored: healed });
+        showMsg(d.healedOk(healed), 'ok');
       } finally {
         busy = false;
         renderShop();
@@ -527,27 +851,14 @@
       const pollen = Number(player.pollen) || 0;
       const battlesLeft = Math.max(0, Math.min(6, Number(player.battles_left ?? 6)));
 
-      if (battlesLeft >= 6) {
-        showMsg(d.battlesFull, 'err');
-        return;
-      }
-      if (pollen < 50) {
-        showMsg(d.noPollen, 'err');
-        return;
-      }
+      if (battlesLeft >= 6) return showMsg(d.battlesFull, 'err');
+      if (pollen < 50) return showMsg(d.noPollen, 'err');
 
       busy = true;
       renderShop();
       try {
-        await updatePlayerRow({
-          pollen: pollen - 50,
-          battles_left: 6,
-          battles_reset_at: null
-        });
-        await logHistory('resource', 'pollen', -50, {
-          source: 'shop_battles',
-          battles_set: 6
-        });
+        await updatePlayerRow({ pollen: pollen - 50, battles_left: 6, battles_reset_at: null });
+        await logHistory('resource', 'pollen', -50, 'Пополнение боёв в лавке', { battles_set: 6 });
         showMsg(d.battlesOk, 'ok');
       } finally {
         busy = false;
@@ -555,22 +866,10 @@
       }
     }
 
-    document.addEventListener('click', async (e) => {
-      const btn = e.target.closest('button[data-action]');
-      if (!btn || busy) return;
-      const action = btn.getAttribute('data-action');
-      if (action === 'exchange') {
-        await handleExchange(btn.getAttribute('data-tier'));
-      } else if (action === 'heal') {
-        await handleHeal();
-      } else if (action === 'battles') {
-        await handleBattles();
-      }
-    });
-
     try {
       await mountHud(player, { requireAuth: true, onLangChange: () => renderShop() });
     } catch (_) {}
+    await syncLimitsFromSupabase();
     renderShop();
   </script>
 </body>
