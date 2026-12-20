@@ -351,15 +351,19 @@
       } catch (_) {
         notFound = true;
       }
-    } else if (profilePlayer?.id && (profilePlayer.player_num === undefined || profilePlayer.player_num === null)) {
+    } else if (profilePlayer?.id) {
       try {
         const { data } = await supabase
           .from('players')
-          .select('player_num')
+          .select('player_num, fame')
           .eq('id', profilePlayer.id)
           .maybeSingle();
-        if (data && data.player_num !== undefined && data.player_num !== null) {
-          profilePlayer = { ...profilePlayer, player_num: data.player_num };
+        if (data) {
+          profilePlayer = {
+            ...profilePlayer,
+            player_num: data.player_num ?? profilePlayer.player_num,
+            fame: data.fame ?? profilePlayer.fame
+          };
         }
       } catch (_) {}
     }
@@ -372,6 +376,23 @@
       el.textContent = text;
       el.className = `toast-msg ${type}`;
     };
+
+    async function resolvePlayerFame(p) {
+      const directFame = Number(p?.fame ?? p?.glory ?? 0);
+      let questFame = 0;
+      if (p?.id) {
+        try {
+          const { data } = await supabase
+            .from('player_quests')
+            .select('progress')
+            .eq('player_id', p.id)
+            .eq('quest_key', 'stat:fame')
+            .maybeSingle();
+          questFame = Number(data?.progress ?? 0);
+        } catch (_) {}
+      }
+      return Math.max(0, Math.floor(Number.isFinite(directFame) ? directFame : 0), Math.floor(Number.isFinite(questFame) ? questFame : 0));
+    }
 
     if (notFound) {
       document.getElementById('acc-nick').textContent = '—';
@@ -425,7 +446,7 @@
           : (profilePlayer.player_id ?? profilePlayer.uid ?? profilePlayer.id ?? '—');
       const swarmName = profilePlayer.clan_name || profilePlayer.swarm_name || d.defaultSwarm;
       const apiaryName = profilePlayer.brotherhood_name || profilePlayer.apiary_name || d.defaultApiary;
-      const gloryVal = Number(profilePlayer.glory ?? 0);
+      const gloryVal = await resolvePlayerFame(profilePlayer);
       const isOnline = isForeign ? Boolean(profilePlayer.is_online) : true;
 
       document.getElementById('acc-nick').textContent = profilePlayer.nickname || profilePlayer.username || 'Игрок';
