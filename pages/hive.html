@@ -266,8 +266,11 @@
     const MAX_HIVES = 10;
     const MAX_ACCUM_HOURS = 24;
     const HOUR_MS = 60 * 60 * 1000;
-    const HONEY_OUTPUT_MULT = 0.25; // ещё -50% к предыдущему 0.5
+    const HONEY_OUTPUT_MULT = 0.25;
     const LEVEL_BONUS_PER_LEVEL = 0.05; // +5% добычи мёда за каждый уровень выше 1-го
+
+    // Требуемый уровень игрока для покупки улья №1..№10
+    const HIVE_REQUIRED_LEVELS = [2, 5, 10, 12, 15, 17, 19, 20, 23, 25];
 
     // Цена покупки улья 1..10 в перге (№1 = 5, №2 = 15, дальше рост)
     const HIVE_PRICES_PERGA = [5, 15, 30, 50, 75, 105, 140, 180, 225, 275];
@@ -306,12 +309,14 @@
         frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🥖)`,
         frameMax: 'Макс. рамок (10)',
         buyFirstTitle: 'Создать Улей Дадан №1',
-        buyFirstSub: 'Сразу даётся 1 рамка (+12 мёда/ч на 1 ур., 288/сут). Рамки 2–10: по 5 🥖 за номер (10..50).',
-        buyFirstBtn: 'Создать Улей Дадан №1 за 5 🥖',
+        buyFirstSub: (reqLvl) =>
+          `Требуется ${reqLvl} ур. Сразу даётся 1 рамка (+12 мёда/ч на 1 ур., 288/сут). Рамки 2–10: по 5 🥖 за номер (10..50).`,
+        buyFirstBtn: (reqLvl) => `Создать Улей Дадан №1 за 5 🥖 (ур. ${reqLvl})`,
         buyNextTitle: (idx) => `Создать Улей Дадан №${idx}`,
-        buyNextSub: (idx, base1, cost) =>
-          `Улей №${idx} за ${cost} 🥖: 1 рамка даёт ${base1} мёда/ч (×2 к прошлому улью + бонус уровня).`,
-        buyNextBtn: (idx, cost) => `Создать Улей Дадан №${idx} за ${cost} 🥖`,
+        buyNextSub: (idx, base1, cost, reqLvl) =>
+          `Улей №${idx} за ${cost} 🥖 (нужен ${reqLvl} ур.): 1 рамка даёт ${base1} мёда/ч (×2 к прошлому улью + бонус уровня).`,
+        buyNextBtn: (idx, cost, reqLvl) => `Создать Улей Дадан №${idx} за ${cost} 🥖 (ур. ${reqLvl})`,
+        reqLevelErr: (reqLvl, curLvl) => `Нужен ${reqLvl} уровень (сейчас ${curLvl}).`,
         maxHivesReached: 'Создано максимум ульев Дадан (10/10).',
         notEnoughPerga: 'Недостаточно перги!',
         collectedOk: (amt) => `Собрано ${amt} мёда и получено +5 XP!`,
@@ -341,12 +346,14 @@
         frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🥖)`,
         frameMax: 'Макс. рамок (10)',
         buyFirstTitle: 'Створити Вулик Дадан №1',
-        buyFirstSub: 'Одразу дається 1 рамка (+12 меду/год на 1 рів., 288/доб). Рамки 2–10: по 5 🥖 за номер (10..50).',
-        buyFirstBtn: 'Створити Вулик Дадан №1 за 5 🥖',
+        buyFirstSub: (reqLvl) =>
+          `Потрібен ${reqLvl} рів. Одразу дається 1 рамка (+12 меду/год на 1 рів., 288/доб). Рамки 2–10: по 5 🥖 за номер (10..50).`,
+        buyFirstBtn: (reqLvl) => `Створити Вулик Дадан №1 за 5 🥖 (рів. ${reqLvl})`,
         buyNextTitle: (idx) => `Створити Вулик Дадан №${idx}`,
-        buyNextSub: (idx, base1, cost) =>
-          `Вулик №${idx} за ${cost} 🥖: 1 рамка дає ${base1} меду/год (×2 до попереднього вулика + бонус рівня).`,
-        buyNextBtn: (idx, cost) => `Створити Вулик Дадан №${idx} за ${cost} 🥖`,
+        buyNextSub: (idx, base1, cost, reqLvl) =>
+          `Вулик №${idx} за ${cost} 🥖 (потрібен ${reqLvl} рів.): 1 рамка дає ${base1} меду/год (×2 до попереднього вулика + бонус рівня).`,
+        buyNextBtn: (idx, cost, reqLvl) => `Створити Вулик Дадан №${idx} за ${cost} 🥖 (рів. ${reqLvl})`,
+        reqLevelErr: (reqLvl, curLvl) => `Потрібен ${reqLvl} рівень (зараз ${curLvl}).`,
         maxHivesReached: 'Створено максимум вуликів Дадан (10/10).',
         notEnoughPerga: 'Недостатньо перги!',
         collectedOk: (amt) => `Зібрано ${amt} меду та отримано +5 XP!`,
@@ -366,6 +373,10 @@
 
     function getPlayerLevel() {
       return Math.max(1, Number(player?.level) || 1);
+    }
+
+    function getRequiredHiveLevel(hiveIndex) {
+      return HIVE_REQUIRED_LEVELS[hiveIndex] ?? 25;
     }
 
     function getLevelBonusMultiplier() {
@@ -642,34 +653,38 @@
         buyBox.innerHTML = `<div class="buy-hive-sub">${d.maxHivesReached}</div>`;
       } else if (hiveState.hives.length === 0) {
         const price = HIVE_PRICES_PERGA[0];
+        const reqLvl = getRequiredHiveLevel(0);
+        const canBuy = !busy && perga >= price && lvl >= reqLvl;
         buyBox.innerHTML = `
           <div class="buy-hive-title">${d.buyFirstTitle}</div>
-          <div class="buy-hive-sub">${d.buyFirstSub}</div>
+          <div class="buy-hive-sub">${d.buyFirstSub(reqLvl)}</div>
           <button
             type="button"
             class="btn btn-collect"
             data-action="buy-hive"
-            ${busy || perga < price ? 'disabled' : ''}
+            ${canBuy ? '' : 'disabled'}
           >
-            ${d.buyFirstBtn}
+            ${d.buyFirstBtn(reqLvl)}
           </button>
         `;
       } else {
         const nextIdx = hiveState.hives.length;
         const price = HIVE_PRICES_PERGA[nextIdx] ?? 275;
+        const reqLvl = getRequiredHiveLevel(nextIdx);
+        const canBuy = !busy && perga >= price && lvl >= reqLvl;
         const base1 = Math.floor(
           BASE_HONEY_PER_HOUR_BY_FRAMES[1] * getHiveMultiplier(nextIdx) * HONEY_OUTPUT_MULT * lvlMult
         );
         buyBox.innerHTML = `
           <div class="buy-hive-title">${d.buyNextTitle(nextHiveIdx)}</div>
-          <div class="buy-hive-sub">${d.buyNextSub(nextHiveIdx, base1, price)}</div>
+          <div class="buy-hive-sub">${d.buyNextSub(nextHiveIdx, base1, price, reqLvl)}</div>
           <button
             type="button"
             class="btn"
             data-action="buy-hive"
-            ${busy || perga < price ? 'disabled' : ''}
+            ${canBuy ? '' : 'disabled'}
           >
-            ${d.buyNextBtn(nextHiveIdx, price)}
+            ${d.buyNextBtn(nextHiveIdx, price, reqLvl)}
           </button>
         `;
       }
@@ -772,7 +787,15 @@
       const d = I18N[lang] || I18N.ru;
       if (hiveState.hives.length >= MAX_HIVES) return;
 
-      const price = HIVE_PRICES_PERGA[hiveState.hives.length] ?? 275;
+      const nextIdx = hiveState.hives.length;
+      const reqLvl = getRequiredHiveLevel(nextIdx);
+      const curLvl = getPlayerLevel();
+      if (curLvl < reqLvl) {
+        showMsg(d.reqLevelErr(reqLvl, curLvl), 'err');
+        return;
+      }
+
+      const price = HIVE_PRICES_PERGA[nextIdx] ?? 275;
       const perga = Number(player.perga) || 0;
       if (perga < price) {
         showMsg(d.notEnoughPerga, 'err');
