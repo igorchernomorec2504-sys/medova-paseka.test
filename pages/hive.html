@@ -225,6 +225,10 @@
         <span class="summary-label" id="lbl-rate">⚡ Добыча мёда в час:</span>
         <span class="summary-val" id="val-rate">0 / ч</span>
       </div>
+      <div class="summary-row">
+        <span class="summary-label" id="lbl-day-rate">📅 Добыча мёда в сутки:</span>
+        <span class="summary-val honey" id="val-day-rate">0 / сут</span>
+      </div>
     </section>
 
     <div class="banner-msg" id="banner-msg"></div>
@@ -258,6 +262,7 @@
     const MAX_HIVES = 10;
     const MAX_ACCUM_HOURS = 24;
     const HOUR_MS = 60 * 60 * 1000;
+    const HONEY_OUTPUT_MULT = 0.5;
 
     // Цена покупки улья 1..10 в перге (№1 = 5, №2 = 15, дальше рост)
     const HIVE_PRICES_PERGA = [5, 15, 30, 50, 75, 105, 140, 180, 225, 275];
@@ -282,6 +287,7 @@
         lblHoney: '🍯 Ваш мёд:',
         lblPerga: '🥖 Ваша перга:',
         lblRate: '⚡ Добыча мёда в час:',
+        lblDayRate: '📅 Добыча мёда в сутки:',
         hiveName: (idx) => `Улей Дадан №${idx}`,
         framesInfo: (cur, max) => `Рамки: ${cur} / ${max}`,
         rateInfo: (rate, dayRate) => `+${rate} мёда/ч (${dayRate}/сут)`,
@@ -293,7 +299,7 @@
         frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🥖)`,
         frameMax: 'Макс. рамок (10)',
         buyFirstTitle: 'Создать Улей Дадан №1',
-        buyFirstSub: 'Сразу даётся 1 рамка (+48 мёда/ч, 1152/сут). Рамки 2–10: по 5 🥖 за номер (10..50).',
+        buyFirstSub: 'Сразу даётся 1 рамка (+24 мёда/ч, 576/сут). Рамки 2–10: по 5 🥖 за номер (10..50).',
         buyFirstBtn: 'Создать Улей Дадан №1 за 5 🥖',
         buyNextTitle: (idx) => `Создать Улей Дадан №${idx}`,
         buyNextSub: (idx, base1, cost) =>
@@ -314,6 +320,7 @@
         lblHoney: '🍯 Ваш мед:',
         lblPerga: '🥖 Ваша перга:',
         lblRate: '⚡ Видобуток меду за годину:',
+        lblDayRate: '📅 Видобуток меду за добу:',
         hiveName: (idx) => `Вулик Дадан №${idx}`,
         framesInfo: (cur, max) => `Рамки: ${cur} / ${max}`,
         rateInfo: (rate, dayRate) => `+${rate} меду/год (${dayRate}/доб)`,
@@ -325,7 +332,7 @@
         frameBtn: (nextFrame, cost) => `Рамка ${nextFrame} (${cost} 🥖)`,
         frameMax: 'Макс. рамок (10)',
         buyFirstTitle: 'Створити Вулик Дадан №1',
-        buyFirstSub: 'Одразу дається 1 рамка (+48 меду/год, 1152/доб). Рамки 2–10: по 5 🥖 за номер (10..50).',
+        buyFirstSub: 'Одразу дається 1 рамка (+24 меду/год, 576/доб). Рамки 2–10: по 5 🥖 за номер (10..50).',
         buyFirstBtn: 'Створити Вулик Дадан №1 за 5 🥖',
         buyNextTitle: (idx) => `Створити Вулик Дадан №${idx}`,
         buyNextSub: (idx, base1, cost) =>
@@ -457,7 +464,7 @@
     function getHiveRatePerHour(hive, hiveIndex = 0) {
       const frames = Math.max(1, Math.min(MAX_FRAMES_PER_HIVE, Number(hive.frames) || 1));
       const base = BASE_HONEY_PER_HOUR_BY_FRAMES[frames] ?? 48;
-      return base * getHiveMultiplier(hiveIndex);
+      return Math.floor(base * getHiveMultiplier(hiveIndex) * HONEY_OUTPUT_MULT);
     }
 
     function getHiveRatePerDay(hive, hiveIndex = 0) {
@@ -540,6 +547,7 @@
       document.getElementById('lbl-honey').textContent = d.lblHoney;
       document.getElementById('lbl-perga').textContent = d.lblPerga;
       document.getElementById('lbl-rate').textContent = d.lblRate;
+      document.getElementById('lbl-day-rate').textContent = d.lblDayRate;
       document.getElementById('m-shop').textContent = d.mShop;
       document.getElementById('m-apiary').textContent = d.mApiary;
       document.getElementById('m-home').textContent = d.mHome;
@@ -547,10 +555,12 @@
       const honey = Number(player.honey ?? 0);
       const perga = Number(player.perga ?? 0);
       const totalRate = hiveState.hives.reduce((acc, h, idx) => acc + getHiveRatePerHour(h, idx), 0);
+      const totalDayRate = hiveState.hives.reduce((acc, h, idx) => acc + getHiveRatePerDay(h, idx), 0);
 
       document.getElementById('val-honey').textContent = String(honey);
       document.getElementById('val-perga').textContent = String(perga);
       document.getElementById('val-rate').textContent = `${totalRate} / ч`;
+      document.getElementById('val-day-rate').textContent = `${totalDayRate} / сут`;
 
       const listEl = document.getElementById('hive-list');
       listEl.innerHTML = hiveState.hives
@@ -625,7 +635,7 @@
       } else {
         const nextIdx = hiveState.hives.length;
         const price = HIVE_PRICES_PERGA[nextIdx] ?? 275;
-        const base1 = BASE_HONEY_PER_HOUR_BY_FRAMES[1] * getHiveMultiplier(nextIdx);
+        const base1 = Math.floor(BASE_HONEY_PER_HOUR_BY_FRAMES[1] * getHiveMultiplier(nextIdx) * HONEY_OUTPUT_MULT);
         buyBox.innerHTML = `
           <div class="buy-hive-title">${d.buyNextTitle(nextHiveIdx)}</div>
           <div class="buy-hive-sub">${d.buyNextSub(nextHiveIdx, base1, price)}</div>
