@@ -1465,14 +1465,27 @@
       } catch (_) {}
     }
 
-    async function addFame() {
-      const { data } = await supabase
+    async function addFame(delta = 1, nextPlayerFame = null) {
+      const safeDelta = Math.max(0, Math.floor(Number(delta) || 0));
+      if (safeDelta <= 0) return 0;
+
+      const { data: questRow } = await supabase
         .from('player_quests')
         .select('progress')
         .eq('player_id', player.id)
         .eq('quest_key', 'stat:fame')
         .maybeSingle();
-      const nextFame = Number(data?.progress ?? 0) + 1;
+
+      const baseFame = Math.max(
+        0,
+        Math.floor(Number(player?.fame ?? 0)),
+        Math.floor(Number(questRow?.progress ?? 0))
+      );
+      const nextFame =
+        nextPlayerFame !== null && Number.isFinite(Number(nextPlayerFame))
+          ? Math.max(baseFame, Math.floor(Number(nextPlayerFame)))
+          : baseFame + safeDelta;
+
       await supabase.from('player_quests').upsert(
         {
           player_id: player.id,
@@ -1484,6 +1497,8 @@
         },
         { onConflict: 'player_id,quest_key' }
       );
+
+      return nextFame;
     }
 
     async function saveHistory({ targetPlayerId = player.id, kind, resType = null, amount = 0, title, details = null }) {
@@ -1773,6 +1788,7 @@
         const curPollen = Math.max(0, Math.floor(Number(player.pollen ?? 0)));
         const curPerga = Math.max(0, Math.floor(Number(player.perga ?? 0)));
         const curExp = Math.max(0, Math.floor(Number(player.exp ?? player.xp ?? 0)));
+        const curFame = Math.max(0, Math.floor(Number(player.fame ?? 0)));
 
         let honeyDelta = 0;
         let pollenDelta = 0;
@@ -1832,6 +1848,7 @@
         const nextPollen = Math.max(0, curPollen + pollenDelta);
         const nextPerga = Math.max(0, curPerga + pergaDelta);
         const nextExp = Math.max(0, curExp + xpDelta);
+        const nextFame = Math.max(0, curFame + fameDelta);
 
         const nextTotalWins = Math.max(0, Math.floor(Number(player.total_wins ?? 0))) + (duel.won ? 1 : 0);
         const nextTotalLosses = Math.max(0, Math.floor(Number(player.total_losses ?? 0))) + (duel.won ? 0 : 1);
@@ -1852,6 +1869,7 @@
           pollen: nextPollen,
           perga: nextPerga,
           exp: nextExp,
+          fame: nextFame,
           battles_left: battlesLeft,
           battles_reset_at: nextResetIso,
           total_wins: nextTotalWins,
@@ -1879,7 +1897,7 @@
 
         updateHudStats(player);
 
-        if (fameDelta > 0) await addFame();
+        if (fameDelta > 0) await addFame(fameDelta, nextFame);
 
         const summaryParts = [];
         if (duel.won) {
@@ -1918,6 +1936,7 @@
             myHp: duel.finalMyHp,
             oppHp: duel.oppHp,
             xpGain: xpDelta,
+            fameGain: fameDelta,
             rewardRu: summaryLine,
             rewardUa: summaryLine,
             rounds: duel.rounds
