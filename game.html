@@ -314,8 +314,7 @@
     <section class="welcome-block">
       <div class="welcome-title" id="welcome-title">Добро пожаловать!</div>
       <div class="welcome-online">
-        <span id="online-prefix">Рядом с тобой пчёл (онлайн):</span>
-        <strong id="online-count">1</strong>
+        <span id="online-summary">Всего игроков: 1 (онлайн: 1)</span>
       </div>
     </section>
 
@@ -360,7 +359,7 @@
     const I18N = {
       ru: {
         welcome: 'Добро пожаловать!',
-        onlinePrefix: 'Рядом с тобой пчёл (онлайн):',
+        playersSummary: (total, online) => `Всего игроков: ${total} (онлайн: ${online})`,
         claimGift: 'Забрать подарок',
         giftClaimedMsg: 'Подарок зачислен на ваш склад!',
         settings: 'Настройки',
@@ -380,19 +379,19 @@
           { icon: '⚔️', label: 'Схватка и бои', href: './pages/battles.html' },
           { icon: '🏡', label: 'Посёлок', href: './pages/paseka.html' },
           { id: 'flight', icon: '🐝', label: 'Поход (полёт пчелы)', href: './pages/flight.html' },
-          { icon: '📊', label: 'Характеристики', href: './pages/stats.html' },
-          { icon: '👤', label: 'Аккаунт и уровни', href: './account.html' }
+          { icon: '📊', label: 'Характеристики', href: './pages/stats.html' }
         ],
         bottomNav: [
           { icon: '↩️', label: 'Главная', href: './game.html' },
           { icon: '✉️', label: 'Почта', href: './pages/mail.html' },
           { icon: '💬', label: 'Чат', href: './pages/chat.html' },
-          { icon: '📌', label: 'Форум', href: './pages/forum.html' }
+          { icon: '📌', label: 'Форум', href: './pages/forum.html' },
+          { icon: '👤', label: 'Аккаунт и уровни', href: './account.html' }
         ]
       },
       ua: {
         welcome: 'Ласкаво просимо!',
-        onlinePrefix: 'Поряд з тобою бджіл (онлайн):',
+        playersSummary: (total, online) => `Усього гравців: ${total} (онлайн: ${online})`,
         claimGift: 'Забрати подарунок',
         giftClaimedMsg: 'Подарунок зараховано на ваш склад!',
         settings: 'Налаштування',
@@ -412,14 +411,14 @@
           { icon: '⚔️', label: 'Сутичка та бої', href: './pages/battles.html' },
           { icon: '🏡', label: 'Селище', href: './pages/paseka.html' },
           { id: 'flight', icon: '🐝', label: 'Похід (політ бджоли)', href: './pages/flight.html' },
-          { icon: '📊', label: 'Характеристики', href: './pages/stats.html' },
-          { icon: '👤', label: 'Акаунт і рівні', href: './account.html' }
+          { icon: '📊', label: 'Характеристики', href: './pages/stats.html' }
         ],
         bottomNav: [
           { icon: '↩️', label: 'Головна', href: './game.html' },
           { icon: '✉️', label: 'Пошта', href: './pages/mail.html' },
           { icon: '💬', label: 'Чат', href: './pages/chat.html' },
-          { icon: '📌', label: 'Форум', href: './pages/forum.html' }
+          { icon: '📌', label: 'Форум', href: './pages/forum.html' },
+          { icon: '👤', label: 'Акаунт і рівні', href: './account.html' }
         ]
       }
     };
@@ -441,6 +440,7 @@
     let flightBadgeTimer = null;
     let activeFlight = null;
     let claimingLoot = false;
+    let playersStats = { total: 1, online: 1 };
 
     function esc(str) {
       return String(str ?? '')
@@ -560,19 +560,35 @@
       }
     }
 
-    async function getOnlinePlayersCount() {
+    async function getPlayersCounts() {
       try {
         const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-        const { count, error } = await supabase
-          .from('players')
-          .select('*', { count: 'exact', head: true })
-          .eq('is_online', true)
-          .gte('last_seen', fiveMinAgo);
+        const [totalRes, onlineRes] = await Promise.all([
+          supabase.from('players').select('*', { count: 'exact', head: true }),
+          supabase
+            .from('players')
+            .select('*', { count: 'exact', head: true })
+            .eq('is_online', true)
+            .gte('last_seen', fiveMinAgo)
+        ]);
 
-        if (error || !count) return 1;
-        return count;
+        const total = totalRes.error || !totalRes.count ? 1 : totalRes.count;
+        const online = onlineRes.error || !onlineRes.count ? 1 : Math.min(total, onlineRes.count);
+        return { total, online };
       } catch (_) {
-        return 1;
+        return { total: 1, online: 1 };
+      }
+    }
+
+    function applyPlayersSummary() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const summaryEl = document.getElementById('online-summary');
+      if (summaryEl) {
+        summaryEl.innerHTML = esc(d.playersSummary(playersStats.total, playersStats.online)).replace(
+          /\(([^)]+)\)/,
+          '<strong>($1)</strong>'
+        );
       }
     }
 
@@ -836,10 +852,9 @@
       if (langUaBtn) langUaBtn.classList.toggle('active', lang === 'ua');
 
       const welcomeTitleEl = document.getElementById('welcome-title');
-      const onlinePrefixEl = document.getElementById('online-prefix');
       const footerCopyEl = document.getElementById('footer-copy');
       if (welcomeTitleEl) welcomeTitleEl.textContent = d.welcome;
-      if (onlinePrefixEl) onlinePrefixEl.textContent = d.onlinePrefix;
+      applyPlayersSummary();
       if (linkSettings) linkSettings.textContent = d.settings;
       if (btnLogout) btnLogout.textContent = d.logout;
       if (footerCopyEl) footerCopyEl.textContent = d.copy;
@@ -909,11 +924,8 @@
     await syncFlightFromSupabase();
     await renderPage();
 
-    const onlineCount = await getOnlinePlayersCount();
-    const onlineCountEl = document.getElementById('online-count');
-    if (onlineCountEl) {
-      onlineCountEl.textContent = String(onlineCount);
-    }
+    playersStats = await getPlayersCounts();
+    applyPlayersSummary();
   </script>
 </body>
 </html>
