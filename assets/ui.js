@@ -33,6 +33,7 @@ const DICT = {
     home: 'Главная',
     chat: 'Чат',
     forum: 'Форум',
+    accountLevels: 'Аккаунт и уровни',
     settings: 'Настройки',
     logout: 'Выход',
     footerCopy: 'Пчелиные Войны • Браузерная RPG',
@@ -54,6 +55,7 @@ const DICT = {
     home: 'Головна',
     chat: 'Чат',
     forum: 'Форум',
+    accountLevels: 'Акаунт і рівні',
     settings: 'Налаштування',
     logout: 'Вихід',
     footerCopy: 'Бджолині Війни • Браузерна RPG',
@@ -500,6 +502,74 @@ function isAllowedForBottomNav(allowList = []) {
   return list.some((file) => path.endsWith(`/${file}`) || path === `/${file}`);
 }
 
+export function mountHolidaySnow(options = {}) {
+  const { enabled = true, count = 18 } = options;
+  if (!enabled) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  if (!document.getElementById('bp-holiday-snow-styles')) {
+    const style = document.createElement('style');
+    style.id = 'bp-holiday-snow-styles';
+    style.textContent = `
+      #bp-holiday-snow {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 60;
+      }
+      .bp-snowflake {
+        position: absolute;
+        top: -28px;
+        color: rgba(235, 246, 255, 0.78);
+        text-shadow: 0 0 6px rgba(130, 195, 255, 0.45);
+        user-select: none;
+        animation-name: bp-snow-fall, bp-snow-sway;
+        animation-timing-function: linear, ease-in-out;
+        animation-iteration-count: infinite, infinite;
+      }
+      @keyframes bp-snow-fall {
+        0% { transform: translate3d(0, -24px, 0); }
+        100% { transform: translate3d(0, 108vh, 0); }
+      }
+      @keyframes bp-snow-sway {
+        0%, 100% { margin-left: -10px; }
+        50% { margin-left: 12px; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  let layer = document.getElementById('bp-holiday-snow');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.id = 'bp-holiday-snow';
+    layer.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(layer);
+  }
+
+  if (layer.dataset.ready === '1') return;
+  layer.dataset.ready = '1';
+
+  const glyphs = ['❄', '❅', '✻', '·'];
+  for (let i = 0; i < count; i += 1) {
+    const flake = document.createElement('span');
+    flake.className = 'bp-snowflake';
+    flake.textContent = glyphs[i % glyphs.length];
+    const size = 11 + ((i * 3) % 10);
+    const left = ((i * 19 + 7) % 98);
+    const fallSec = 7 + ((i * 5) % 8);
+    const swaySec = 2.6 + ((i * 3) % 3);
+    const delay = -((i * 1.7) % fallSec);
+    flake.style.left = `${left}%`;
+    flake.style.fontSize = `${size}px`;
+    flake.style.opacity = String(0.35 + ((i % 5) * 0.12));
+    flake.style.animationDuration = `${fallSec}s, ${swaySec}s`;
+    flake.style.animationDelay = `${delay}s, ${delay * 0.5}s`;
+    layer.appendChild(flake);
+  }
+}
+
 function ensureHudStyles() {
   if (document.getElementById('bp-sticky-hud-styles')) return;
   const style = document.createElement('style');
@@ -773,7 +843,8 @@ export function mountBottomNav(options = {}) {
     { icon: '↩️', label: t('home'), href: `${prefix}game.html` },
     { icon: '✉️', label: t('mail'), href: `${prefix}pages/mail.html` },
     { icon: '💬', label: t('chat'), href: `${prefix}pages/chat.html` },
-    { icon: '📌', label: t('forum'), href: `${prefix}pages/forum.html` }
+    { icon: '📌', label: t('forum'), href: `${prefix}pages/forum.html` },
+    { icon: '👤', label: t('accountLevels'), href: `${prefix}account.html` }
   ];
 
   if (!wrapEl) {
@@ -848,6 +919,7 @@ export async function mountHud(player, options = {}) {
     requireAuth = true,
     hideBottomNav = false,
     bottomNavPages = ALLOWED_BOTTOM_PAGES,
+    holidaySnow = true,
     onLangChange = null
   } = options;
   const prefix = basePrefix();
@@ -869,6 +941,7 @@ export async function mountHud(player, options = {}) {
 
   const lang = getLang();
   ensureHudStyles();
+  mountHolidaySnow({ enabled: holidaySnow });
 
   let activeBuffs = null;
   let unreadCount = 0;
