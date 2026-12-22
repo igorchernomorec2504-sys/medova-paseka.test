@@ -318,7 +318,7 @@
         collectedOk: (amt) => `Собрано ${amt} мёда и получено +5 XP!`,
         frameBoughtOk: (hiveIdx, frames) => `Улей Дадан №${hiveIdx} улучшен до ${frames} рамок!`,
         hiveBoughtOk: (hiveIdx) => `Создан Улей Дадан №${hiveIdx} с 1 рамкой!`,
-        saveErr: 'Не удалось сохранить в базу, проверьте сеть.',
+        saveErr: 'Не удалось сохранить в базу: ',
         mShop: '🛒 Лавка ресурсов',
         mApiary: '🏡 Назад на пасеку',
         mHome: '↩️ На главную'
@@ -355,7 +355,7 @@
         collectedOk: (amt) => `Зібрано ${amt} меду та отримано +5 XP!`,
         frameBoughtOk: (hiveIdx, frames) => `Вулик Дадан №${hiveIdx} покращено до ${frames} рамок!`,
         hiveBoughtOk: (hiveIdx) => `Створено Вулик Дадан №${hiveIdx} з 1 рамкою!`,
-        saveErr: 'Не вдалося зберегти в базу, перевірте мережу.',
+        saveErr: 'Не вдалося зберегти в базу: ',
         mShop: '🛒 Крамниця ресурсів',
         mApiary: '🏡 Назад на пасеку',
         mHome: '↩️ На головну'
@@ -386,11 +386,8 @@
 
     function getFrameCostPerga(hiveIndex, targetFrameNumber) {
       const frameNum = Math.max(2, Math.min(MAX_FRAMES_PER_HIVE, Number(targetFrameNumber) || 2));
-      if (hiveIndex === 0) {
-        return frameNum * 5;
-      }
-      const hiveExtra = (hiveIndex - 1) * 10;
-      return frameNum * 10 + hiveExtra;
+      if (hiveIndex === 0) return frameNum * 5;
+      return frameNum * 10 + (hiveIndex - 1) * 10;
     }
 
     function normalizeHives(rawHives) {
@@ -429,15 +426,20 @@
       } catch (_) {}
     }
 
-    async function persistHiveStateToCloud(state) {
+    async function persistPlayerAndHives(state, extraUpdates = {}) {
       const cleanHives = normalizeHives(state?.hives);
       saveLocalHiveState({ hives: cleanHives });
-      if (!player?.id) return false;
 
       const updates = {
         hives_state: cleanHives,
-        hives_updated_at: new Date().toISOString()
+        hives_updated_at: new Date().toISOString(),
+        ...extraUpdates
       };
+
+      if (!player?.id) {
+        player = { ...player, ...updates };
+        return { ok: true, error: null };
+      }
 
       const { data, error } = await supabase
         .from('players')
@@ -447,23 +449,21 @@
         .maybeSingle();
 
       if (error) {
-        console.warn('Ошибка сохранения состояния ульев в players:', error.message);
-        return false;
+        console.warn('Ошибка сохранения ульев в players:', error.message);
+        return { ok: false, error: error.message };
       }
 
-      if (data) {
-        player = { ...player, ...data };
-      } else {
-        player = { ...player, ...updates };
-      }
-      return true;
+      player = data ? { ...player, ...data } : { ...player, ...updates };
+      try {
+        await mountHud(player, { requireAuth: true });
+      } catch (_) {}
+      return { ok: true, error: null };
     }
 
     async function loadHiveState() {
       const localState = loadLocalHiveState();
       if (!player?.id) return localState || { hives: [] };
 
-      // 1. Основной источник: колонка hives_state в таблице players
       try {
         const { data: row, error } = await supabase
           .from('players')
@@ -484,13 +484,11 @@
         console.warn('Ошибка чтения hives_state из players:', err);
       }
 
-      // 2. Fallback на localStorage с переносом в players
       if (localState && localState.hives.length > 0) {
-        await persistHiveStateToCloud(localState);
+        await persistPlayerAndHives(localState);
         return localState;
       }
 
-      // 3. Одноразовый fallback на старый снимок hive_state из player_history
       try {
         const { data, error } = await supabase
           .from('player_history')
@@ -507,7 +505,7 @@
               : data[0].details;
           if (Array.isArray(det?.hives) && det.hives.length > 0) {
             const migrated = { hives: normalizeHives(det.hives) };
-            await persistHiveStateToCloud(migrated);
+            await persistPlayerAndHives(migrated);
             return migrated;
           }
         }
@@ -554,8 +552,7 @@
       if (stored >= getHiveCap(hive, hiveIndex)) return null;
       const stepMs = HOUR_MS / rate;
       const sinceLast = Math.max(0, nowMs - (hive.lastCollectMs || nowMs));
-      const nextIndex = stored + 1;
-      const targetElapsed = nextIndex * stepMs;
+      const targetElapsed = (stored + 1) * stepMs;
       return Math.max(0, targetElapsed - sinceLast);
     }
 
@@ -564,28 +561,6 @@
       const m = Math.floor(totalSec / 60);
       const s = totalSec % 60;
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    }
-
-    async function persistPlayerResources(updates) {
-      const nextPlayer = { ...player, ...updates };
-      if (player?.id) {
-        const { data, error } = await supabase
-          .from('players')
-          .update(updates)
-          .eq('id', player.id)
-          .select('*')
-          .maybeSingle();
-        if (!error && data) {
-          player = { ...nextPlayer, ...data };
-        } else {
-          player = nextPlayer;
-        }
-      } else {
-        player = nextPlayer;
-      }
-      try {
-        await mountHud(player, { requireAuth: true });
-      } catch (_) {}
     }
 
     async function logHistory(kind, resType, amount, title, details = {}) {
@@ -741,10 +716,13 @@
       try {
         const nextHoney = (Number(player.honey) || 0) + amount;
         const nextTotalHoney = (Number(player.total_honey_looted) || 0) + amount;
-        await persistPlayerResources({
+        hive.lastCollectMs = nowMs;
+
+        const saved = await persistPlayerAndHives(hiveState, {
           honey: nextHoney,
           total_honey_looted: nextTotalHoney
         });
+        if (!saved.ok) return showMsg(`${d.saveErr}${saved.error || ''}`, 'err');
 
         const expResult = await awardPlayerExp(player, 5, { grantLevelRewards: false });
         if (expResult?.player) {
@@ -753,10 +731,6 @@
             await mountHud(player, { requireAuth: true });
           } catch (_) {}
         }
-
-        hive.lastCollectMs = nowMs;
-        const saved = await persistHiveStateToCloud(hiveState);
-        if (!saved) return showMsg(d.saveErr, 'err');
 
         await logHistory('resource', 'honey', amount, d.hiveName(idx + 1), {
           source: 'hive',
@@ -793,16 +767,15 @@
         const nextTotalHoney = (Number(player.total_honey_looted) || 0) + pending;
         const nextPerga = perga - cost;
 
-        await persistPlayerResources({
+        hive.frames += 1;
+        hive.lastCollectMs = nowMs;
+
+        const saved = await persistPlayerAndHives(hiveState, {
           perga: nextPerga,
           honey: nextHoney,
           total_honey_looted: nextTotalHoney
         });
-
-        hive.frames += 1;
-        hive.lastCollectMs = nowMs;
-        const saved = await persistHiveStateToCloud(hiveState);
-        if (!saved) return showMsg(d.saveErr, 'err');
+        if (!saved.ok) return showMsg(`${d.saveErr}${saved.error || ''}`, 'err');
 
         await logHistory('resource', 'perga', -cost, d.hiveName(idx + 1), {
           source: 'hive_frame',
@@ -841,15 +814,15 @@
       busy = true;
       renderAll();
       try {
-        await persistPlayerResources({ perga: perga - price });
         const newHiveNum = hiveState.hives.length + 1;
         hiveState.hives.push({
           id: newHiveNum,
           frames: 1,
           lastCollectMs: Date.now()
         });
-        const saved = await persistHiveStateToCloud(hiveState);
-        if (!saved) return showMsg(d.saveErr, 'err');
+
+        const saved = await persistPlayerAndHives(hiveState, { perga: perga - price });
+        if (!saved.ok) return showMsg(`${d.saveErr}${saved.error || ''}`, 'err');
 
         await logHistory('resource', 'perga', -price, d.hiveName(newHiveNum), {
           source: 'buy_hive',
