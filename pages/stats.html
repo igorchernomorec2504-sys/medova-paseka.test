@@ -147,12 +147,6 @@
       font-weight: 700;
       margin-left: 3px;
     }
-    .hp-regen {
-      color: #5ce68a;
-      font-size: 12px;
-      font-weight: 700;
-      margin-left: 4px;
-    }
     .menu-stack {
       display: flex;
       flex-direction: column;
@@ -218,8 +212,8 @@
         <span class="stat-val" id="val-lck">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>❤️</span><span id="lbl-hp">Здоровье:</span></span>
-        <span class="stat-val" id="val-hp">0/0</span>
+        <span class="stat-label"><span>❤️</span><span id="lbl-hp">Живучесть:</span></span>
+        <span class="stat-val" id="val-hp">0</span>
       </div>
     </section>
 
@@ -341,7 +335,7 @@
         def: 'Защита:',
         spd: 'Скорость:',
         lck: 'Везение:',
-        hp: 'Здоровье:',
+        hp: 'Живучесть:',
         rank: 'Звание:',
         fame: 'Слава:',
         friends: 'Друзья:',
@@ -370,7 +364,7 @@
         def: 'Захист:',
         spd: 'Швидкість:',
         lck: 'Талан:',
-        hp: 'Здоров’я:',
+        hp: 'Живучість:',
         rank: 'Звання:',
         fame: 'Слава:',
         friends: 'Друзі:',
@@ -667,19 +661,15 @@
       }
     }
 
-    function formatHpRegenCountdown(ms) {
-      const totalSec = Math.max(0, Math.ceil(ms / 1000));
-      const m = Math.floor(totalSec / 60);
-      const s = totalSec % 60;
-      return `+10% · ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    }
-
     async function syncHpRegen(nowMs = Date.now(), persist = true) {
-      const hpMax = Math.max(1, Number(player.hp_max ?? 100) || 100);
+      const hpMax = Math.max(
+        1,
+        Number(player.vitality ?? player.endurance ?? player.hp_max ?? 100) || 100
+      );
       let hpCur = Math.max(0, Math.min(hpMax, Number(player.hp_current ?? hpMax) || 0));
 
       if (isForeign) {
-        return { hpCur, hpMax, remainingMs: null };
+        return { hpMax };
       }
 
       if (hpCur >= hpMax) {
@@ -706,7 +696,7 @@
             }
           }
         }
-        return { hpCur: hpMax, hpMax, remainingMs: null };
+        return { hpMax };
       }
 
       let needSave = false;
@@ -751,8 +741,7 @@
         }
       }
 
-      const remainingMs = hpCur >= hpMax ? null : Math.max(0, nextRegenMs - nowMs);
-      return { hpCur, hpMax, remainingMs };
+      return { hpMax };
     }
 
     let wins = 0;
@@ -937,12 +926,7 @@
       document.getElementById('val-spd').innerHTML = formatStatDisplay(baseSpd, totalSpdBonus);
       document.getElementById('val-lck').innerHTML = formatStatDisplay(baseLck, totalLckBonus);
 
-      const hpEl = document.getElementById('val-hp');
-      if (hpState.remainingMs !== null) {
-        hpEl.innerHTML = `${hpState.hpCur}/${hpState.hpMax} <span class="hp-regen">(${formatHpRegenCountdown(hpState.remainingMs)})</span>`;
-      } else {
-        hpEl.textContent = `${hpState.hpCur}/${hpState.hpMax}`;
-      }
+      document.getElementById('val-hp').textContent = String(hpState.hpMax);
 
       document.getElementById('val-rank').textContent = lvlState.title;
       document.getElementById('val-fame').textContent = String(resolvedFame);
