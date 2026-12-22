@@ -109,12 +109,13 @@
     }
     .stat-row {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-start;
       align-items: center;
-      padding: 8px 12px;
+      flex-wrap: wrap;
+      padding: 7px 12px;
       background: #182330;
       border-bottom: 1px solid #223042;
-      gap: 8px;
+      gap: 6px;
     }
     .stat-row.hidden {
       display: none;
@@ -122,7 +123,7 @@
     .stat-label {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       color: #dce7f5;
       font-size: 13px;
     }
@@ -130,7 +131,7 @@
       font-weight: 700;
       color: #ffffff;
       font-size: 13px;
-      text-align: right;
+      text-align: left;
       font-variant-numeric: tabular-nums;
     }
     .stat-val.gold {
@@ -201,23 +202,23 @@
     <div class="sec-head" id="sec-main">Основные параметры</div>
     <section class="stats-list">
       <div class="stat-row">
-        <span class="stat-label"><span>💪</span><span id="lbl-str">Сила</span></span>
+        <span class="stat-label"><span>💪</span><span id="lbl-str">Сила:</span></span>
         <span class="stat-val" id="val-str">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🛡️</span><span id="lbl-def">Защита</span></span>
+        <span class="stat-label"><span>🛡️</span><span id="lbl-def">Защита:</span></span>
         <span class="stat-val" id="val-def">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>💨</span><span id="lbl-spd">Скорость</span></span>
+        <span class="stat-label"><span>💨</span><span id="lbl-spd">Скорость:</span></span>
         <span class="stat-val" id="val-spd">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🍀</span><span id="lbl-lck">Везение</span></span>
+        <span class="stat-label"><span>🍀</span><span id="lbl-lck">Везение:</span></span>
         <span class="stat-val" id="val-lck">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>❤️</span><span id="lbl-hp">Здоровье</span></span>
+        <span class="stat-label"><span>❤️</span><span id="lbl-hp">Здоровье:</span></span>
         <span class="stat-val" id="val-hp">0/0</span>
       </div>
     </section>
@@ -225,27 +226,27 @@
     <div class="sec-head" id="sec-prog">Прогресс и ресурсы</div>
     <section class="stats-list">
       <div class="stat-row">
-        <span class="stat-label"><span>🏅</span><span id="lbl-rank">Звание</span></span>
+        <span class="stat-label"><span>🏅</span><span id="lbl-rank">Звание:</span></span>
         <span class="stat-val gold" id="val-rank">—</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🏆</span><span id="lbl-fame">Слава</span></span>
+        <span class="stat-label"><span>🏆</span><span id="lbl-fame">Слава:</span></span>
         <span class="stat-val gold" id="val-fame">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🤝</span><span id="lbl-friends">Друзья</span></span>
+        <span class="stat-label"><span>🤝</span><span id="lbl-friends">Друзья:</span></span>
         <span class="stat-val gold" id="val-friends">0</span>
       </div>
       <div class="stat-row" id="row-exp">
-        <span class="stat-label"><span>✨</span><span id="lbl-exp">Опыт</span></span>
+        <span class="stat-label"><span>✨</span><span id="lbl-exp">Опыт:</span></span>
         <span class="stat-val gold" id="val-exp">0 XP</span>
       </div>
       <div class="stat-row" id="row-honey">
-        <span class="stat-label"><span>🍯</span><span id="lbl-honey">Мёд</span></span>
+        <span class="stat-label"><span>🍯</span><span id="lbl-honey">Мёд:</span></span>
         <span class="stat-val gold" id="val-honey">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>⚔️</span><span id="lbl-fights">Бои</span></span>
+        <span class="stat-label"><span>⚔️</span><span id="lbl-fights">Бои:</span></span>
         <span class="stat-val gold" id="val-fights">3/3</span>
       </div>
     </section>
@@ -253,27 +254,27 @@
     <div class="sec-head" id="sec-combat">Статистика боёв и трофеев</div>
     <section class="stats-list">
       <div class="stat-row">
-        <span class="stat-label"><span>🏆</span><span id="lbl-wins">Победы</span></span>
+        <span class="stat-label"><span>🏆</span><span id="lbl-wins">Победы:</span></span>
         <span class="stat-val" id="val-wins">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>💀</span><span id="lbl-losses">Поражения</span></span>
+        <span class="stat-label"><span>💀</span><span id="lbl-losses">Поражения:</span></span>
         <span class="stat-val" id="val-losses">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🔥</span><span id="lbl-winrate">Процент побед</span></span>
+        <span class="stat-label"><span>🔥</span><span id="lbl-winrate">Процент побед:</span></span>
         <span class="stat-val" id="val-winrate">0%</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🍯</span><span id="lbl-loot-honey">Добыто мёда</span></span>
+        <span class="stat-label"><span>🍯</span><span id="lbl-loot-honey">Добыто мёда:</span></span>
         <span class="stat-val gold" id="val-loot-honey">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🌼</span><span id="lbl-loot-pollen">Добыто пыльцы</span></span>
+        <span class="stat-label"><span>🌼</span><span id="lbl-loot-pollen">Добыто пыльцы:</span></span>
         <span class="stat-val gold" id="val-loot-pollen">0</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label"><span>🥖</span><span id="lbl-loot-perga">Добыто перги</span></span>
+        <span class="stat-label"><span>🥖</span><span id="lbl-loot-perga">Добыто перги:</span></span>
         <span class="stat-val gold" id="val-loot-perga">0</span>
       </div>
     </section>
@@ -336,23 +337,23 @@
         levelLine: (lvl, title) => (title ? `★ Уровень ${lvl} • ${title}` : `★ Уровень ${lvl}`),
         xpEarned: (cur, next) => `Заработано опыта: <strong>${cur}</strong> / ${next} XP`,
         xpLeft: (left, nextLvl) => `До ${nextLvl}-го уровня осталось: <strong>${left} XP</strong>`,
-        str: 'Сила',
-        def: 'Защита',
-        spd: 'Скорость',
-        lck: 'Везение',
-        hp: 'Здоровье',
-        rank: 'Звание',
-        fame: 'Слава',
-        friends: 'Друзья',
-        exp: 'Опыт',
-        honey: 'Мёд',
-        fights: 'Бои',
-        wins: 'Победы',
-        losses: 'Поражения',
-        winrate: 'Процент побед',
-        lootHoney: 'Добыто мёда',
-        lootPollen: 'Добыто пыльцы',
-        lootPerga: 'Добыто перги',
+        str: 'Сила:',
+        def: 'Защита:',
+        spd: 'Скорость:',
+        lck: 'Везение:',
+        hp: 'Здоровье:',
+        rank: 'Звание:',
+        fame: 'Слава:',
+        friends: 'Друзья:',
+        exp: 'Опыт:',
+        honey: 'Мёд:',
+        fights: 'Бои:',
+        wins: 'Победы:',
+        losses: 'Поражения:',
+        winrate: 'Процент побед:',
+        lootHoney: 'Добыто мёда:',
+        lootPollen: 'Добыто пыльцы:',
+        lootPerga: 'Добыто перги:',
         mAcc: '👤 Аккаунт игрока',
         mInv: '🎒 Инвентарь',
         mHist: '📜 История',
@@ -365,23 +366,23 @@
         levelLine: (lvl, title) => (title ? `★ Рівень ${lvl} • ${title}` : `★ Рівень ${lvl}`),
         xpEarned: (cur, next) => `Зароблено досвіду: <strong>${cur}</strong> / ${next} XP`,
         xpLeft: (left, nextLvl) => `До ${nextLvl}-го рівня залишилось: <strong>${left} XP</strong>`,
-        str: 'Сила',
-        def: 'Захист',
-        spd: 'Швидкість',
-        lck: 'Талан',
-        hp: 'Здоров’я',
-        rank: 'Звання',
-        fame: 'Слава',
-        friends: 'Друзі',
-        exp: 'Досвід',
-        honey: 'Мед',
-        fights: 'Бої',
-        wins: 'Перемоги',
-        losses: 'Поразки',
-        winrate: 'Відсоток перемог',
-        lootHoney: 'Здобуто меду',
-        lootPollen: 'Здобуто пилку',
-        lootPerga: 'Здобуто перги',
+        str: 'Сила:',
+        def: 'Захист:',
+        spd: 'Швидкість:',
+        lck: 'Талан:',
+        hp: 'Здоров’я:',
+        rank: 'Звання:',
+        fame: 'Слава:',
+        friends: 'Друзі:',
+        exp: 'Досвід:',
+        honey: 'Мед:',
+        fights: 'Бої:',
+        wins: 'Перемоги:',
+        losses: 'Поразки:',
+        winrate: 'Відсоток перемог:',
+        lootHoney: 'Здобуто меду:',
+        lootPollen: 'Здобуто пилку:',
+        lootPerga: 'Здобуто перги:',
         mAcc: '👤 Акаунт гравця',
         mInv: '🎒 Інвентар',
         mHist: '📜 Історія',
