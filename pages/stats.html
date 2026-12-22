@@ -230,6 +230,10 @@
         <span class="stat-val gold" id="val-fame">0</span>
       </div>
       <div class="stat-row">
+        <span class="stat-label"><span>🤝</span><span id="lbl-friends">Друзья</span></span>
+        <span class="stat-val gold" id="val-friends">0</span>
+      </div>
+      <div class="stat-row">
         <span class="stat-label"><span>✨</span><span id="lbl-exp">Опыт</span></span>
         <span class="stat-val gold" id="val-exp">0 XP</span>
       </div>
@@ -336,6 +340,7 @@
         hp: 'Здоровье',
         rank: 'Звание',
         fame: 'Слава',
+        friends: 'Друзья',
         exp: 'Опыт',
         honey: 'Мёд',
         fights: 'Бои',
@@ -364,6 +369,7 @@
         hp: 'Здоров’я',
         rank: 'Звання',
         fame: 'Слава',
+        friends: 'Друзі',
         exp: 'Досвід',
         honey: 'Мед',
         fights: 'Бої',
@@ -389,6 +395,7 @@
 
     let player = isForeign ? { id: requestedPlayerId } : { ...currentPlayer };
     let resolvedFame = Math.max(0, Math.floor(Number(player.fame ?? 0) || 0));
+    let resolvedFriendsCount = Math.max(0, Math.floor(Number(player.friends_count ?? 0) || 0));
 
     try {
       if (player.id) {
@@ -429,6 +436,18 @@
           Math.floor(Number(player.fame ?? 0) || 0),
           Math.floor(Number(questFameRow?.progress ?? 0) || 0)
         );
+
+        const { count: relFriendsCount, error: relErr } = await supabase
+          .from('player_relations')
+          .select('*', { count: 'exact', head: true })
+          .eq('player_id', player.id)
+          .eq('relation_type', 'friend');
+
+        if (!relErr && typeof relFriendsCount === 'number') {
+          resolvedFriendsCount = relFriendsCount;
+        } else {
+          resolvedFriendsCount = Math.max(0, Math.floor(Number(player.friends_count ?? 0) || 0));
+        }
       }
     } catch (_) {}
 
@@ -867,6 +886,7 @@
 
       document.getElementById('lbl-rank').textContent = d.rank;
       document.getElementById('lbl-fame').textContent = d.fame;
+      document.getElementById('lbl-friends').textContent = d.friends;
       document.getElementById('lbl-exp').textContent = d.exp;
       document.getElementById('lbl-honey').textContent = d.honey;
       document.getElementById('lbl-fights').textContent = d.fights;
@@ -910,6 +930,7 @@
 
       document.getElementById('val-rank').textContent = lvlState.title;
       document.getElementById('val-fame').textContent = String(resolvedFame);
+      document.getElementById('val-friends').textContent = String(resolvedFriendsCount);
       document.getElementById('val-exp').textContent = `${exp} XP`;
       document.getElementById('val-honey').textContent = String(player.honey ?? 0);
 
