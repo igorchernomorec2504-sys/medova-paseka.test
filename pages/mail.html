@@ -623,31 +623,43 @@
     async function fetchMenuCounts() {
       const localRead = getLocalReadNews();
 
-      const [{ data: newsRows }, { count: unreadPersonal }, { count: incomingReqCount }, { count: friendsCount }] =
-        await Promise.all([
-          supabase
-            .from('messages')
-            .select('id, to_player_id, is_read')
-            .eq('category', 'news')
-            .or(`to_player_id.is.null,to_player_id.eq.${player.id}`),
-          supabase
-            .from('messages')
-            .select('*', { count: 'exact', head: true })
-            .eq('category', 'personal')
-            .eq('to_player_id', player.id)
-            .eq('is_read', false)
-            .eq('deleted_by_recipient', false),
-          supabase
-            .from('player_relations')
-            .select('*', { count: 'exact', head: true })
-            .eq('target_player_id', player.id)
-            .eq('relation_type', 'friend_request'),
-          supabase
-            .from('player_relations')
-            .select('*', { count: 'exact', head: true })
-            .eq('player_id', player.id)
-            .eq('relation_type', 'friend')
-        ]);
+      const [
+        { data: newsRows },
+        { count: unreadPersonal },
+        { count: unreadSupport },
+        { count: incomingReqCount },
+        { count: friendsCount }
+      ] = await Promise.all([
+        supabase
+          .from('messages')
+          .select('id, to_player_id, is_read')
+          .eq('category', 'news')
+          .or(`to_player_id.is.null,to_player_id.eq.${player.id}`),
+        supabase
+          .from('messages')
+          .select('*', { count: 'exact', head: true })
+          .eq('category', 'personal')
+          .eq('to_player_id', player.id)
+          .eq('is_read', false)
+          .eq('deleted_by_recipient', false),
+        supabase
+          .from('messages')
+          .select('*', { count: 'exact', head: true })
+          .eq('category', 'support')
+          .eq('to_player_id', player.id)
+          .eq('is_read', false)
+          .eq('deleted_by_recipient', false),
+        supabase
+          .from('player_relations')
+          .select('*', { count: 'exact', head: true })
+          .eq('target_player_id', player.id)
+          .eq('relation_type', 'friend_request'),
+        supabase
+          .from('player_relations')
+          .select('*', { count: 'exact', head: true })
+          .eq('player_id', player.id)
+          .eq('relation_type', 'friend')
+      ]);
 
       const unreadNews = (newsRows || []).filter((n) => {
         if (n.to_player_id) return !n.is_read;
@@ -657,6 +669,7 @@
       return {
         news: unreadNews,
         personal: unreadPersonal || 0,
+        support: unreadSupport || 0,
         requests: incomingReqCount || 0,
         friends: friendsCount || 0
       };
@@ -676,7 +689,7 @@
         { key: 'starred', icon: '⭐', badge: 0, muted: true },
         { key: 'ignored', icon: '🚫', badge: 0, muted: true },
         { key: 'requests', icon: '📨', badge: counts.requests, muted: false },
-        { key: 'support', icon: '🛠️', badge: 0, muted: true }
+        { key: 'support', icon: '🛠️', badge: counts.support, muted: false, plus: true }
       ];
 
       rootEl.innerHTML = `
@@ -692,7 +705,7 @@
                   <span class="nav-right">
                     ${
                       item.badge > 0
-                        ? `<span class="badge-cnt ${item.muted ? 'muted' : ''}">${item.badge}</span>`
+                        ? `<span class="badge-cnt ${item.muted ? 'muted' : ''}">${item.plus ? `+${item.badge}` : item.badge}</span>`
                         : ''
                     }
                     <span class="nav-arrow">&gt;&gt;</span>
@@ -1282,6 +1295,13 @@
         .order('created_at', { ascending: false })
         .limit(30);
 
+      const visible = (rows || []).filter(isVisibleToMe);
+      const unreadIds = visible.filter((m) => m.to_player_id === player.id && !m.is_read).map((m) => m.id);
+      if (unreadIds.length) {
+        await supabase.from('messages').update({ is_read: true }).in('id', unreadIds);
+        await mountHud(player, { requireAuth: true });
+      }
+
       rootEl.innerHTML = `
         <div class="section-body">
           <form class="card" id="support-form">
@@ -1297,14 +1317,17 @@
 
           <div class="card-title">${d.supportHistory}</div>
           ${
-            !rows || !rows.length
+            !visible.length
               ? `<div class="empty-note">${d.emptyMsgs}</div>`
-              : rows
+              : visible
                   .map((m) => {
                     const isFromMe = m.from_player_id === player.id;
                     return `
-                      <article class="card">
-                        <div class="card-title">${esc(m.title || d.sections.support)}</div>
+                      <article class="card ${!isFromMe && !m.is_read ? 'unread' : ''}">
+                        <div class="card-head">
+                          <div class="card-title">${esc(m.title || d.sections.support)}</div>
+                          <button type="button" class="btn-del-x" data-del-sup="${m.id}" data-mine="${isFromMe ? '1' : '0'}" title="×">×</button>
+                        </div>
                         <div class="card-meta">${isFromMe ? d.fromMe : d.fromAdmin} · ${fmtDate(m.created_at)}</div>
                         <div class="card-body">${esc(m.body)}</div>
                       </article>
@@ -1314,6 +1337,15 @@
           }
         </div>
       `;
+
+      rootEl.querySelectorAll('[data-del-sup]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.dataset.delSup);
+          const patch = btn.dataset.mine === '1' ? { deleted_by_sender: true } : { deleted_by_recipient: true };
+          await supabase.from('messages').update(patch).eq('id', id);
+          await renderSupport();
+        });
+      });
 
       document.getElementById('support-form').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1331,7 +1363,10 @@
           to_player_id: null,
           category: 'support',
           title: title || d.sections.support,
-          body
+          body,
+          is_read: false,
+          deleted_by_sender: false,
+          deleted_by_recipient: false
         });
 
         if (error) {
