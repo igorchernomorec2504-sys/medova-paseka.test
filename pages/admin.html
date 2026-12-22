@@ -193,6 +193,99 @@
       border: 1px dashed #2c4159;
       border-radius: 8px;
     }
+    .thread-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px;
+      background: #182330;
+      border: 1px solid #2a3c52;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .thread-row:hover {
+      border-color: #f6c445;
+      background: #1e2b3b;
+    }
+    .thread-main {
+      min-width: 0;
+    }
+    .thread-nick {
+      font-weight: 700;
+      color: #7cc4ff;
+      font-size: 13px;
+    }
+    .thread-preview {
+      font-size: 11px;
+      color: #9fb0c7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 260px;
+      margin-top: 2px;
+    }
+    .thread-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .badge-cnt {
+      background: #e5484d;
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .chat-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #182330;
+      border: 1px solid #2a3c52;
+      border-radius: 8px;
+    }
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .chat-bubble {
+      border-radius: 8px;
+      padding: 8px 10px;
+      border: 1px solid #2a3c52;
+      background: #182330;
+    }
+    .chat-bubble.admin {
+      background: #1d2f3d;
+      border-color: #4b7496;
+    }
+    .chat-bubble-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: #9fb0c7;
+      margin-bottom: 4px;
+    }
+    .btn-del-x {
+      background: transparent;
+      border: none;
+      color: #ff8c96;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 2px;
+    }
   </style>
 </head>
 <body>
@@ -217,6 +310,7 @@
     const msgEl = document.getElementById('msg-box');
 
     let currentTab = 'gift'; // gift | news | support | players
+    let activeSupportPlayerId = null;
     let timerInterval = null;
 
     function showMsg(text, isError = false) {
@@ -299,6 +393,7 @@
         btn.addEventListener('click', async () => {
           clearMsg();
           currentTab = btn.dataset.tab;
+          if (currentTab !== 'support') activeSupportPlayerId = null;
           await render();
         });
       });
@@ -415,7 +510,6 @@
           return;
         }
 
-        // Закрываем все предыдущие активные подарки, чтобы они не суммировались
         await supabase.from('global_gifts').update({ is_active: false }).eq('is_active', true);
 
         const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
@@ -520,91 +614,198 @@
     }
 
     async function renderSupportTab() {
-      const { data: tickets } = await supabase
+      const { data: rows, error } = await supabase
         .from('messages')
         .select('*')
         .eq('category', 'support')
-        .not('from_player_id', 'is', null)
-        .order('created_at', { ascending: false })
-        .limit(30);
+        .order('created_at', { ascending: true })
+        .limit(300);
 
+      if (error) {
+        showMsg(error.message, true);
+        return;
+      }
+
+      const threadsMap = new Map();
+      (rows || []).forEach((m) => {
+        const isFromPlayer = Boolean(m.from_player_id);
+        const peerId = isFromPlayer ? m.from_player_id : m.to_player_id;
+        if (!peerId) return;
+
+        if (!threadsMap.has(peerId)) {
+          threadsMap.set(peerId, {
+            playerId: peerId,
+            nickname: isFromPlayer ? (m.from_nickname || peerId) : peerId,
+            messages: [],
+            unreadFromPlayer: 0,
+            lastAt: m.created_at,
+            lastBody: m.body
+          });
+        }
+
+        const t = threadsMap.get(peerId);
+        if (isFromPlayer && m.from_nickname) t.nickname = m.from_nickname;
+        t.messages.push(m);
+        t.lastAt = m.created_at;
+        t.lastBody = m.body;
+        if (isFromPlayer && !m.is_read) t.unreadFromPlayer += 1;
+      });
+
+      const threads = Array.from(threadsMap.values()).sort(
+        (a, b) => new Date(b.lastAt).getTime() - new Date(a.lastAt).getTime()
+      );
+
+      // Если открыт конкретный чат с игроком
+      if (activeSupportPlayerId && threadsMap.has(activeSupportPlayerId)) {
+        const thread = threadsMap.get(activeSupportPlayerId);
+
+        const unreadIds = thread.messages
+          .filter((m) => m.from_player_id === activeSupportPlayerId && !m.is_read)
+          .map((m) => m.id);
+        if (unreadIds.length) {
+          await supabase.from('messages').update({ is_read: true }).in('id', unreadIds);
+        }
+
+        rootEl.innerHTML = `
+          ${renderTabs()}
+          <div class="section-body">
+            <div class="chat-bar">
+              <div>
+                <div class="card-title" style="margin-bottom:0;">💬 Чат с ${esc(thread.nickname)}</div>
+                <div class="card-meta" style="margin-bottom:0;">ID: ${esc(thread.playerId)}</div>
+              </div>
+              <div class="actions-row" style="margin-top:0;">
+                <button type="button" class="btn-sm" id="btn-back-threads">← К списку</button>
+                <button type="button" class="btn-sm red" id="btn-del-thread">Удалить чат</button>
+              </div>
+            </div>
+
+            <div class="chat-list">
+              ${thread.messages
+                .map((m) => {
+                  const isAdmin = !m.from_player_id;
+                  return `
+                    <div class="chat-bubble ${isAdmin ? 'admin' : ''}">
+                      <div class="chat-bubble-head">
+                        <strong>${isAdmin ? '🛡️ Администрация' : `👤 ${esc(thread.nickname)}`}</strong>
+                        <span>
+                          ${fmtDate(m.created_at)}
+                          <button type="button" class="btn-del-x" data-del-msg="${m.id}" title="Удалить">×</button>
+                        </span>
+                      </div>
+                      ${m.title ? `<div class="card-meta" style="color:#ffd55a;">${esc(m.title)}</div>` : ''}
+                      <div class="card-body">${esc(m.body)}</div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+
+            <form class="card" id="sup-thread-form">
+              <div class="form-group">
+                <input type="text" class="form-input" id="sup-thread-subj" value="Re: Поддержка" />
+              </div>
+              <div class="form-group">
+                <textarea class="form-textarea" id="sup-thread-body" placeholder="Написать в чат игроку..." required></textarea>
+              </div>
+              <button type="submit" class="btn-submit">Отправить в чат</button>
+            </form>
+          </div>
+        `;
+
+        bindTabs();
+
+        document.getElementById('btn-back-threads').addEventListener('click', async () => {
+          clearMsg();
+          activeSupportPlayerId = null;
+          await renderSupportTab();
+        });
+
+        document.getElementById('btn-del-thread').addEventListener('click', async () => {
+          const ids = thread.messages.map((m) => m.id);
+          if (ids.length) {
+            await supabase.from('messages').delete().in('id', ids);
+          }
+          activeSupportPlayerId = null;
+          showMsg('Чат с игроком удалён.', false);
+          await renderSupportTab();
+        });
+
+        rootEl.querySelectorAll('[data-del-msg]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            await supabase.from('messages').delete().eq('id', Number(btn.dataset.delMsg));
+            await renderSupportTab();
+          });
+        });
+
+        document.getElementById('sup-thread-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          clearMsg();
+          const title = document.getElementById('sup-thread-subj').value.trim() || 'Ответ поддержки';
+          const body = document.getElementById('sup-thread-body').value.trim();
+          if (!body) return;
+
+          const { error: insErr } = await supabase.from('messages').insert({
+            from_player_id: null,
+            from_nickname: 'Администрация',
+            to_player_id: activeSupportPlayerId,
+            category: 'support',
+            title,
+            body,
+            is_read: false,
+            deleted_by_sender: false,
+            deleted_by_recipient: false
+          });
+
+          if (insErr) {
+            showMsg(insErr.message, true);
+            return;
+          }
+
+          showMsg(`Ответ отправлен в чат с ${thread.nickname}!`, false);
+          await renderSupportTab();
+        });
+
+        return;
+      }
+
+      // Список чатов по игрокам
       rootEl.innerHTML = `
         ${renderTabs()}
         <div class="section-body">
           ${
-            !tickets || !tickets.length
+            !threads.length
               ? `<div class="empty-note">Обращений в поддержку пока нет.</div>`
-              : tickets
+              : threads
                   .map(
                     (t) => `
-                      <div class="card">
-                        <div class="card-title">${esc(t.title || 'Обращение')}</div>
-                        <div class="card-meta">От: <strong>${esc(t.from_nickname || t.from_player_id)}</strong> · ${fmtDate(t.created_at)}</div>
-                        <div class="card-body">${esc(t.body)}</div>
-                        <div class="actions-row">
-                          <button type="button" class="btn-sm green" data-reply-sup="${t.from_player_id}" data-reply-nick="${esc(t.from_nickname || 'Игрок')}" data-reply-title="${esc(t.title || '')}">Ответить игроку</button>
-                          <button type="button" class="btn-sm red" data-del-sup="${t.id}">Удалить</button>
+                      <div class="thread-row" data-open-thread="${esc(t.playerId)}">
+                        <div class="thread-main">
+                          <div class="thread-nick">👤 ${esc(t.nickname)}</div>
+                          <div class="thread-preview">${esc(t.lastBody)}</div>
+                        </div>
+                        <div class="thread-right">
+                          ${
+                            t.unreadFromPlayer > 0
+                              ? `<span class="badge-cnt">+${t.unreadFromPlayer}</span>`
+                              : `<span class="card-meta" style="margin-bottom:0;">${fmtDate(t.lastAt)}</span>`
+                          }
+                          <span style="color:#55a6ff; font-weight:700;">&gt;&gt;</span>
                         </div>
                       </div>
                     `
                   )
                   .join('')
           }
-          <form class="card" id="sup-reply-form" style="display:none;">
-            <div class="card-title" id="sup-reply-head">Ответ игроку</div>
-            <input type="hidden" id="sup-to-id" />
-            <div class="form-group">
-              <input type="text" class="form-input" id="sup-reply-subj" />
-            </div>
-            <div class="form-group">
-              <textarea class="form-textarea" id="sup-reply-body" placeholder="Текст ответа от администрации..."></textarea>
-            </div>
-            <button type="submit" class="btn-submit">Отправить ответ</button>
-          </form>
         </div>
       `;
 
       bindTabs();
 
-      rootEl.querySelectorAll('[data-reply-sup]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const form = document.getElementById('sup-reply-form');
-          form.style.display = 'block';
-          document.getElementById('sup-reply-head').textContent = `Ответ для: ${btn.dataset.replyNick}`;
-          document.getElementById('sup-to-id').value = btn.dataset.replySup;
-          document.getElementById('sup-reply-subj').value = `Re: ${btn.dataset.replyTitle || 'Поддержка'}`;
-          document.getElementById('sup-reply-body').focus();
-        });
-      });
-
-      document.getElementById('sup-reply-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        clearMsg();
-        const toId = document.getElementById('sup-to-id').value;
-        const title = document.getElementById('sup-reply-subj').value.trim();
-        const body = document.getElementById('sup-reply-body').value.trim();
-        if (!toId || !body) return;
-
-        const { error } = await supabase.from('messages').insert({
-          from_player_id: null,
-          from_nickname: 'Администрация',
-          to_player_id: toId,
-          category: 'support',
-          title: title || 'Ответ поддержки',
-          body
-        });
-
-        if (error) {
-          showMsg(error.message, true);
-          return;
-        }
-        showMsg('Ответ отправлен игроку в раздел Почта -> Поддержка!', false);
-        document.getElementById('sup-reply-form').style.display = 'none';
-      });
-
-      rootEl.querySelectorAll('[data-del-sup]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          await supabase.from('messages').delete().eq('id', Number(btn.dataset.delSup));
+      rootEl.querySelectorAll('[data-open-thread]').forEach((row) => {
+        row.addEventListener('click', async () => {
+          clearMsg();
+          activeSupportPlayerId = row.dataset.openThread;
           await renderSupportTab();
         });
       });
