@@ -280,6 +280,7 @@
       {
         id: 'small_cube',
         field: 'smallCubeExpiresAt',
+        col: 'druid_small_cube_expires_at',
         cost: 9,
         hours: 48,
         title: { ru: '🎲 Малый боевой куб Друида', ua: '🎲 Малий бойовий куб Друїда' },
@@ -291,6 +292,7 @@
       {
         id: 'small_str',
         field: 'smallStrExpiresAt',
+        col: 'druid_small_str_expires_at',
         cost: 9,
         hours: 48,
         title: { ru: '💪 Малая сила Друида', ua: '💪 Мала сила Друїда' },
@@ -302,6 +304,7 @@
       {
         id: 'small_def',
         field: 'smallDefExpiresAt',
+        col: 'druid_small_def_expires_at',
         cost: 9,
         hours: 48,
         title: { ru: '🛡️ Малая защита Друида', ua: '🛡️ Малий захист Друїда' },
@@ -313,6 +316,7 @@
       {
         id: 'big_cube',
         field: 'bigCubeExpiresAt',
+        col: 'druid_big_cube_expires_at',
         cost: 30,
         hours: 312,
         title: { ru: '🎲 Большой куб друида', ua: '🎲 Великий куб друїда' },
@@ -324,6 +328,7 @@
       {
         id: 'big_str',
         field: 'bigStrExpiresAt',
+        col: 'druid_big_str_expires_at',
         cost: 50,
         hours: 480,
         title: { ru: '💪 Большая сила Друида', ua: '💪 Велика сила Друїда' },
@@ -335,6 +340,7 @@
       {
         id: 'big_def',
         field: 'bigDefExpiresAt',
+        col: 'druid_big_def_expires_at',
         cost: 40,
         hours: 480,
         title: { ru: '🛡️ Большая защита Друида', ua: '🛡️ Великий захист Друїда' },
@@ -399,6 +405,18 @@
     let player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
+    function toMs(val) {
+      if (!val) return 0;
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      const parsed = Date.parse(String(val));
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function toIsoOrNull(ms) {
+      const n = Number(ms) || 0;
+      return n > 0 ? new Date(n).toISOString() : null;
+    }
+
     function getCubeMode(st, nowMs = Date.now()) {
       const bigExp = Number(st?.bigCubeExpiresAt) || 0;
       const smallExp = Number(st?.smallCubeExpiresAt) || 0;
@@ -428,6 +446,35 @@
       };
     }
 
+    function buffsFromPlayerRow(row) {
+      if (!row || typeof row !== 'object') return null;
+      const hasAnyCol =
+        'druid_small_cube_expires_at' in row ||
+        'druid_big_cube_expires_at' in row ||
+        'druid_small_str_expires_at' in row ||
+        'druid_big_str_expires_at' in row ||
+        'druid_small_def_expires_at' in row ||
+        'druid_big_def_expires_at' in row ||
+        'druid_expires_at' in row ||
+        'druid_fights' in row ||
+        'druid_last_fight_tick_ms' in row;
+      if (!hasAnyCol) return null;
+
+      return {
+        fights: Number.isFinite(Number(row.druid_fights))
+          ? Math.max(0, Number(row.druid_fights))
+          : Number(row.battles_left ?? BASE_MAX_FIGHTS),
+        lastFightTickMs: Number(row.druid_last_fight_tick_ms) || Date.now(),
+        druidExpiresAt: toMs(row.druid_expires_at),
+        smallCubeExpiresAt: toMs(row.druid_small_cube_expires_at),
+        bigCubeExpiresAt: toMs(row.druid_big_cube_expires_at),
+        smallStrExpiresAt: toMs(row.druid_small_str_expires_at),
+        bigStrExpiresAt: toMs(row.druid_big_str_expires_at),
+        smallDefExpiresAt: toMs(row.druid_small_def_expires_at),
+        bigDefExpiresAt: toMs(row.druid_big_def_expires_at)
+      };
+    }
+
     function defaultBuffs() {
       const synced = computeSyncedBattleState(player, Date.now(), null);
       return {
@@ -449,13 +496,13 @@
       const st = {
         fights: Number.isFinite(Number(raw.fights)) ? Math.max(0, Number(raw.fights)) : def.fights,
         lastFightTickMs: Number(raw.lastFightTickMs) || def.lastFightTickMs,
-        druidExpiresAt: Number(raw.druidExpiresAt) || 0,
-        smallCubeExpiresAt: Number(raw.smallCubeExpiresAt) || 0,
-        bigCubeExpiresAt: Number(raw.bigCubeExpiresAt) || 0,
-        smallStrExpiresAt: Number(raw.smallStrExpiresAt) || 0,
-        bigStrExpiresAt: Number(raw.bigStrExpiresAt) || 0,
-        smallDefExpiresAt: Number(raw.smallDefExpiresAt) || 0,
-        bigDefExpiresAt: Number(raw.bigDefExpiresAt) || 0
+        druidExpiresAt: toMs(raw.druidExpiresAt),
+        smallCubeExpiresAt: toMs(raw.smallCubeExpiresAt),
+        bigCubeExpiresAt: toMs(raw.bigCubeExpiresAt),
+        smallStrExpiresAt: toMs(raw.smallStrExpiresAt),
+        bigStrExpiresAt: toMs(raw.bigStrExpiresAt),
+        smallDefExpiresAt: toMs(raw.smallDefExpiresAt),
+        bigDefExpiresAt: toMs(raw.bigDefExpiresAt)
       };
       const cap = getCubeMode(st).maxFights;
       st.fights = Math.min(cap, st.fights);
@@ -472,9 +519,8 @@
       };
     }
 
-    function saveBuffsSnapshot(st) {
-      const clean = syncBuffsWithSharedBattleState(st, Date.now());
-      const nowMs = Date.now();
+    function buildDruidPlayerUpdates(st, nowMs = Date.now()) {
+      const clean = syncBuffsWithSharedBattleState(st, nowMs);
       const cube = getCubeMode(clean, nowMs);
       const anyActive =
         cube.mode !== 'none' ||
@@ -482,6 +528,7 @@
         clean.bigStrExpiresAt > nowMs ||
         clean.smallDefExpiresAt > nowMs ||
         clean.bigDefExpiresAt > nowMs;
+
       const maxExp = Math.max(
         clean.smallCubeExpiresAt,
         clean.bigCubeExpiresAt,
@@ -491,57 +538,142 @@
         clean.bigDefExpiresAt
       );
       clean.druidExpiresAt = anyActive ? maxExp : 0;
+
+      const synced = computeSyncedBattleState(
+        {
+          ...player,
+          battles_left: clean.fights,
+          druid_active: anyActive
+        },
+        nowMs,
+        clean
+      );
+
+      const updates = {
+        druid_small_cube_expires_at: toIsoOrNull(clean.smallCubeExpiresAt),
+        druid_big_cube_expires_at: toIsoOrNull(clean.bigCubeExpiresAt),
+        druid_small_str_expires_at: toIsoOrNull(clean.smallStrExpiresAt),
+        druid_big_str_expires_at: toIsoOrNull(clean.bigStrExpiresAt),
+        druid_small_def_expires_at: toIsoOrNull(clean.smallDefExpiresAt),
+        druid_big_def_expires_at: toIsoOrNull(clean.bigDefExpiresAt),
+        druid_expires_at: toIsoOrNull(clean.druidExpiresAt),
+        druid_fights: synced.battlesLeft,
+        druid_last_fight_tick_ms: Number(clean.lastFightTickMs) || nowMs
+      };
+
+      if ('battles_left' in player) updates.battles_left = synced.battlesLeft;
+      if ('fights_left' in player) updates.fights_left = synced.battlesLeft;
+      if ('battles_reset_at' in player) {
+        updates.battles_reset_at = synced.nextRegenAt
+          ? new Date(synced.nextRegenAt).toISOString()
+          : null;
+      }
+      if ('druid_active' in player) updates.druid_active = anyActive;
+
+      return { clean, synced, updates };
+    }
+
+    function saveBuffsSnapshot(st) {
+      const { clean, synced } = buildDruidPlayerUpdates(st, Date.now());
       saveLocalDruidBuffs(player.id, clean);
+      saveLocalBattleState(player.id, synced.battlesLeft, synced.nextRegenAt);
       return clean;
     }
 
-    async function persistBuffsToCloud(st) {
-      const clean = saveBuffsSnapshot(st);
-      if (!player?.id) return { ok: false, error: 'No player id' };
+    async function persistBuffsToPlayers(st) {
+      const nowMs = Date.now();
+      const { clean, synced, updates } = buildDruidPlayerUpdates(st, nowMs);
+      saveLocalDruidBuffs(player.id, clean);
+      saveLocalBattleState(player.id, synced.battlesLeft, synced.nextRegenAt);
 
-      try {
-        const { error } = await supabase.from('player_history').insert({
-          player_id: player.id,
-          kind: 'druid_buffs',
-          res_type: 'perga',
-          amount: clean.fights,
-          title: 'Друид',
-          druid_buffs: clean
-        });
-        if (error) return { ok: false, error: error.message };
-        return { ok: true, error: null };
-      } catch (e) {
-        return { ok: false, error: e?.message || String(e) };
+      if (!player?.id) return { ok: false, error: 'No player id', clean };
+
+      const { data, error } = await supabase
+        .from('players')
+        .update(updates)
+        .eq('id', player.id)
+        .select('*')
+        .maybeSingle();
+
+      if (error) {
+        return { ok: false, error: error.message, clean };
       }
+      if (data) {
+        player = { ...player, ...data };
+      } else {
+        player = { ...player, ...updates };
+      }
+      try {
+        await mountHud(player, { requireAuth: true });
+      } catch (_) {}
+
+      return { ok: true, error: null, clean };
     }
 
     async function loadBuffs() {
       const localSt = getLocalDruidBuffs(player?.id);
-      if (!player?.id) return syncBuffsWithSharedBattleState(localSt || defaultBuffs());
 
-      try {
-        const { data, error } = await supabase
-          .from('player_history')
-          .select('druid_buffs, created_at')
-          .eq('player_id', player.id)
-          .eq('kind', 'druid_buffs')
-          .not('druid_buffs', 'is', null)
-          .order('created_at', { ascending: false })
-          .order('id', { ascending: false })
-          .limit(1);
+      // 1. Пробуем прочитать свежую строку игрока из таблицы players
+      if (player?.id) {
+        try {
+          const { data: row, error } = await supabase
+            .from('players')
+            .select('*')
+            .eq('id', player.id)
+            .maybeSingle();
+          if (!error && row) {
+            player = { ...player, ...row };
+            const fromCols = buffsFromPlayerRow(row);
+            if (fromCols) {
+              const hasAnyValue =
+                fromCols.druidExpiresAt > 0 ||
+                fromCols.smallCubeExpiresAt > 0 ||
+                fromCols.bigCubeExpiresAt > 0 ||
+                fromCols.smallStrExpiresAt > 0 ||
+                fromCols.bigStrExpiresAt > 0 ||
+                fromCols.smallDefExpiresAt > 0 ||
+                fromCols.bigDefExpiresAt > 0 ||
+                row.druid_last_fight_tick_ms != null;
 
-        if (!error && Array.isArray(data) && data.length > 0 && data[0].druid_buffs) {
-          const rawBuffs =
-            typeof data[0].druid_buffs === 'string'
-              ? JSON.parse(data[0].druid_buffs)
-              : data[0].druid_buffs;
-          const cloudSt = syncBuffsWithSharedBattleState(rawBuffs);
-          saveLocalDruidBuffs(player.id, cloudSt);
-          return cloudSt;
-        }
-      } catch (_) {}
+              if (hasAnyValue) {
+                const synced = syncBuffsWithSharedBattleState(fromCols);
+                saveLocalDruidBuffs(player.id, synced);
+                return synced;
+              }
+            }
+          }
+        } catch (_) {}
+      }
 
-      return syncBuffsWithSharedBattleState(localSt || defaultBuffs());
+      // 2. Fallback на localStorage
+      if (localSt) {
+        return syncBuffsWithSharedBattleState(localSt);
+      }
+
+      // 3. Одноразовый fallback на старый снимок в player_history (для совместимости)
+      if (player?.id) {
+        try {
+          const { data, error } = await supabase
+            .from('player_history')
+            .select('druid_buffs, created_at')
+            .eq('player_id', player.id)
+            .eq('kind', 'druid_buffs')
+            .not('druid_buffs', 'is', null)
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+            .limit(1);
+
+          if (!error && Array.isArray(data) && data.length > 0 && data[0].druid_buffs) {
+            const rawBuffs =
+              typeof data[0].druid_buffs === 'string'
+                ? JSON.parse(data[0].druid_buffs)
+                : data[0].druid_buffs;
+            return syncBuffsWithSharedBattleState(rawBuffs);
+          }
+        } catch (_) {}
+      }
+
+      return syncBuffsWithSharedBattleState(defaultBuffs());
     }
 
     let buffs = syncBuffsWithSharedBattleState(await loadBuffs());
@@ -569,45 +701,6 @@
       try {
         await mountHud(player, { requireAuth: true });
       } catch (_) {}
-    }
-
-    async function syncPlayerBattlesAndActiveFlag(st, nowMs = Date.now()) {
-      const cube = getCubeMode(st, nowMs);
-      const anyActive =
-        cube.mode !== 'none' ||
-        st.smallStrExpiresAt > nowMs ||
-        st.bigStrExpiresAt > nowMs ||
-        st.smallDefExpiresAt > nowMs ||
-        st.bigDefExpiresAt > nowMs;
-
-      const synced = computeSyncedBattleState(
-        {
-          ...player,
-          battles_left: st.fights,
-          druid_active: anyActive
-        },
-        nowMs,
-        st
-      );
-
-      saveLocalBattleState(player.id, synced.battlesLeft, synced.nextRegenAt);
-
-      const updates = {};
-      if ('battles_left' in player) updates.battles_left = synced.battlesLeft;
-      if ('fights_left' in player) updates.fights_left = synced.battlesLeft;
-      if ('battles_reset_at' in player) {
-        updates.battles_reset_at = synced.nextRegenAt
-          ? new Date(synced.nextRegenAt).toISOString()
-          : null;
-      }
-      if ('druid_active' in player) updates.druid_active = anyActive;
-
-      if (Object.keys(updates).length > 0) {
-        await updatePlayer(updates);
-      } else {
-        player = { ...player, ...updates };
-        refreshHudBattleDisplay(player, nowMs, st);
-      }
     }
 
     function formatRemaining(ms) {
@@ -730,8 +823,8 @@
         }
 
         buffs = syncBuffsWithSharedBattleState(buffs, nowMs);
-        await syncPlayerBattlesAndActiveFlag(buffs, nowMs);
-        const saved = await persistBuffsToCloud(buffs);
+        const saved = await persistBuffsToPlayers(buffs);
+        buffs = saved.clean || buffs;
 
         const title = item.title[lang] || item.title.ru;
         const msgText = wasActive ? d.extendedOk(title, item.hours) : d.boughtOk(title, item.hours);
@@ -746,8 +839,8 @@
       }
     });
 
-    await syncPlayerBattlesAndActiveFlag(buffs, Date.now());
-    await persistBuffsToCloud(buffs);
+    const initialSave = await persistBuffsToPlayers(buffs);
+    buffs = initialSave.clean || buffs;
     renderAll();
     setInterval(() => {
       if (!busy) renderAll();
