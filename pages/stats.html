@@ -147,6 +147,17 @@
       font-weight: 700;
       margin-left: 3px;
     }
+    .hp-sub {
+      color: #c5d4e8;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+    .hp-regen {
+      color: #5ce68a;
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: 4px;
+    }
     .menu-stack {
       display: flex;
       flex-direction: column;
@@ -661,15 +672,27 @@
       }
     }
 
+    function formatHpRegenCountdown(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `+10% · ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function resolveVitalityStat(hpMax) {
+      const rawVit = player.vitality ?? player.endurance ?? player.stamina;
+      if (rawVit !== undefined && rawVit !== null && rawVit !== '') {
+        return Math.max(1, Math.floor(Number(rawVit) || 1));
+      }
+      return Math.max(1, Math.round(hpMax / 10));
+    }
+
     async function syncHpRegen(nowMs = Date.now(), persist = true) {
-      const hpMax = Math.max(
-        1,
-        Number(player.vitality ?? player.endurance ?? player.hp_max ?? 100) || 100
-      );
+      const hpMax = Math.max(1, Number(player.hp_max ?? 100) || 100);
       let hpCur = Math.max(0, Math.min(hpMax, Number(player.hp_current ?? hpMax) || 0));
 
       if (isForeign) {
-        return { hpMax };
+        return { hpCur, hpMax, remainingMs: null };
       }
 
       if (hpCur >= hpMax) {
@@ -696,7 +719,7 @@
             }
           }
         }
-        return { hpMax };
+        return { hpCur: hpMax, hpMax, remainingMs: null };
       }
 
       let needSave = false;
@@ -741,7 +764,8 @@
         }
       }
 
-      return { hpMax };
+      const remainingMs = hpCur >= hpMax ? null : Math.max(0, nextRegenMs - nowMs);
+      return { hpCur, hpMax, remainingMs };
     }
 
     let wins = 0;
@@ -811,6 +835,9 @@
     }
 
     function formatStatDisplay(baseVal, bonusVal) {
+      if (isForeign) {
+        return `${baseVal}`;
+      }
       if (bonusVal > 0) {
         return `${baseVal} <span class="druid-bonus">(+${bonusVal})</span>`;
       }
@@ -833,6 +860,7 @@
       const baseDef = Number(player.defense ?? player.power ?? 5);
       const baseSpd = Number(player.speed ?? 5);
       const baseLck = Number(player.luck ?? 0);
+      const vitalityVal = resolveVitalityStat(hpState.hpMax);
 
       const druidBonuses = getActiveDruidBonuses(baseStr, baseDef, nowMs);
       const eqTotals = getEquippedTotals();
@@ -926,7 +954,16 @@
       document.getElementById('val-spd').innerHTML = formatStatDisplay(baseSpd, totalSpdBonus);
       document.getElementById('val-lck').innerHTML = formatStatDisplay(baseLck, totalLckBonus);
 
-      document.getElementById('val-hp').textContent = String(hpState.hpMax);
+      const hpEl = document.getElementById('val-hp');
+      if (isForeign) {
+        hpEl.textContent = String(vitalityVal);
+      } else {
+        const regenPart =
+          hpState.remainingMs !== null
+            ? ` <span class="hp-regen">(${formatHpRegenCountdown(hpState.remainingMs)})</span>`
+            : '';
+        hpEl.innerHTML = `${vitalityVal} <span class="hp-sub">(${hpState.hpCur}/${hpState.hpMax})</span>${regenPart}`;
+      }
 
       document.getElementById('val-rank').textContent = lvlState.title;
       document.getElementById('val-fame').textContent = String(resolvedFame);
