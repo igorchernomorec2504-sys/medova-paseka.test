@@ -44,6 +44,9 @@ const DICT = {
     perga: 'Перга',
     battles: 'Бои',
     clock: 'Время',
+    searchPlaceholder: 'Братство: поиск по нику или ID...',
+    searchBtn: 'Найти',
+    searchNotFound: 'Аккаунт не найден',
     attackAlert: '⚔️ На вас напали! Посмотреть в истории',
     newEventsAlert: '★ Произошли новые события',
     questReadyAlert: '📋 Доступна награда за задание'
@@ -66,6 +69,9 @@ const DICT = {
     perga: 'Перга',
     battles: 'Бої',
     clock: 'Час',
+    searchPlaceholder: 'Братство: пошук за ніком або ID...',
+    searchBtn: 'Знайти',
+    searchNotFound: 'Акаунт не знайдено',
     attackAlert: '⚔️ На вас напали! Переглянути в історії',
     newEventsAlert: '★ Відбулися нові події',
     questReadyAlert: '📋 Доступна нагорода за завдання'
@@ -674,10 +680,48 @@ function ensureHudStyles() {
       justify-content: center;
       gap: 9px;
     }
-    .bp-hud-row + .bp-hud-row {
+    .bp-hud-row.time-search-row {
       margin-top: 6px;
       color: #b4c4d8;
-      font-size: 13px;
+      font-size: 12px;
+      gap: 6px;
+    }
+    .bp-hud-search-form {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+      min-width: 180px;
+      max-width: 280px;
+    }
+    .bp-hud-search-input {
+      flex: 1;
+      min-width: 0;
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid #354961;
+      background: #101720;
+      color: #eef3fa;
+      font-size: 11px;
+    }
+    .bp-hud-search-btn {
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid #486485;
+      background: #223449;
+      color: #ffd55a;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .bp-hud-search-btn:hover {
+      background: #2d445f;
+    }
+    .bp-hud-search-status {
+      font-size: 11px;
+      color: #ff9ca6;
+      white-space: nowrap;
     }
     .bp-hud-item {
       display: inline-flex;
@@ -811,14 +855,17 @@ function ensureHudStyles() {
 export async function getUnreadMailCount(playerId) {
   if (!playerId) return 0;
   try {
-    const { count, error } = await supabase
+    const { data, error } = await supabase
       .from('messages')
-      .select('*', { count: 'exact', head: true })
+      .select('id, from_player_id, to_player_id, is_read, deleted_by_sender, deleted_by_recipient')
       .eq('to_player_id', playerId)
       .eq('is_read', false);
 
-    if (error) return 0;
-    return count || 0;
+    if (error || !Array.isArray(data)) return 0;
+    return data.filter((m) => {
+      if (m.from_player_id === playerId) return !m.deleted_by_sender;
+      return !m.deleted_by_recipient;
+    }).length;
   } catch (_) {
     return 0;
   }
@@ -936,6 +983,33 @@ function renderAlertStrips(alerts, prefix) {
   return alertStrips.length ? `<div class="bp-hud-alerts">${alertStrips.join('')}</div>` : '';
 }
 
+async function findPlayerByQuery(rawQuery) {
+  const q = String(rawQuery || '').trim();
+  if (!q) return null;
+
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q);
+  if (isUuid) {
+    const { data } = await supabase.from('players').select('id, nickname').eq('id', q).maybeSingle();
+    if (data) return data;
+  }
+
+  const { data: exactNick } = await supabase
+    .from('players')
+    .select('id, nickname')
+    .ilike('nickname', q)
+    .limit(1)
+    .maybeSingle();
+  if (exactNick) return exactNick;
+
+  const { data: partialNick } = await supabase
+    .from('players')
+    .select('id, nickname')
+    .ilike('nickname', `%${q}%`)
+    .limit(1)
+    .maybeSingle();
+  return partialNick || null;
+}
+
 export async function mountHud(player, options = {}) {
   const {
     requireAuth = true,
@@ -1007,7 +1081,9 @@ export async function mountHud(player, options = {}) {
           <a href="${prefix}pages/mail.html" class="bp-hud-mail" id="bp-hud-mail-link" title="${t('mail')}">✉️</a>
           <a href="${prefix}account.html" class="bp-hud-nick">${nick}</a>
         </span>
-        <span class="bp-hud-item" title="${t('lvl')}">⭐ <span id="bp-hud-lvl">${levelState.level}</span></span>
+        <span class="bp-hud-item" title="${t('lvl')}">
+          <a href="${prefix}account.html" class="bp-hud-link">⭐ <span id="bp-hud-lvl">${levelState.level}</span></a>
+        </span>
         <span class="bp-hud-item" title="${t('hp')}">
           <a href="${prefix}pages/stats.html" class="bp-hud-link">❤️ <span id="bp-hud-hp">${hpText}</span></a>
         </span>
@@ -1018,11 +1094,32 @@ export async function mountHud(player, options = {}) {
           <a href="${prefix}pages/battles.html" class="bp-hud-link">⚔️ <span id="bp-hud-battles">${battlesLeft}/${maxBattles}</span></a><span id="bp-hud-regen" class="bp-hud-regen">${regenText ? ` (${regenText})` : ''}</span>
         </span>
       </div>
-      <div class="bp-hud-row">
+      <div class="bp-hud-row time-search-row">
         <span class="bp-hud-item" title="${t('clock')}">🕒 <span id="bp-hud-clock">${formatClock(new Date())}</span></span>
+        <form class="bp-hud-search-form" id="bp-hud-search-form">
+          <input type="text" class="bp-hud-search-input" id="bp-hud-search-input" placeholder="${t('searchPlaceholder')}" />
+          <button type="submit" class="bp-hud-search-btn">${t('searchBtn')}</button>
+        </form>
+        <span class="bp-hud-search-status" id="bp-hud-search-status"></span>
       </div>
     </div>
   `;
+
+  const searchForm = document.getElementById('bp-hud-search-form');
+  const searchInput = document.getElementById('bp-hud-search-input');
+  const searchStatus = document.getElementById('bp-hud-search-status');
+  if (searchForm && searchInput) {
+    searchForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (searchStatus) searchStatus.textContent = '';
+      const found = await findPlayerByQuery(searchInput.value);
+      if (!found) {
+        if (searchStatus) searchStatus.textContent = t('searchNotFound');
+        return;
+      }
+      window.location.href = `${prefix}account.html?player_id=${encodeURIComponent(found.id)}`;
+    });
+  }
 
   mountBottomNav({ hide: hideBottomNav, pages: bottomNavPages, onLangChange });
 
