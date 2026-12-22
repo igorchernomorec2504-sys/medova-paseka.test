@@ -36,6 +36,12 @@
       font-size: 17px;
       font-weight: 700;
       color: #ffffff;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .hero-name:hover {
+      color: #ffd55a;
+      text-decoration: underline;
     }
     .hero-badge {
       display: inline-block;
@@ -47,6 +53,11 @@
       border: 1px solid rgba(246, 196, 69, 0.35);
       border-radius: 999px;
       padding: 2px 9px;
+    }
+    .hero-badge.friend {
+      color: #8ef0b6;
+      background: rgba(47, 111, 78, 0.25);
+      border-color: rgba(94, 230, 119, 0.45);
     }
     .avatar-box {
       width: 148px;
@@ -154,6 +165,12 @@
       background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
       color: #ffd55a;
     }
+    .menu-item.danger {
+      color: #ff9ca6;
+    }
+    .menu-item.danger:hover {
+      color: #ffc2c8;
+    }
     .menu-item.hidden {
       display: none;
     }
@@ -202,7 +219,8 @@
 <body>
   <div class="page-shell">
     <section class="hero-top">
-      <div class="hero-name" id="acc-nick">Игрок</div>
+      <a class="hero-name" id="acc-nick" href="./account.html">Игрок</a>
+      <br />
       <div class="hero-badge" id="acc-foreign-badge" style="display:none;"></div>
       <div class="avatar-box">
         <img id="acc-avatar-img" class="avatar-img" alt="Avatar" />
@@ -226,7 +244,15 @@
 
     <nav class="menu-stack">
       <a class="menu-item hidden" id="m-friend-btn" role="button" tabindex="0">
-        <span class="menu-left"><span>🤝</span> <span id="m-friend">Добавить в друзья</span></span>
+        <span class="menu-left"><span id="m-friend-icon">🤝</span> <span id="m-friend">Добавить в друзья</span></span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item hidden" id="m-star-btn" role="button" tabindex="0">
+        <span class="menu-left"><span>📌</span> <span id="m-star">Отметить</span></span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
+      <a class="menu-item hidden" id="m-ignore-btn" role="button" tabindex="0">
+        <span class="menu-left"><span>🚫</span> <span id="m-ignore">Игнорировать</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
       <a class="menu-item hidden" id="m-attack-link" href="./pages/battles.html">
@@ -268,6 +294,7 @@
     const I18N = {
       ru: {
         foreignBadge: 'Профиль соперника',
+        statusFriend: 'Статус: Друг',
         notFound: 'Игрок не найден.',
         id: (val) => `ID: ${val}`,
         online: 'Сейчас играет',
@@ -279,9 +306,14 @@
         defaultApiary: 'не создана',
         title: (t) => `Звание: ${t}`,
         glory: (g) => `Слава: ${g}`,
-        mFriend: 'Добавить в друзья',
+        mFriendAdd: 'Добавить в друзья',
+        mFriendRemove: 'Удалить из друзей',
         mFriendSent: 'Заявка отправлена',
-        mFriendAlready: 'Уже в друзьях / заявка есть',
+        mFriendIncoming: 'Принять заявку в друзья',
+        mStarAdd: 'Отметить',
+        mStarRemove: 'Убрать из отмеченных',
+        mIgnoreAdd: 'Игнорировать',
+        mIgnoreRemove: 'Убрать из игнора',
         mAttack: 'Напасть',
         mGift: 'Подарить подарок',
         mAvatar: 'Аватар',
@@ -292,11 +324,17 @@
         mBackArena: 'К арене',
         mBack: 'Назад',
         friendOk: 'Заявка в друзья отправлена!',
-        friendExists: 'Вы уже друзья или заявка уже отправлена.',
-        friendErr: 'Не удалось отправить заявку в друзья.'
+        friendAccepted: 'Игрок добавлен в друзья!',
+        friendRemoved: 'Игрок удалён из друзей.',
+        friendErr: 'Не удалось обновить статус дружбы.',
+        starAdded: 'Игрок добавлен в отмеченные.',
+        starRemoved: 'Игрок убран из отмеченных.',
+        ignoreAdded: 'Игрок добавлен в игнорируемые.',
+        ignoreRemoved: 'Игрок убран из игнорируемых.'
       },
       ua: {
         foreignBadge: 'Профіль суперника',
+        statusFriend: 'Статус: Друг',
         notFound: 'Гравця не знайдено.',
         id: (val) => `ID: ${val}`,
         online: 'Зараз грає',
@@ -308,21 +346,31 @@
         defaultApiary: 'не створена',
         title: (t) => `Звання: ${t}`,
         glory: (g) => `Слава: ${g}`,
-        mFriend: 'Додати в друзі',
+        mFriendAdd: 'Додати в друзі',
+        mFriendRemove: 'Видалити з друзів',
         mFriendSent: 'Заявку надіслано',
-        mFriendAlready: 'Вже в друзях / заявка є',
+        mFriendIncoming: 'Прийняти заявку в друзі',
+        mStarAdd: 'Відмітити',
+        mStarRemove: 'Прибрати з відмічених',
+        mIgnoreAdd: 'Ігнорувати',
+        mIgnoreRemove: 'Прибрати з ігнору',
         mAttack: 'Напасти',
         mGift: 'Подарувати подарунок',
         mAvatar: 'Аватар',
         mStats: 'Характеристики',
-        mTraining: 'Тренировка',
+        mTraining: 'Тренування',
         mMail: 'Повідомлення',
         mWriteToPlayer: 'Написати повідомлення',
         mBackArena: 'До арени',
         mBack: 'Назад',
         friendOk: 'Заявку в друзі надіслано!',
-        friendExists: 'Ви вже друзі або заявка вже надіслана.',
-        friendErr: 'Не вдалося надіслати заявку в друзі.'
+        friendAccepted: 'Гравця додано в друзі!',
+        friendRemoved: 'Гравця видалено з друзів.',
+        friendErr: 'Не вдалося оновити статус дружби.',
+        starAdded: 'Гравця додано до відмічених.',
+        starRemoved: 'Гравця прибрано з відмічених.',
+        ignoreAdded: 'Гравця додано до ігнорованих.',
+        ignoreRemoved: 'Гравця прибрано з ігнорованих.'
       }
     };
 
@@ -395,7 +443,9 @@
     }
 
     if (notFound) {
-      document.getElementById('acc-nick').textContent = '—';
+      const nickEl = document.getElementById('acc-nick');
+      nickEl.textContent = '—';
+      nickEl.removeAttribute('href');
       document.getElementById('acc-status-list').style.display = 'none';
       const nfEl = document.getElementById('acc-not-found');
       nfEl.textContent = d.notFound;
@@ -449,7 +499,9 @@
       const gloryVal = await resolvePlayerFame(profilePlayer);
       const isOnline = isForeign ? Boolean(profilePlayer.is_online) : true;
 
-      document.getElementById('acc-nick').textContent = profilePlayer.nickname || profilePlayer.username || 'Игрок';
+      const nickEl = document.getElementById('acc-nick');
+      nickEl.textContent = profilePlayer.nickname || profilePlayer.username || 'Игрок';
+      nickEl.href = `./account.html?player_id=${encodeURIComponent(profilePlayer.id)}`;
       document.getElementById('acc-rank').textContent = state.title;
 
       const foreignBadge = document.getElementById('acc-foreign-badge');
@@ -483,6 +535,11 @@
 
       const friendBtn = document.getElementById('m-friend-btn');
       const friendLabel = document.getElementById('m-friend');
+      const friendIcon = document.getElementById('m-friend-icon');
+      const starBtn = document.getElementById('m-star-btn');
+      const starLabel = document.getElementById('m-star');
+      const ignoreBtn = document.getElementById('m-ignore-btn');
+      const ignoreLabel = document.getElementById('m-ignore');
       const attackLink = document.getElementById('m-attack-link');
       const giftLink = document.getElementById('m-gift-link');
       const statsLink = document.getElementById('m-stats-link');
@@ -494,10 +551,11 @@
         document.getElementById('m-training-link').classList.add('hidden');
 
         friendBtn.classList.remove('hidden');
+        starBtn.classList.remove('hidden');
+        ignoreBtn.classList.remove('hidden');
         attackLink.classList.remove('hidden');
         giftLink.classList.remove('hidden');
 
-        friendLabel.textContent = d.mFriend;
         document.getElementById('m-attack').textContent = d.mAttack;
         document.getElementById('m-gift').textContent = d.mGift;
 
@@ -510,54 +568,169 @@
         backLink.href = './pages/battles.html';
         document.getElementById('m-back').textContent = d.mBackArena;
 
-        let friendBusy = false;
-        const sendFriendRequest = async () => {
-          if (friendBusy) return;
-          friendBusy = true;
-          try {
-            const { data: existing } = await supabase
-              .from('friends')
-              .select('id, status')
-              .or(
-                `and(requester_id.eq.${currentPlayer.id},addressee_id.eq.${profilePlayer.id}),and(requester_id.eq.${profilePlayer.id},addressee_id.eq.${currentPlayer.id})`
-              )
-              .limit(1)
-              .maybeSingle();
+        let relState = {
+          isFriend: false,
+          hasOutgoingReq: false,
+          hasIncomingReq: false,
+          incomingReqId: null,
+          isStarred: false,
+          isIgnored: false
+        };
 
-            if (existing) {
-              friendLabel.textContent = d.mFriendAlready;
-              showToast(d.friendExists, 'ok');
-              return;
+        const loadRelations = async () => {
+          const { data: rows } = await supabase
+            .from('player_relations')
+            .select('id, player_id, target_player_id, relation_type')
+            .or(
+              `and(player_id.eq.${currentPlayer.id},target_player_id.eq.${profilePlayer.id}),and(player_id.eq.${profilePlayer.id},target_player_id.eq.${currentPlayer.id})`
+            );
+
+          relState = {
+            isFriend: false,
+            hasOutgoingReq: false,
+            hasIncomingReq: false,
+            incomingReqId: null,
+            isStarred: false,
+            isIgnored: false
+          };
+
+          (rows || []).forEach((r) => {
+            if (r.player_id === currentPlayer.id && r.target_player_id === profilePlayer.id) {
+              if (r.relation_type === 'friend') relState.isFriend = true;
+              if (r.relation_type === 'friend_request') relState.hasOutgoingReq = true;
+              if (r.relation_type === 'starred') relState.isStarred = true;
+              if (r.relation_type === 'ignored') relState.isIgnored = true;
+            } else if (r.player_id === profilePlayer.id && r.target_player_id === currentPlayer.id) {
+              if (r.relation_type === 'friend') relState.isFriend = true;
+              if (r.relation_type === 'friend_request') {
+                relState.hasIncomingReq = true;
+                relState.incomingReqId = r.id;
+              }
             }
+          });
 
-            const { error: insErr } = await supabase
-              .from('friends')
-              .insert({
-                requester_id: currentPlayer.id,
-                addressee_id: profilePlayer.id,
-                status: 'pending'
-              });
+          if (relState.isFriend) {
+            foreignBadge.textContent = d.statusFriend;
+            foreignBadge.classList.add('friend');
+            friendIcon.textContent = '💔';
+            friendLabel.textContent = d.mFriendRemove;
+            friendBtn.classList.add('danger');
+          } else if (relState.hasIncomingReq) {
+            foreignBadge.textContent = d.foreignBadge;
+            foreignBadge.classList.remove('friend');
+            friendIcon.textContent = '✅';
+            friendLabel.textContent = d.mFriendIncoming;
+            friendBtn.classList.remove('danger');
+          } else if (relState.hasOutgoingReq) {
+            foreignBadge.textContent = d.foreignBadge;
+            foreignBadge.classList.remove('friend');
+            friendIcon.textContent = '⏳';
+            friendLabel.textContent = d.mFriendSent;
+            friendBtn.classList.remove('danger');
+          } else {
+            foreignBadge.textContent = d.foreignBadge;
+            foreignBadge.classList.remove('friend');
+            friendIcon.textContent = '🤝';
+            friendLabel.textContent = d.mFriendAdd;
+            friendBtn.classList.remove('danger');
+          }
 
-            if (insErr) {
-              showToast(d.friendErr, 'err');
+          starLabel.textContent = relState.isStarred ? d.mStarRemove : d.mStarAdd;
+          ignoreLabel.textContent = relState.isIgnored ? d.mIgnoreRemove : d.mIgnoreAdd;
+          if (relState.isIgnored) ignoreBtn.classList.add('danger');
+          else ignoreBtn.classList.remove('danger');
+        };
+
+        await loadRelations();
+
+        let busy = false;
+        const onFriendClick = async () => {
+          if (busy) return;
+          busy = true;
+          try {
+            if (relState.isFriend) {
+              await supabase
+                .from('player_relations')
+                .delete()
+                .or(
+                  `and(player_id.eq.${currentPlayer.id},target_player_id.eq.${profilePlayer.id},relation_type.eq.friend),and(player_id.eq.${profilePlayer.id},target_player_id.eq.${currentPlayer.id},relation_type.eq.friend)`
+                );
+              showToast(d.friendRemoved, 'ok');
+            } else if (relState.hasIncomingReq) {
+              if (relState.incomingReqId) {
+                await supabase.from('player_relations').delete().eq('id', relState.incomingReqId);
+              }
+              await supabase.from('player_relations').upsert(
+                [
+                  { player_id: currentPlayer.id, target_player_id: profilePlayer.id, relation_type: 'friend' },
+                  { player_id: profilePlayer.id, target_player_id: currentPlayer.id, relation_type: 'friend' }
+                ],
+                { onConflict: 'player_id,target_player_id,relation_type' }
+              );
+              showToast(d.friendAccepted, 'ok');
+            } else if (relState.hasOutgoingReq) {
+              showToast(d.mFriendSent, 'ok');
             } else {
-              friendLabel.textContent = d.mFriendSent;
+              const { error } = await supabase.from('player_relations').upsert(
+                {
+                  player_id: currentPlayer.id,
+                  target_player_id: profilePlayer.id,
+                  relation_type: 'friend_request'
+                },
+                { onConflict: 'player_id,target_player_id,relation_type' }
+              );
+              if (error) {
+                showToast(d.friendErr, 'err');
+                return;
+              }
               showToast(d.friendOk, 'ok');
             }
+            await loadRelations();
           } catch (_) {
             showToast(d.friendErr, 'err');
           } finally {
-            friendBusy = false;
+            busy = false;
           }
         };
 
-        friendBtn.addEventListener('click', sendFriendRequest);
-        friendBtn.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            sendFriendRequest();
+        const toggleSimpleRelation = async (type, isActive, okAdd, okRemove) => {
+          if (busy) return;
+          busy = true;
+          try {
+            if (isActive) {
+              await supabase
+                .from('player_relations')
+                .delete()
+                .eq('player_id', currentPlayer.id)
+                .eq('target_player_id', profilePlayer.id)
+                .eq('relation_type', type);
+              showToast(okRemove, 'ok');
+            } else {
+              await supabase.from('player_relations').upsert(
+                {
+                  player_id: currentPlayer.id,
+                  target_player_id: profilePlayer.id,
+                  relation_type: type
+                },
+                { onConflict: 'player_id,target_player_id,relation_type' }
+              );
+              showToast(okAdd, 'ok');
+            }
+            await loadRelations();
+          } catch (_) {
+            showToast(d.friendErr, 'err');
+          } finally {
+            busy = false;
           }
-        });
+        };
+
+        friendBtn.addEventListener('click', onFriendClick);
+        starBtn.addEventListener('click', () =>
+          toggleSimpleRelation('starred', relState.isStarred, d.starAdded, d.starRemoved)
+        );
+        ignoreBtn.addEventListener('click', () =>
+          toggleSimpleRelation('ignored', relState.isIgnored, d.ignoreAdded, d.ignoreRemoved)
+        );
       } else {
         document.getElementById('m-avatar').textContent = d.mAvatar;
         document.getElementById('m-stats').textContent = d.mStats;
