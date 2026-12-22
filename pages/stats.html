@@ -116,6 +116,9 @@
       border-bottom: 1px solid #223042;
       gap: 8px;
     }
+    .stat-row.hidden {
+      display: none;
+    }
     .stat-label {
       display: inline-flex;
       align-items: center;
@@ -189,7 +192,7 @@
         <div class="hero-rank" id="hero-rank">★ Уровень 1</div>
         <div class="hero-sub" id="hero-xp">Заработано опыта: <strong>0</strong> / 5 XP</div>
         <div class="hero-sub" id="hero-xp-left">До 2-го уровня осталось: <strong>5 XP</strong></div>
-        <div class="xp-bar-wrap">
+        <div class="xp-bar-wrap" id="hero-xp-bar-wrap">
           <div class="xp-bar-fill" id="hero-xp-bar"></div>
         </div>
       </div>
@@ -233,11 +236,11 @@
         <span class="stat-label"><span>🤝</span><span id="lbl-friends">Друзья</span></span>
         <span class="stat-val gold" id="val-friends">0</span>
       </div>
-      <div class="stat-row">
+      <div class="stat-row" id="row-exp">
         <span class="stat-label"><span>✨</span><span id="lbl-exp">Опыт</span></span>
         <span class="stat-val gold" id="val-exp">0 XP</span>
       </div>
-      <div class="stat-row">
+      <div class="stat-row" id="row-honey">
         <span class="stat-label"><span>🍯</span><span id="lbl-honey">Мёд</span></span>
         <span class="stat-val gold" id="val-honey">0</span>
       </div>
@@ -871,6 +874,18 @@
         player.username ||
         player.name ||
         (player.player_num ? `Пасечник #${player.player_num}` : 'Пасечник');
+
+      const xpEl = document.getElementById('hero-xp');
+      const xpLeftEl = document.getElementById('hero-xp-left');
+      const xpBarWrapEl = document.getElementById('hero-xp-bar-wrap');
+      const rowExpEl = document.getElementById('row-exp');
+      const rowHoneyEl = document.getElementById('row-honey');
+
+      xpEl.style.display = isForeign ? 'none' : '';
+      xpLeftEl.style.display = isForeign ? 'none' : '';
+      xpBarWrapEl.style.display = isForeign ? 'none' : '';
+      rowExpEl.classList.toggle('hidden', isForeign);
+      rowHoneyEl.classList.toggle('hidden', isForeign);
 
       document.getElementById('hero-name').textContent = displayName;
       document.getElementById('hero-rank').textContent = d.levelLine(lvlState.level, lvlState.title);
