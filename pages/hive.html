@@ -267,15 +267,11 @@
     const MAX_ACCUM_HOURS = 24;
     const HOUR_MS = 60 * 60 * 1000;
     const HONEY_OUTPUT_MULT = 0.25;
-    const LEVEL_BONUS_PER_LEVEL = 0.05; // +5% добычи мёда за каждый уровень выше 1-го
+    const LEVEL_BONUS_PER_LEVEL = 0.05;
 
-    // Требуемый уровень игрока для покупки улья №1..№10
     const HIVE_REQUIRED_LEVELS = [2, 5, 10, 12, 15, 17, 19, 20, 23, 25];
-
-    // Цена покупки улья 1..10 в перге (№1 = 5, №2 = 15, дальше рост)
     const HIVE_PRICES_PERGA = [5, 15, 30, 50, 75, 105, 140, 180, 225, 275];
 
-    // Базовая добыча мёда в час по числу рамок для 1-го улья (1 рамка = 48/ч, 10 рамок = 4000/ч)
     const BASE_HONEY_PER_HOUR_BY_FRAMES = {
       1: 48,
       2: 118,
@@ -406,12 +402,22 @@
       }));
     }
 
+    function parseHivesJson(raw) {
+      if (!raw) return null;
+      try {
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (Array.isArray(parsed)) return normalizeHives(parsed);
+        if (Array.isArray(parsed?.hives)) return normalizeHives(parsed.hives);
+      } catch (_) {}
+      return null;
+    }
+
     function loadLocalHiveState() {
       try {
         const raw = localStorage.getItem(storageKey);
         if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        return { hives: normalizeHives(parsed?.hives) };
+        const hives = parseHivesJson(raw);
+        return hives ? { hives } : null;
       } catch (_) {
         return null;
       }
@@ -428,18 +434,27 @@
       saveLocalHiveState({ hives: cleanHives });
       if (!player?.id) return false;
 
-      const { error } = await supabase.from('player_history').insert({
-        player_id: player.id,
-        kind: 'hive_state',
-        res_type: 'honey',
-        amount: cleanHives.length,
-        title: 'Состояние ульев Дадан',
-        details: JSON.stringify({ hives: cleanHives, saved_at: Date.now() })
-      });
+      const updates = {
+        hives_state: cleanHives,
+        hives_updated_at: new Date().toISOString()
+      };
+
+      const { data, error } = await supabase
+        .from('players')
+        .update(updates)
+        .eq('id', player.id)
+        .select('*')
+        .maybeSingle();
 
       if (error) {
-        console.warn('Ошибка сохранения состояния ульев:', error.message);
+        console.warn('Ошибка сохранения состояния ульев в players:', error.message);
         return false;
+      }
+
+      if (data) {
+        player = { ...player, ...data };
+      } else {
+        player = { ...player, ...updates };
       }
       return true;
     }
@@ -448,6 +463,34 @@
       const localState = loadLocalHiveState();
       if (!player?.id) return localState || { hives: [] };
 
+      // 1. Основной источник: колонка hives_state в таблице players
+      try {
+        const { data: row, error } = await supabase
+          .from('players')
+          .select('*')
+          .eq('id', player.id)
+          .maybeSingle();
+
+        if (!error && row) {
+          player = { ...player, ...row };
+          const fromPlayer = parseHivesJson(row.hives_state);
+          if (fromPlayer && fromPlayer.length > 0) {
+            const playerState = { hives: fromPlayer };
+            saveLocalHiveState(playerState);
+            return playerState;
+          }
+        }
+      } catch (err) {
+        console.warn('Ошибка чтения hives_state из players:', err);
+      }
+
+      // 2. Fallback на localStorage с переносом в players
+      if (localState && localState.hives.length > 0) {
+        await persistHiveStateToCloud(localState);
+        return localState;
+      }
+
+      // 3. Одноразовый fallback на старый снимок hive_state из player_history
       try {
         const { data, error } = await supabase
           .from('player_history')
@@ -462,20 +505,13 @@
             typeof data[0].details === 'string'
               ? JSON.parse(data[0].details)
               : data[0].details;
-          if (Array.isArray(det?.hives)) {
-            const cloudState = { hives: normalizeHives(det.hives) };
-            saveLocalHiveState(cloudState);
-            return cloudState;
+          if (Array.isArray(det?.hives) && det.hives.length > 0) {
+            const migrated = { hives: normalizeHives(det.hives) };
+            await persistHiveStateToCloud(migrated);
+            return migrated;
           }
         }
-      } catch (err) {
-        console.warn('Ошибка чтения состояния ульев из Supabase:', err);
-      }
-
-      if (localState) {
-        await persistHiveStateToCloud(localState);
-        return localState;
-      }
+      } catch (_) {}
 
       return { hives: [] };
     }
