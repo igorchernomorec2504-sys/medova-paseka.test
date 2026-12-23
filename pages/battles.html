@@ -832,11 +832,11 @@
         mHome: '🏠 Главная',
         mHero: '👑 Герой',
         waspName: 'Оса',
-        waspDesc: 'Наёмник (без друида, в снаряжении). В награду — мёд.',
+        waspDesc: 'Наёмник (слабее тебя на 70%, в снаряжении). В награду — мёд.',
         hornetName: 'Шершень',
-        hornetDesc: 'Наёмник (без друида, в снаряжении, разброс 15–20%). В награду — пыльца и мёд.',
+        hornetDesc: 'Наёмник (слабее тебя на 60%, в снаряжении, разброс 15–20%). В награду — пыльца и мёд.',
         beetleName: 'Жук',
-        beetleDesc: 'Наёмник (без друида, в снаряжении, разброс 15–20%). В награду — перга и мёд.'
+        beetleDesc: 'Наёмник (слабее тебя на 50%, в снаряжении, разброс 15–20%). В награду — перга и мёд.'
       },
       ua: {
         secHead: 'Арена',
@@ -885,11 +885,11 @@
         mHome: '🏠 Головна',
         mHero: '👑 Герой',
         waspName: 'Оса',
-        waspDesc: 'Найманець (без друїда, у спорядженні). У нагороду — мед.',
+        waspDesc: 'Найманець (слабший за тебе на 70%, у спорядженні). У нагороду — мед.',
         hornetName: 'Шершень',
-        hornetDesc: 'Найманець (без друїда, у спорядженні, розкид 15–20%). У нагороду — пилок і мед.',
+        hornetDesc: 'Найманець (слабший за тебе на 60%, у спорядженні, розкид 15–20%). У нагороду — пилок і мед.',
         beetleName: 'Жук',
-        beetleDesc: 'Найманець (без друїда, у спорядженні, розкид 15–20%). У нагороду — перга і мед.'
+        beetleDesc: 'Найманець (слабший за тебе на 50%, у спорядженні, розкид 15–20%). У нагороду — перга і мед.'
       }
     };
 
@@ -907,10 +907,23 @@
     const opponentEquipCache = new Map();
 
     function toMs(val) {
-      if (!val) return 0;
-      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
-      const parsed = Date.parse(String(val));
+      if (val === null || val === undefined || val === '') return 0;
+      if (typeof val === 'number') {
+        if (!Number.isFinite(val) || val <= 0) return 0;
+        return val < 1e12 ? val * 1000 : val;
+      }
+      const str = String(val).trim();
+      if (/^\d+$/.test(str)) {
+        const num = Number(str);
+        if (!Number.isFinite(num) || num <= 0) return 0;
+        return num < 1e12 ? num * 1000 : num;
+      }
+      const parsed = Date.parse(str);
       return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function isActiveTs(val, nowMs = Date.now()) {
+      return toMs(val) > nowMs;
     }
 
     function readDruidFromPlayerRow(row) {
@@ -918,16 +931,24 @@
       const cubeExpiresAt = toMs(row.druid_cube_expires_at);
       const strExpiresAt = toMs(row.druid_str_expires_at);
       const defExpiresAt = toMs(row.druid_def_expires_at);
-      if (cubeExpiresAt || strExpiresAt || defExpiresAt || row.druid_last_fight_tick_ms != null) {
-        return {
-          cubeExpiresAt,
-          strExpiresAt,
-          defExpiresAt,
-          fights: Number.isFinite(Number(row.druid_fights)) ? Number(row.druid_fights) : null,
-          lastFightTickMs: Number(row.druid_last_fight_tick_ms) || 0
-        };
-      }
-      return null;
+      const druidExpiresAt = toMs(row.druid_expires_at);
+      const lastTick = Number(row.druid_last_fight_tick_ms);
+      const hasAny =
+        cubeExpiresAt > 0 ||
+        strExpiresAt > 0 ||
+        defExpiresAt > 0 ||
+        druidExpiresAt > 0 ||
+        row.druid_active === true ||
+        (Number.isFinite(lastTick) && lastTick > 0);
+      if (!hasAny) return null;
+      return {
+        cubeExpiresAt,
+        strExpiresAt,
+        defExpiresAt,
+        druidExpiresAt,
+        fights: Number.isFinite(Number(row.druid_fights)) ? Number(row.druid_fights) : null,
+        lastFightTickMs: Number.isFinite(lastTick) ? lastTick : 0
+      };
     }
 
     function randInt(min, max) {
@@ -1062,7 +1083,7 @@
         if (parsed && typeof parsed === 'object') {
           return {
             fenceLvl: Math.max(0, Number(parsed.fenceLvl) || 0),
-            chestExpiresAt: Number(parsed.chestExpiresAt) || 0
+            chestExpiresAt: toMs(parsed.chestExpiresAt)
           };
         }
       } catch (_) {}
@@ -1096,7 +1117,7 @@
           if (det?.home) {
             const st = {
               fenceLvl: Math.max(0, Number(det.home.fenceLvl) || 0),
-              chestExpiresAt: Number(det.home.chestExpiresAt) || 0
+              chestExpiresAt: toMs(det.home.chestExpiresAt)
             };
             if (isSelf) {
               try {
@@ -1128,7 +1149,7 @@
     }
 
     function isHoneyChestActive(homeSt, nowMs = Date.now()) {
-      return (Number(homeSt?.chestExpiresAt) || 0) > nowMs;
+      return toMs(homeSt?.chestExpiresAt) > nowMs;
     }
 
     function loadLocalBattleState() {
@@ -1142,7 +1163,7 @@
                 parsed.battlesLeft === undefined || parsed.battlesLeft === null
                   ? null
                   : Number(parsed.battlesLeft),
-              nextRegenAt: parsed.nextRegenAt ? Number(parsed.nextRegenAt) : null
+              nextRegenAt: parsed.nextRegenAt ? toMs(parsed.nextRegenAt) : null
             };
           }
         }
@@ -1166,7 +1187,7 @@
       druidState = loadLocalDruidState();
       if (!player?.id) return druidState;
 
-      // 1) Приоритет — колонки в таблице players (druid_cube_expires_at / druid_str_expires_at / druid_def_expires_at)
+      // Лимит и баффы друида — строго из players (без player_history)
       try {
         const { data: row, error: rowErr } = await supabase
           .from('players')
@@ -1179,33 +1200,6 @@
           const fromCols = readDruidFromPlayerRow(row);
           if (fromCols) {
             druidState = { ...druidState, ...fromCols };
-            try {
-              localStorage.setItem(buffKey, JSON.stringify(druidState));
-            } catch (_) {}
-            return druidState;
-          }
-        }
-      } catch (_) {}
-
-      // 2) Фоллбэк — старая запись в player_history
-      try {
-        const { data, error } = await supabase
-          .from('player_history')
-          .select('druid_buffs, created_at')
-          .eq('player_id', player.id)
-          .eq('kind', 'druid_buffs')
-          .not('druid_buffs', 'is', null)
-          .order('created_at', { ascending: false })
-          .order('id', { ascending: false })
-          .limit(1);
-
-        if (!error && Array.isArray(data) && data.length > 0 && data[0].druid_buffs) {
-          const parsed =
-            typeof data[0].druid_buffs === 'string'
-              ? JSON.parse(data[0].druid_buffs)
-              : data[0].druid_buffs;
-          if (parsed && typeof parsed === 'object') {
-            druidState = parsed;
             try {
               localStorage.setItem(buffKey, JSON.stringify(druidState));
             } catch (_) {}
@@ -1232,8 +1226,8 @@
       }
       if (
         player?.druid_active === true ||
-        toMs(player?.druid_expires_at) > nowMs ||
-        toMs(druidState?.druidExpiresAt) > nowMs
+        isActiveTs(player?.druid_expires_at, nowMs) ||
+        isActiveTs(druidState?.druidExpiresAt, nowMs)
       ) {
         return { druid: true, maxBattles: DRUID_MAX_BATTLES, regenMs: SMALL_CUBE_REGEN_MS };
       }
@@ -1242,15 +1236,15 @@
 
     function getDruidStatBonuses(baseStr, baseDef, nowMs = Date.now()) {
       const strActive =
-        toMs(player?.druid_str_expires_at) > nowMs ||
-        toMs(druidState?.strExpiresAt) > nowMs ||
-        toMs(druidState?.smallStrExpiresAt) > nowMs ||
-        toMs(druidState?.bigStrExpiresAt) > nowMs;
+        isActiveTs(player?.druid_str_expires_at, nowMs) ||
+        isActiveTs(druidState?.strExpiresAt, nowMs) ||
+        isActiveTs(druidState?.smallStrExpiresAt, nowMs) ||
+        isActiveTs(druidState?.bigStrExpiresAt, nowMs);
       const defActive =
-        toMs(player?.druid_def_expires_at) > nowMs ||
-        toMs(druidState?.defExpiresAt) > nowMs ||
-        toMs(druidState?.smallDefExpiresAt) > nowMs ||
-        toMs(druidState?.bigDefExpiresAt) > nowMs;
+        isActiveTs(player?.druid_def_expires_at, nowMs) ||
+        isActiveTs(druidState?.defExpiresAt, nowMs) ||
+        isActiveTs(druidState?.smallDefExpiresAt, nowMs) ||
+        isActiveTs(druidState?.bigDefExpiresAt, nowMs);
 
       return {
         strBonus: strActive ? Math.max(1, Math.round(baseStr * 0.35)) : 0,
@@ -1290,7 +1284,7 @@
       player.battles_left === undefined || player.battles_left === null
         ? null
         : Number(player.battles_left);
-    const dbReset = player.battles_reset_at ? new Date(player.battles_reset_at).getTime() : null;
+    const dbReset = player.battles_reset_at ? toMs(player.battles_reset_at) : null;
 
     let battlesLeft =
       localInit.battlesLeft !== null && Number.isFinite(localInit.battlesLeft)
@@ -1570,31 +1564,31 @@
       return min + Math.random() * (max - min);
     }
 
-    async function getCurrentOpponentSpec(lang) {
+    async function getCurrentOpponentSpec(lang, meStats = null) {
       if (!currentMode) return null;
       const d = I18N[lang] || I18N.ru;
-      const targetLvl = getBracketLevel(currentMode, selectedLvl);
-      const lvlScale = 1 + (targetLvl - heroLvl) * 0.12;
+      const me = meStats || getHeroStats(player, true, myEquipped);
 
-      const buildMercSpec = ({ mercType, name, desc, avatarUrl, glyph, baseMult, winTargetChance }) => {
+      // Наёмники — строго относительные доли от твоих статов (с экипировкой)
+      const buildMercRelativeSpec = ({ mercType, name, desc, avatarUrl, glyph, statRatio, winTargetChance }) => {
         const mercEq = getMercAutoEquipped(selectedLvl);
         const eqBonus = computeEquipBonuses(mercEq);
 
-        const baseS = Math.max(1, Math.round(5 * baseMult * lvlScale));
-        const baseD = Math.max(0, Math.round(2 * baseMult * lvlScale));
-        const baseA = Math.max(1, Math.round(5 * baseMult * lvlScale));
-        const baseL = 0;
-        const baseHp = Math.max(25, Math.round(50 * baseMult * lvlScale));
+        const targetStr = Math.max(1, Math.round(me.str * statRatio));
+        const targetDef = Math.max(0, Math.round(me.def * statRatio));
+        const targetAgi = Math.max(1, Math.round(me.agi * statRatio));
+        const targetLuck = Math.max(0, Math.round(me.luck * statRatio));
+        const targetHp = Math.max(20, Math.round(me.hpMax * statRatio));
 
-        const bonusS = eqBonus.str;
-        const bonusD = eqBonus.def;
-        const bonusA = eqBonus.dex;
-        const bonusL = Math.max(0, eqBonus.luck);
+        const baseS = Math.max(1, targetStr - eqBonus.str);
+        const baseD = Math.max(0, targetDef - eqBonus.def);
+        const baseA = Math.max(1, targetAgi - eqBonus.dex);
+        const baseL = Math.max(0, targetLuck - eqBonus.luck);
 
-        const finalS = Math.max(1, baseS + bonusS);
-        const finalD = Math.max(0, baseD + bonusD);
-        const finalA = Math.max(1, baseA + bonusA);
-        const finalL = Math.max(0, baseL + bonusL);
+        const finalS = Math.max(1, baseS + eqBonus.str);
+        const finalD = Math.max(0, baseD + eqBonus.def);
+        const finalA = Math.max(1, baseA + eqBonus.dex);
+        const finalL = Math.max(0, baseL + eqBonus.luck);
 
         return {
           id: null,
@@ -1609,56 +1603,56 @@
           winTargetChance,
           equipped: mercEq,
           baseStr: baseS,
-          bonusStr: bonusS,
+          bonusStr: eqBonus.str,
           baseDef: baseD,
-          bonusDef: bonusD,
+          bonusDef: eqBonus.def,
           baseAgi: baseA,
-          bonusAgi: bonusA,
+          bonusAgi: eqBonus.dex,
           baseLuck: baseL,
-          bonusLuck: bonusL,
-          baseHp: baseHp,
+          bonusLuck: eqBonus.luck,
+          baseHp: targetHp,
           bonusHp: 0,
           str: finalS,
           def: finalD,
           agi: finalA,
           luck: finalL,
-          hpMax: baseHp,
+          hpMax: targetHp,
           honeyChestProtected: false
         };
       };
 
       if (currentMode === 'merc_wasp') {
-        return buildMercSpec({
+        return buildMercRelativeSpec({
           mercType: 'wasp',
           name: d.waspName,
           desc: d.waspDesc,
           avatarUrl: '',
           glyph: '🐝',
-          baseMult: 0.5,
+          statRatio: 0.3,
           winTargetChance: 0.9
         });
       }
 
       if (currentMode === 'merc_hornet') {
-        return buildMercSpec({
+        return buildMercRelativeSpec({
           mercType: 'hornet',
           name: d.hornetName,
           desc: d.hornetDesc,
           avatarUrl: `${IMG_DIR}/hornet.png`,
           glyph: '🐝',
-          baseMult: 0.7,
+          statRatio: 0.4,
           winTargetChance: 0.65
         });
       }
 
       if (currentMode === 'merc_beetle') {
-        return buildMercSpec({
+        return buildMercRelativeSpec({
           mercType: 'beetle',
           name: d.beetleName,
           desc: d.beetleDesc,
           avatarUrl: `${IMG_DIR}/shuk.png`,
           glyph: '🪲',
-          baseMult: 0.85,
+          statRatio: 0.5,
           winTargetChance: 0.5
         });
       }
@@ -1815,7 +1809,7 @@
         myHomeState = await loadPlayerHomeFromCloud(player.id, true);
         myEquipped = await loadPlayerEquippedFromCloud(player.id, true);
         const me = getHeroStats(player, true, myEquipped);
-        const opp = await getCurrentOpponentSpec(lang);
+        const opp = await getCurrentOpponentSpec(lang, me);
         if (!opp) return;
 
         if (!canAttackOpponent(me.lvl, opp.lvl, currentMode)) {
@@ -2300,7 +2294,7 @@
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const me = getHeroStats(player, true, myEquipped);
-      const currentOpp = await getCurrentOpponentSpec(lang);
+      const currentOpp = await getCurrentOpponentSpec(lang, me);
       myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
 
       document.documentElement.lang = lang;
@@ -2466,11 +2460,11 @@
               ${renderPortrait(oppAvatar, opp.placeholderGlyph, opp.placeholderSub)}
             </div>
             <div class="stats-table">
-              <div class="stat-line"><span class="stat-left">${me.baseStr}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.baseStr}</span></div>
-              <div class="stat-line"><span class="stat-left">${me.baseDef}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.baseDef}</span></div>
-              <div class="stat-line"><span class="stat-left">${me.baseAgi}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.baseAgi}</span></div>
-              <div class="stat-line"><span class="stat-left">${me.baseLuck}</span><span class="stat-ico">🍀</span><span class="stat-right">${opp.baseLuck}</span></div>
-              <div class="stat-line"><span class="stat-left">${me.hpCur}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.hpMax}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.str}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.str}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.def}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.def}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.agi}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.agi}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.luck}</span><span class="stat-ico">🍀</span><span class="stat-right">${opp.luck}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.hpMax}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.hpMax}</span></div>
             </div>
             <div class="duel-actions">
               <button type="button" class="btn-attack" id="btn-attack" ${attackDisabled ? 'disabled' : ''}>${esc(d.attackBtn)}</button>
