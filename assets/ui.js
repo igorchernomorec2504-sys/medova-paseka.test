@@ -79,9 +79,18 @@ const DICT = {
 };
 
 function toMs(val) {
-  if (!val) return 0;
-  if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
-  const parsed = Date.parse(String(val));
+  if (val === null || val === undefined || val === '') return 0;
+  if (typeof val === 'number') {
+    if (!Number.isFinite(val) || val <= 0) return 0;
+    return val < 1e12 ? val * 1000 : val;
+  }
+  const str = String(val).trim();
+  if (/^\d+$/.test(str)) {
+    const num = Number(str);
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return num < 1e12 ? num * 1000 : num;
+  }
+  const parsed = Date.parse(str);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
@@ -90,11 +99,23 @@ function readDruidFromPlayerRow(row) {
   const cubeExpiresAt = toMs(row.druid_cube_expires_at);
   const strExpiresAt = toMs(row.druid_str_expires_at);
   const defExpiresAt = toMs(row.druid_def_expires_at);
-  if (cubeExpiresAt || strExpiresAt || defExpiresAt || row.druid_last_fight_tick_ms != null) {
+  const druidExpiresAt = toMs(row.druid_expires_at);
+  const hasFlag = row.druid_active === true;
+
+  if (
+    cubeExpiresAt ||
+    strExpiresAt ||
+    defExpiresAt ||
+    druidExpiresAt ||
+    hasFlag ||
+    row.druid_last_fight_tick_ms != null
+  ) {
     return {
       cubeExpiresAt,
       strExpiresAt,
       defExpiresAt,
+      druidExpiresAt,
+      druidActive: hasFlag,
       fights: Number.isFinite(Number(row.druid_fights)) ? Number(row.druid_fights) : null,
       lastFightTickMs: Number(row.druid_last_fight_tick_ms) || 0
     };
@@ -202,7 +223,7 @@ export function getLocalBattleState(playerId) {
         parsed.battlesLeft === undefined || parsed.battlesLeft === null
           ? null
           : Number(parsed.battlesLeft),
-      nextRegenAt: parsed.nextRegenAt ? Number(parsed.nextRegenAt) : null
+      nextRegenAt: parsed.nextRegenAt ? toMs(parsed.nextRegenAt) : null
     };
   } catch (_) {
     return null;
@@ -226,32 +247,26 @@ export function getBattleConfig(player, nowMs = Date.now(), cachedBuffs = null) 
   const buffs = cachedBuffs || getLocalDruidBuffs(player?.id);
   const cubeExp = Math.max(
     toMs(player?.druid_cube_expires_at),
-    toMs(buffs?.cubeExpiresAt)
+    toMs(buffs?.cubeExpiresAt),
+    toMs(buffs?.smallCubeExpiresAt),
+    toMs(buffs?.bigCubeExpiresAt)
   );
-  const bigExp = toMs(buffs?.bigCubeExpiresAt);
-  const smallExp = toMs(buffs?.smallCubeExpiresAt);
 
-  if (cubeExp > nowMs || smallExp > nowMs) {
+  if (cubeExp > nowMs) {
+    const bigExp = toMs(buffs?.bigCubeExpiresAt);
+    const isBigOnly = bigExp > nowMs && toMs(buffs?.smallCubeExpiresAt) <= nowMs && toMs(player?.druid_cube_expires_at) <= nowMs;
     return {
       druid: true,
-      cubeMode: 'small',
+      cubeMode: isBigOnly ? 'big' : 'small',
       maxBattles: DRUID_MAX_BATTLES,
-      regenStepMs: SMALL_CUBE_REGEN_STEP_MS,
-      buffs
-    };
-  }
-  if (bigExp > nowMs) {
-    return {
-      druid: true,
-      cubeMode: 'big',
-      maxBattles: DRUID_MAX_BATTLES,
-      regenStepMs: BIG_CUBE_REGEN_STEP_MS,
+      regenStepMs: isBigOnly ? BIG_CUBE_REGEN_STEP_MS : SMALL_CUBE_REGEN_STEP_MS,
       buffs
     };
   }
 
   const flagActive =
     player?.druid_active === true ||
+    buffs?.druidActive === true ||
     toMs(player?.druid_expires_at) > nowMs ||
     toMs(buffs?.druidExpiresAt) > nowMs;
 
@@ -280,19 +295,30 @@ export function computeSyncedBattleState(player, nowMs = Date.now(), cachedBuffs
   const regenStepMs = cfg.regenStepMs;
 
   const localState = player?.id ? getLocalBattleState(player.id) : null;
-  const rawBattles =
+  const dbBattles =
+    player?.battles_left === undefined || player?.battles_left === null
+      ? null
+      : Number(player.battles_left);
+  const localBattles =
     localState?.battlesLeft !== null &&
     localState?.battlesLeft !== undefined &&
     Number.isFinite(localState.battlesLeft)
       ? localState.battlesLeft
-      : player?.battles_left;
+      : null;
+
+  let rawBattles = localBattles !== null ? localBattles : dbBattles;
+  if (cfg.druid && dbBattles !== null && Number.isFinite(dbBattles)) {
+    if (localBattles === null || (!localState?.nextRegenAt && dbBattles > localBattles)) {
+      rawBattles = dbBattles;
+    }
+  }
 
   let battlesLeft =
     rawBattles === undefined || rawBattles === null
       ? maxBattles
       : Math.max(0, Math.min(maxBattles, Number(rawBattles) || 0));
 
-  const dbReset = player?.battles_reset_at ? new Date(player.battles_reset_at).getTime() : null;
+  const dbReset = player?.battles_reset_at ? toMs(player.battles_reset_at) : null;
   let nextRegenAt =
     localState?.nextRegenAt && Number.isFinite(localState.nextRegenAt)
       ? localState.nextRegenAt
@@ -360,7 +386,6 @@ async function syncDruidBuffsFromCloud(player) {
   const localBuffs = getLocalDruidBuffs(player?.id);
   if (!player?.id) return localBuffs;
 
-  // 1) Приоритет — колонки в таблице players (куда пишет druid.html)
   try {
     const { data: row, error: rowErr } = await supabase
       .from('players')
@@ -379,7 +404,6 @@ async function syncDruidBuffsFromCloud(player) {
     }
   } catch (_) {}
 
-  // 2) Фоллбэк — старая запись в player_history
   try {
     const { data, error } = await supabase
       .from('player_history')
