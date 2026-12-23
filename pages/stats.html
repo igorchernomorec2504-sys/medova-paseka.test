@@ -460,6 +460,13 @@
       }
     } catch (_) {}
 
+    function toMs(val) {
+      if (!val) return 0;
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      const parsed = Date.parse(String(val));
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
     function normalizeUrl(raw) {
       if (!raw || typeof raw !== 'string') return '';
       const trimmed = raw.trim();
@@ -611,6 +618,27 @@
       druidBuffs = loadLocalDruidBuffs();
       if (!player?.id) return druidBuffs;
 
+      // 1) Приоритет — колонки players (куда пишет druid.html)
+      const cubeExpiresAt = toMs(player.druid_cube_expires_at);
+      const strExpiresAt = toMs(player.druid_str_expires_at);
+      const defExpiresAt = toMs(player.druid_def_expires_at);
+
+      if (cubeExpiresAt || strExpiresAt || defExpiresAt || player.druid_last_fight_tick_ms != null) {
+        druidBuffs = {
+          ...druidBuffs,
+          cubeExpiresAt,
+          strExpiresAt,
+          defExpiresAt
+        };
+        if (!isForeign) {
+          try {
+            localStorage.setItem(druidKey, JSON.stringify(druidBuffs));
+          } catch (_) {}
+        }
+        return druidBuffs;
+      }
+
+      // 2) Фоллбэк — старая запись в player_history
       try {
         const { data, error } = await supabase
           .from('player_history')
@@ -643,17 +671,21 @@
 
     function getActiveDruidBonuses(baseStr, baseDef, nowMs = Date.now()) {
       const strActive =
-        (Number(druidBuffs?.smallStrExpiresAt) || 0) > nowMs ||
-        (Number(druidBuffs?.bigStrExpiresAt) || 0) > nowMs ||
-        (Number(druidBuffs?.strExpiresAt) || 0) > nowMs;
+        toMs(player?.druid_str_expires_at) > nowMs ||
+        toMs(druidBuffs?.strExpiresAt) > nowMs ||
+        toMs(druidBuffs?.smallStrExpiresAt) > nowMs ||
+        toMs(druidBuffs?.bigStrExpiresAt) > nowMs;
       const defActive =
-        (Number(druidBuffs?.smallDefExpiresAt) || 0) > nowMs ||
-        (Number(druidBuffs?.bigDefExpiresAt) || 0) > nowMs ||
-        (Number(druidBuffs?.defExpiresAt) || 0) > nowMs;
+        toMs(player?.druid_def_expires_at) > nowMs ||
+        toMs(druidBuffs?.defExpiresAt) > nowMs ||
+        toMs(druidBuffs?.smallDefExpiresAt) > nowMs ||
+        toMs(druidBuffs?.bigDefExpiresAt) > nowMs;
       const cubeActive =
-        (Number(druidBuffs?.smallCubeExpiresAt) || 0) > nowMs ||
-        (Number(druidBuffs?.bigCubeExpiresAt) || 0) > nowMs ||
-        (Number(druidBuffs?.druidExpiresAt) || 0) > nowMs;
+        toMs(player?.druid_cube_expires_at) > nowMs ||
+        toMs(druidBuffs?.cubeExpiresAt) > nowMs ||
+        toMs(druidBuffs?.smallCubeExpiresAt) > nowMs ||
+        toMs(druidBuffs?.bigCubeExpiresAt) > nowMs ||
+        toMs(druidBuffs?.druidExpiresAt) > nowMs;
 
       return {
         strBonus: strActive ? Math.max(1, Math.round(baseStr * 0.35)) : 0,
