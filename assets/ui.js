@@ -78,6 +78,30 @@ const DICT = {
   }
 };
 
+function toMs(val) {
+  if (!val) return 0;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+  const parsed = Date.parse(String(val));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function readDruidFromPlayerRow(row) {
+  if (!row || typeof row !== 'object') return null;
+  const cubeExpiresAt = toMs(row.druid_cube_expires_at);
+  const strExpiresAt = toMs(row.druid_str_expires_at);
+  const defExpiresAt = toMs(row.druid_def_expires_at);
+  if (cubeExpiresAt || strExpiresAt || defExpiresAt || row.druid_last_fight_tick_ms != null) {
+    return {
+      cubeExpiresAt,
+      strExpiresAt,
+      defExpiresAt,
+      fights: Number.isFinite(Number(row.druid_fights)) ? Number(row.druid_fights) : null,
+      lastFightTickMs: Number(row.druid_last_fight_tick_ms) || 0
+    };
+  }
+  return null;
+}
+
 export function getLang() {
   return localStorage.getItem(LANG_KEY) || 'ru';
 }
@@ -200,9 +224,22 @@ export function saveLocalBattleState(playerId, battlesLeft, nextRegenAt) {
 
 export function getBattleConfig(player, nowMs = Date.now(), cachedBuffs = null) {
   const buffs = cachedBuffs || getLocalDruidBuffs(player?.id);
-  const bigExp = Number(buffs?.bigCubeExpiresAt) || 0;
-  const smallExp = Number(buffs?.smallCubeExpiresAt) || 0;
+  const cubeExp = Math.max(
+    toMs(player?.druid_cube_expires_at),
+    toMs(buffs?.cubeExpiresAt)
+  );
+  const bigExp = toMs(buffs?.bigCubeExpiresAt);
+  const smallExp = toMs(buffs?.smallCubeExpiresAt);
 
+  if (cubeExp > nowMs || smallExp > nowMs) {
+    return {
+      druid: true,
+      cubeMode: 'small',
+      maxBattles: DRUID_MAX_BATTLES,
+      regenStepMs: SMALL_CUBE_REGEN_STEP_MS,
+      buffs
+    };
+  }
   if (bigExp > nowMs) {
     return {
       druid: true,
@@ -212,20 +249,11 @@ export function getBattleConfig(player, nowMs = Date.now(), cachedBuffs = null) 
       buffs
     };
   }
-  if (smallExp > nowMs) {
-    return {
-      druid: true,
-      cubeMode: 'small',
-      maxBattles: DRUID_MAX_BATTLES,
-      regenStepMs: SMALL_CUBE_REGEN_STEP_MS,
-      buffs
-    };
-  }
 
   const flagActive =
     player?.druid_active === true ||
-    (player?.druid_expires_at && new Date(player.druid_expires_at).getTime() > nowMs) ||
-    (Number(buffs?.druidExpiresAt) || 0) > nowMs;
+    toMs(player?.druid_expires_at) > nowMs ||
+    toMs(buffs?.druidExpiresAt) > nowMs;
 
   if (flagActive) {
     return {
@@ -332,6 +360,26 @@ async function syncDruidBuffsFromCloud(player) {
   const localBuffs = getLocalDruidBuffs(player?.id);
   if (!player?.id) return localBuffs;
 
+  // 1) Приоритет — колонки в таблице players (куда пишет druid.html)
+  try {
+    const { data: row, error: rowErr } = await supabase
+      .from('players')
+      .select('*')
+      .eq('id', player.id)
+      .maybeSingle();
+
+    if (!rowErr && row) {
+      Object.assign(player, row);
+      const fromCols = readDruidFromPlayerRow(row);
+      if (fromCols) {
+        const merged = { ...(localBuffs || {}), ...fromCols };
+        saveLocalDruidBuffs(player.id, merged);
+        return merged;
+      }
+    }
+  } catch (_) {}
+
+  // 2) Фоллбэк — старая запись в player_history
   try {
     const { data, error } = await supabase
       .from('player_history')
@@ -1041,7 +1089,15 @@ export async function mountHud(player, options = {}) {
     document.body.prepend(hudEl);
   }
 
-  let activeBuffs = getLocalDruidBuffs(player?.id);
+  const rowBuffs = readDruidFromPlayerRow(player);
+  let activeBuffs = {
+    ...(getLocalDruidBuffs(player?.id) || {}),
+    ...(rowBuffs || {})
+  };
+  if (player?.id && rowBuffs) {
+    saveLocalDruidBuffs(player.id, activeBuffs);
+  }
+
   const nowInit = Date.now();
   const syncedInit = computeSyncedBattleState(player, nowInit, activeBuffs);
   let maxBattles = syncedInit.maxBattles;
@@ -1136,7 +1192,10 @@ export async function mountHud(player, options = {}) {
       clockEl.textContent = formatClock(new Date(now));
     }
 
-    activeBuffs = getLocalDruidBuffs(player?.id) || activeBuffs;
+    activeBuffs = {
+      ...(getLocalDruidBuffs(player?.id) || {}),
+      ...(readDruidFromPlayerRow(player) || {})
+    };
     const tickState = computeSyncedBattleState(player, now, activeBuffs);
     maxBattles = tickState.maxBattles;
     regenStepMs = tickState.regenStepMs;
@@ -1179,56 +1238,56 @@ export async function mountHud(player, options = {}) {
         .then(() => {});
     }
 
-    Promise.allSettled([
+    const [levelRes, buffsRes, mailRes, alertsRes] = await Promise.allSettled([
       syncPlayerLevel(player),
       syncDruidBuffsFromCloud(player),
       getUnreadMailCount(player.id),
       fetchTopAlerts(player)
-    ]).then((results) => {
-      const syncedPlayer = results[0].status === 'fulfilled' && results[0].value ? results[0].value : player;
-      const buffs = results[1].status === 'fulfilled' ? results[1].value : null;
-      const unreadCount = results[2].status === 'fulfilled' ? results[2].value : 0;
-      const alerts = results[3].status === 'fulfilled' ? results[3].value : { historyAlert: null, questReady: false };
+    ]);
 
-      player = syncedPlayer;
-      if (buffs) activeBuffs = buffs;
-      updateHudStats(player);
-      refreshHudBattleDisplay(player, Date.now(), activeBuffs);
+    const syncedPlayer = levelRes.status === 'fulfilled' && levelRes.value ? levelRes.value : player;
+    const buffs = buffsRes.status === 'fulfilled' ? buffsRes.value : null;
+    const unreadCount = mailRes.status === 'fulfilled' ? mailRes.value : 0;
+    const alerts = alertsRes.status === 'fulfilled' ? alertsRes.value : { historyAlert: null, questReady: false };
 
-      const mailLink = document.getElementById('bp-hud-mail-link');
-      if (mailLink) {
-        mailLink.innerHTML = `✉️${unreadCount > 0 ? `<span class="bp-hud-badge">${unreadCount}</span>` : ''}`;
+    player = { ...player, ...syncedPlayer };
+    if (buffs) activeBuffs = { ...activeBuffs, ...buffs };
+    updateHudStats(player);
+    refreshHudBattleDisplay(player, Date.now(), activeBuffs);
+
+    const mailLink = document.getElementById('bp-hud-mail-link');
+    if (mailLink) {
+      mailLink.innerHTML = `✉️${unreadCount > 0 ? `<span class="bp-hud-badge">${unreadCount}</span>` : ''}`;
+    }
+
+    const alertsHost = document.getElementById('bp-hud-alerts-host');
+    if (alertsHost) {
+      alertsHost.innerHTML = renderAlertStrips(alerts, prefix);
+
+      const histCloseBtn = alertsHost.querySelector('#bp-alert-history-close');
+      const histLinkEl = alertsHost.querySelector('#bp-alert-history-link');
+      if (histCloseBtn && player?.id) {
+        histCloseBtn.addEventListener('click', () => {
+          markHistorySeen(player.id, alerts.historyAlert?.latestId || 0);
+          histCloseBtn.closest('.bp-alert-strip')?.remove();
+        });
+      }
+      if (histLinkEl && player?.id) {
+        histLinkEl.addEventListener('click', () => {
+          markHistorySeen(player.id, alerts.historyAlert?.latestId || 0);
+        });
       }
 
-      const alertsHost = document.getElementById('bp-hud-alerts-host');
-      if (alertsHost) {
-        alertsHost.innerHTML = renderAlertStrips(alerts, prefix);
-
-        const histCloseBtn = alertsHost.querySelector('#bp-alert-history-close');
-        const histLinkEl = alertsHost.querySelector('#bp-alert-history-link');
-        if (histCloseBtn && player?.id) {
-          histCloseBtn.addEventListener('click', () => {
-            markHistorySeen(player.id, alerts.historyAlert?.latestId || 0);
-            histCloseBtn.closest('.bp-alert-strip')?.remove();
-          });
-        }
-        if (histLinkEl && player?.id) {
-          histLinkEl.addEventListener('click', () => {
-            markHistorySeen(player.id, alerts.historyAlert?.latestId || 0);
-          });
-        }
-
-        const questCloseBtn = alertsHost.querySelector('#bp-alert-quest-close');
-        if (questCloseBtn && player?.id) {
-          questCloseBtn.addEventListener('click', () => {
-            try {
-              localStorage.setItem(questBannerDismissedKey(player.id), '1');
-            } catch (_) {}
-            questCloseBtn.closest('.bp-alert-strip')?.remove();
-          });
-        }
+      const questCloseBtn = alertsHost.querySelector('#bp-alert-quest-close');
+      if (questCloseBtn && player?.id) {
+        questCloseBtn.addEventListener('click', () => {
+          try {
+            localStorage.setItem(questBannerDismissedKey(player.id), '1');
+          } catch (_) {}
+          questCloseBtn.closest('.bp-alert-strip')?.remove();
+        });
       }
-    });
+    }
 
     try {
       setOnlineStatus(true);
