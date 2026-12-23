@@ -696,7 +696,7 @@
         <span id="m-home">🏠 Главная</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
-      <a class="menu-item" href="./hero.html">
+      <a class="menu-item" href="./stats.html">
         <span id="m-hero">👑 Герой</span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
@@ -1187,7 +1187,6 @@
       druidState = loadLocalDruidState();
       if (!player?.id) return druidState;
 
-      // Лимит и баффы друида — строго из players (без player_history)
       try {
         const { data: row, error: rowErr } = await supabase
           .from('players')
@@ -1466,6 +1465,12 @@
       const hpMax = Math.max(50, numVal(p, ['hp_max', 'max_hp'], 50 + lvl * 25));
       const hpCur = Math.max(1, Math.min(hpMax, numVal(p, ['hp_current', 'current_hp', 'hp'], hpMax)));
 
+      // Значение живучести (например 66 при hp_max = 660)
+      const vitality = Math.max(
+        1,
+        numVal(p, ['vitality', 'endurance', 'stamina'], Math.round(hpMax / 10))
+      );
+
       const druidBonuses = applyBonuses ? getDruidStatBonuses(baseStr, baseDef, Date.now()) : { strBonus: 0, defBonus: 0 };
       const eqBonuses = applyBonuses ? computeEquipBonuses(equippedObj) : { str: 0, def: 0, dex: 0, luck: 0 };
 
@@ -1480,6 +1485,7 @@
         baseDef,
         baseAgi,
         baseLuck,
+        vitality,
         strBonus,
         defBonus,
         agiBonus,
@@ -1489,7 +1495,7 @@
         agi: Math.max(1, baseAgi + agiBonus),
         luck: Math.max(0, baseLuck + luckBonus),
         hpCur,
-        hpMax
+        hpMax: Math.max(hpMax, vitality * 10)
       };
     }
 
@@ -1569,7 +1575,6 @@
       const d = I18N[lang] || I18N.ru;
       const me = meStats || getHeroStats(player, true, myEquipped);
 
-      // Наёмники — строго относительные доли от твоих статов (с экипировкой)
       const buildMercRelativeSpec = ({ mercType, name, desc, avatarUrl, glyph, statRatio, winTargetChance }) => {
         const mercEq = getMercAutoEquipped(selectedLvl);
         const eqBonus = computeEquipBonuses(mercEq);
@@ -1578,7 +1583,8 @@
         const targetDef = Math.max(0, Math.round(me.def * statRatio));
         const targetAgi = Math.max(1, Math.round(me.agi * statRatio));
         const targetLuck = Math.max(0, Math.round(me.luck * statRatio));
-        const targetHp = Math.max(20, Math.round(me.hpMax * statRatio));
+        const targetVitality = Math.max(1, Math.round(me.vitality * statRatio));
+        const targetHp = Math.max(20, targetVitality * 10);
 
         const baseS = Math.max(1, targetStr - eqBonus.str);
         const baseD = Math.max(0, targetDef - eqBonus.def);
@@ -1610,7 +1616,8 @@
           bonusAgi: eqBonus.dex,
           baseLuck: baseL,
           bonusLuck: eqBonus.luck,
-          baseHp: targetHp,
+          vitality: targetVitality,
+          baseHp: targetVitality,
           bonusHp: 0,
           str: finalS,
           def: finalD,
@@ -1706,8 +1713,9 @@
           bonusAgi: bonusA,
           baseLuck: rolledL,
           bonusLuck: bonusL,
-          baseHp: opStats.hpMax,
-          bonusHp: finalHp - opStats.hpMax,
+          vitality: opStats.vitality,
+          baseHp: opStats.vitality,
+          bonusHp: 0,
           str: finalS,
           def: finalD,
           agi: finalA,
@@ -2178,13 +2186,13 @@
       const myDefLine = formatBasePlusBonus(mySnap.baseDef, mySnap.defBonus);
       const myAgiLine = formatBasePlusBonus(mySnap.baseAgi, mySnap.agiBonus);
       const myLuckLine = formatBasePlusBonus(mySnap.baseLuck ?? 0, mySnap.luckBonus ?? 0);
-      const myHpLine = formatBasePlusBonus(mySnap.hpMax, 0);
+      const myHpLine = String(mySnap.vitality ?? Math.round((mySnap.hpMax || 0) / 10));
 
       const oppStrLine = oppSnap ? formatBasePlusBonus(oppSnap.baseStr, oppSnap.bonusStr) : '—';
       const oppDefLine = oppSnap ? formatBasePlusBonus(oppSnap.baseDef, oppSnap.bonusDef) : '—';
       const oppAgiLine = oppSnap ? formatBasePlusBonus(oppSnap.baseAgi, oppSnap.bonusAgi) : '—';
       const oppLuckLine = oppSnap ? formatBasePlusBonus(oppSnap.baseLuck ?? 0, oppSnap.bonusLuck ?? 0) : '—';
-      const oppHpLine = oppSnap ? formatBasePlusBonus(oppSnap.baseHp, oppSnap.bonusHp) : '—';
+      const oppHpLine = oppSnap ? String(oppSnap.vitality ?? Math.round((oppSnap.hpMax || 0) / 10)) : '—';
 
       return `
         <div class="chars-sheet">
@@ -2464,7 +2472,7 @@
               <div class="stat-line"><span class="stat-left">${me.def}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.def}</span></div>
               <div class="stat-line"><span class="stat-left">${me.agi}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.agi}</span></div>
               <div class="stat-line"><span class="stat-left">${me.luck}</span><span class="stat-ico">🍀</span><span class="stat-right">${opp.luck}</span></div>
-              <div class="stat-line"><span class="stat-left">${me.hpMax}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.hpMax}</span></div>
+              <div class="stat-line"><span class="stat-left">${me.vitality}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.vitality}</span></div>
             </div>
             <div class="duel-actions">
               <button type="button" class="btn-attack" id="btn-attack" ${attackDisabled ? 'disabled' : ''}>${esc(d.attackBtn)}</button>
