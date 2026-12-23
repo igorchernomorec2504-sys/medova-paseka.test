@@ -525,6 +525,20 @@
       return clean;
     }
 
+    async function syncHudNow(st, nowMs = Date.now()) {
+      const synced = computeSyncedBattleState(player, nowMs, st);
+      player = {
+        ...player,
+        battles_left: synced.battlesLeft,
+        max_battles: synced.maxBattles,
+        battles_reset_at: synced.nextRegenAt ? new Date(synced.nextRegenAt).toISOString() : null
+      };
+      refreshHudBattleDisplay(player, nowMs, st);
+      const hudBattles = document.getElementById('bp-hud-battles');
+      if (hudBattles) hudBattles.textContent = `${synced.battlesLeft}/${synced.maxBattles}`;
+      return synced;
+    }
+
     async function persistBuffsToPlayers(st, extraUpdates = {}) {
       const nowMs = Date.now();
       const clean = syncBuffsWithSharedBattleState(st, nowMs);
@@ -558,6 +572,7 @@
       try {
         await mountHud(player, { requireAuth: true });
       } catch (_) {}
+      await syncHudNow(clean, Date.now());
 
       return { ok: true, error: null, clean };
     }
@@ -593,6 +608,7 @@
     }
 
     let buffs = syncBuffsWithSharedBattleState(await loadBuffs());
+    await syncHudNow(buffs, Date.now());
     let busy = false;
 
     function showMsg(text, type = 'ok') {
@@ -623,8 +639,11 @@
       const perga = Number(player.perga) || 0;
 
       player.battles_left = synced.battlesLeft;
+      player.max_battles = synced.maxBattles;
       player.battles_reset_at = synced.nextRegenAt ? new Date(synced.nextRegenAt).toISOString() : null;
       refreshHudBattleDisplay(player, nowMs, buffs);
+      const hudBattles = document.getElementById('bp-hud-battles');
+      if (hudBattles) hudBattles.textContent = `${synced.battlesLeft}/${synced.maxBattles}`;
 
       document.documentElement.lang = lang;
       document.getElementById('sec-title').textContent = d.secTitle;
