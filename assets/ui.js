@@ -1061,13 +1061,29 @@ async function findPlayerByQuery(rawQuery) {
 
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q);
   if (isUuid) {
-    const { data } = await supabase.from('players').select('id, nickname').eq('id', q).maybeSingle();
+    const { data } = await supabase
+      .from('players')
+      .select('id, nickname, player_num')
+      .eq('id', q)
+      .maybeSingle();
     if (data) return data;
+  }
+
+  if (/^\d+$/.test(q)) {
+    const num = Number(q);
+    if (Number.isSafeInteger(num)) {
+      const { data: byNum, error } = await supabase
+        .from('players')
+        .select('id, nickname, player_num')
+        .eq('player_num', num)
+        .maybeSingle();
+      if (!error && byNum) return byNum;
+    }
   }
 
   const { data: exactNick } = await supabase
     .from('players')
-    .select('id, nickname')
+    .select('id, nickname, player_num')
     .ilike('nickname', q)
     .limit(1)
     .maybeSingle();
@@ -1075,7 +1091,7 @@ async function findPlayerByQuery(rawQuery) {
 
   const { data: partialNick } = await supabase
     .from('players')
-    .select('id, nickname')
+    .select('id, nickname, player_num')
     .ilike('nickname', `%${q}%`)
     .limit(1)
     .maybeSingle();
