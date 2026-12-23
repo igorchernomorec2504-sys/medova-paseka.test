@@ -618,7 +618,6 @@
       druidBuffs = loadLocalDruidBuffs();
       if (!player?.id) return druidBuffs;
 
-      // 1) Приоритет — колонки players (куда пишет druid.html)
       const cubeExpiresAt = toMs(player.druid_cube_expires_at);
       const strExpiresAt = toMs(player.druid_str_expires_at);
       const defExpiresAt = toMs(player.druid_def_expires_at);
@@ -638,7 +637,6 @@
         return druidBuffs;
       }
 
-      // 2) Фоллбэк — старая запись в player_history
       try {
         const { data, error } = await supabase
           .from('player_history')
