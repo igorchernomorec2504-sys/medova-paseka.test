@@ -44,8 +44,14 @@ const DICT = {
     perga: 'Перга',
     battles: 'Бои',
     clock: 'Время',
-    searchPlaceholder: 'Братство: поиск по нику или ID...',
-    searchBtn: 'Найти',
+    searchTitle: 'ПОИСК',
+    searchHeroTitle: 'ПОИСК ПЕРСОНАЖА',
+    searchHeroBtn: 'Героя',
+    searchClanBtn: 'Клана (скоро)',
+    searchBroBtn: 'Братства (скоро)',
+    searchPlaceholder: 'Имя персонажа или ID...',
+    searchBtn: 'Искать',
+    searchBack: '← Назад к выбору',
     searchNotFound: 'Аккаунт не найден',
     attackAlert: '⚔️ На вас напали! Посмотреть в истории',
     newEventsAlert: '★ Произошли новые события',
@@ -69,8 +75,14 @@ const DICT = {
     perga: 'Перга',
     battles: 'Бої',
     clock: 'Час',
-    searchPlaceholder: 'Братство: пошук за ніком або ID...',
-    searchBtn: 'Знайти',
+    searchTitle: 'ПОШУК',
+    searchHeroTitle: 'ПОШУК ПЕРСОНАЖА',
+    searchHeroBtn: 'Героя',
+    searchClanBtn: 'Клану (скоро)',
+    searchBroBtn: 'Братства (скоро)',
+    searchPlaceholder: 'Ім’я персонажа або ID...',
+    searchBtn: 'Шукати',
+    searchBack: '← Назад до вибору',
     searchNotFound: 'Акаунт не знайдено',
     attackAlert: '⚔️ На вас напали! Переглянути в історії',
     newEventsAlert: '★ Відбулися нові події',
@@ -756,44 +768,120 @@ function ensureHudStyles() {
       margin-top: 6px;
       color: #b4c4d8;
       font-size: 12px;
-      gap: 6px;
+      gap: 8px;
     }
-    .bp-hud-search-form {
+    .bp-hud-search-trigger {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      flex: 1;
-      min-width: 180px;
-      max-width: 280px;
-    }
-    .bp-hud-search-input {
-      flex: 1;
-      min-width: 0;
-      padding: 3px 7px;
-      border-radius: 5px;
-      border: 1px solid #354961;
-      background: #101720;
-      color: #eef3fa;
-      font-size: 11px;
-    }
-    .bp-hud-search-btn {
-      padding: 3px 8px;
-      border-radius: 5px;
-      border: 1px solid #486485;
-      background: #223449;
+      justify-content: center;
+      padding: 2px 9px;
+      border-radius: 6px;
+      border: 1px solid #58789c;
+      background: linear-gradient(180deg, #2b435e 0%, #19283a 100%);
       color: #ffd55a;
-      font-size: 11px;
+      font-size: 13px;
+      cursor: pointer;
+      line-height: 1.25;
+    }
+    .bp-hud-search-trigger:hover {
+      background: linear-gradient(180deg, #375577 0%, #20344b 100%);
+      border-color: #f6c445;
+    }
+    .bp-search-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(8, 12, 18, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .bp-search-backdrop.open {
+      display: flex;
+    }
+    .bp-search-modal {
+      width: 100%;
+      max-width: 380px;
+      background: #15202d;
+      border: 1px solid #3c5675;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+    .bp-search-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      background: linear-gradient(180deg, #26394f 0%, #1a2737 100%);
+      border-bottom: 1px solid #2e445d;
+      color: #f6c445;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .bp-search-close {
+      background: none;
+      border: none;
+      color: #cfe0f5;
+      font-size: 18px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .bp-search-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bp-search-choice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 7px;
+      border: 1px solid #354e6b;
+      background: #1c2b3d;
+      color: #eef4fc;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
-      white-space: nowrap;
     }
-    .bp-hud-search-btn:hover {
-      background: #2d445f;
+    .bp-search-choice:hover:not(:disabled) {
+      border-color: #f6c445;
+      color: #ffd55a;
     }
-    .bp-hud-search-status {
-      font-size: 11px;
-      color: #ff9ca6;
-      white-space: nowrap;
+    .bp-search-choice:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .bp-search-input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 7px;
+      border: 1px solid #415e7e;
+      background: #0f1721;
+      color: #fff;
+      font-size: 13px;
+      box-sizing: border-box;
+    }
+    .bp-search-submit {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 7px;
+      border: 1px solid #58b878;
+      background: linear-gradient(180deg, #24593d 0%, #163826 100%);
+      color: #d7ffe4;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .bp-search-err {
+      min-height: 16px;
+      font-size: 12px;
+      color: #ff9aa2;
+      text-align: center;
     }
     .bp-hud-item {
       display: inline-flex;
@@ -1098,6 +1186,102 @@ async function findPlayerByQuery(rawQuery) {
   return partialNick || null;
 }
 
+function mountSearchModal(prefix) {
+  let backdrop = document.getElementById('bp-search-backdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'bp-search-backdrop';
+    backdrop.className = 'bp-search-backdrop';
+    document.body.appendChild(backdrop);
+  }
+
+  const close = () => backdrop.classList.remove('open');
+
+  const renderMenu = () => {
+    backdrop.innerHTML = `
+      <div class="bp-search-modal" role="dialog" aria-modal="true">
+        <div class="bp-search-head">
+          <span>${t('searchTitle')}</span>
+          <button type="button" class="bp-search-close" id="bp-search-x" aria-label="Close">×</button>
+        </div>
+        <div class="bp-search-body">
+          <button type="button" class="bp-search-choice" id="bp-search-hero">
+            <span>🐝 ${t('searchHeroBtn')}</span><span>&gt;&gt;</span>
+          </button>
+          <button type="button" class="bp-search-choice" disabled>
+            <span>🚩 ${t('searchClanBtn')}</span><span>—</span>
+          </button>
+          <button type="button" class="bp-search-choice" disabled>
+            <span>✊ ${t('searchBroBtn')}</span><span>—</span>
+          </button>
+        </div>
+      </div>
+    `;
+    backdrop.querySelector('#bp-search-x')?.addEventListener('click', close);
+    backdrop.querySelector('#bp-search-hero')?.addEventListener('click', renderHeroForm);
+  };
+
+  const renderHeroForm = () => {
+    backdrop.innerHTML = `
+      <div class="bp-search-modal" role="dialog" aria-modal="true">
+        <div class="bp-search-head">
+          <span>${t('searchHeroTitle')}</span>
+          <button type="button" class="bp-search-close" id="bp-search-x" aria-label="Close">×</button>
+        </div>
+        <form class="bp-search-body" id="bp-search-hero-form">
+          <input
+            type="text"
+            class="bp-search-input"
+            id="bp-search-hero-input"
+            placeholder="${t('searchPlaceholder')}"
+            autocomplete="off"
+          />
+          <div class="bp-search-err" id="bp-search-hero-err"></div>
+          <button type="submit" class="bp-search-submit">${t('searchBtn')}</button>
+          <button type="button" class="bp-search-choice" id="bp-search-back">
+            <span>${t('searchBack')}</span><span></span>
+          </button>
+        </form>
+      </div>
+    `;
+    backdrop.querySelector('#bp-search-x')?.addEventListener('click', close);
+    backdrop.querySelector('#bp-search-back')?.addEventListener('click', renderMenu);
+
+    const form = backdrop.querySelector('#bp-search-hero-form');
+    const input = backdrop.querySelector('#bp-search-hero-input');
+    const errEl = backdrop.querySelector('#bp-search-hero-err');
+    setTimeout(() => input?.focus(), 0);
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (errEl) errEl.textContent = '';
+      const found = await findPlayerByQuery(input?.value || '');
+      if (!found) {
+        if (errEl) errEl.textContent = t('searchNotFound');
+        return;
+      }
+      close();
+      window.location.href = `${prefix}account.html?player_id=${encodeURIComponent(found.id)}`;
+    });
+  };
+
+  if (!backdrop.dataset.bound) {
+    backdrop.dataset.bound = '1';
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) close();
+    });
+  }
+
+  const openBtn = document.getElementById('bp-hud-search-open');
+  if (openBtn && !openBtn.dataset.bound) {
+    openBtn.dataset.bound = '1';
+    openBtn.addEventListener('click', () => {
+      renderMenu();
+      backdrop.classList.add('open');
+    });
+  }
+}
+
 export async function mountHud(player, options = {}) {
   const {
     requireAuth = true,
@@ -1192,31 +1376,12 @@ export async function mountHud(player, options = {}) {
       </div>
       <div class="bp-hud-row time-search-row">
         <span class="bp-hud-item" title="${t('clock')}">🕒 <span id="bp-hud-clock">${formatClock(new Date())}</span></span>
-        <form class="bp-hud-search-form" id="bp-hud-search-form">
-          <input type="text" class="bp-hud-search-input" id="bp-hud-search-input" placeholder="${t('searchPlaceholder')}" />
-          <button type="submit" class="bp-hud-search-btn">${t('searchBtn')}</button>
-        </form>
-        <span class="bp-hud-search-status" id="bp-hud-search-status"></span>
+        <button type="button" class="bp-hud-search-trigger" id="bp-hud-search-open" title="${t('searchTitle')}">📜🔍</button>
       </div>
     </div>
   `;
 
-  const searchForm = document.getElementById('bp-hud-search-form');
-  const searchInput = document.getElementById('bp-hud-search-input');
-  const searchStatus = document.getElementById('bp-hud-search-status');
-  if (searchForm && searchInput) {
-    searchForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (searchStatus) searchStatus.textContent = '';
-      const found = await findPlayerByQuery(searchInput.value);
-      if (!found) {
-        if (searchStatus) searchStatus.textContent = t('searchNotFound');
-        return;
-      }
-      window.location.href = `${prefix}account.html?player_id=${encodeURIComponent(found.id)}`;
-    });
-  }
-
+  mountSearchModal(prefix);
   mountBottomNav({ hide: hideBottomNav, pages: bottomNavPages, onLangChange });
 
   const clockEl = document.getElementById('bp-hud-clock');
