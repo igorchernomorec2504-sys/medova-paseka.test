@@ -97,12 +97,6 @@ const I18N = {
     equipBtn: '🎒 Экипировка',
     summaryBtn: '∑ Итог',
     charsPageTitle: 'ХАРАКТЕРИСТИКИ',
-    bonusTitle: '✨ Сработавшие бонусы в последнем бою',
-    bonusTotal: (n) => `Всего добавлено статов: +${n}`,
-    bonusStr: 'Сила',
-    bonusDef: 'Защита',
-    bonusAgi: 'Ловкость',
-    bonusLuck: 'Удача',
     equipPageTitle: 'ЭКИПИРОВКА',
     emptySlot: 'Пусто',
     youLbl: 'Ты',
@@ -154,12 +148,6 @@ const I18N = {
     equipBtn: '🎒 Екіпірування',
     summaryBtn: '∑ Підсумок',
     charsPageTitle: 'ХАРАКТЕРИСТИКИ',
-    bonusTitle: '✨ Спрацьовані бонуси в останньому бою',
-    bonusTotal: (n) => `Усього додано статів: +${n}`,
-    bonusStr: 'Сила',
-    bonusDef: 'Захист',
-    bonusAgi: 'Спритність',
-    bonusLuck: 'Удача',
     equipPageTitle: 'ЕКІПІРУВАННЯ',
     emptySlot: 'Порожньо',
     youLbl: 'Ти',
@@ -689,6 +677,14 @@ function formatMmSs(ms) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function formatStatWithBonus(baseVal, bonusVal) {
+  const b = Math.max(0, Math.floor(Number(baseVal) || 0));
+  const bonus = Math.floor(Number(bonusVal) || 0);
+  if (bonus > 0) return `${b}+${bonus}`;
+  if (bonus < 0) return `${b}${bonus}`;
+  return `${b}`;
+}
+
 async function syncBattleRegen(nowMs = Date.now(), persistIfChanged = false) {
   druidState = loadLocalDruidState();
   const { maxBattles, regenMs } = getBattleLimits(nowMs);
@@ -995,13 +991,13 @@ async function getCurrentOpponentSpec(lang, meStats = null) {
       placeholderSub: `${lang === 'ua' ? 'Рів.' : 'Ур.'} ${opStats.lvl}`,
       equipped: opEq,
       baseStr: rolledS,
-      bonusStr: 0,
+      bonusStr: opStats.strBonus,
       baseDef: fenceApplied.totalDef,
-      bonusDef: 0,
+      bonusDef: opStats.defBonus + fenceApplied.fenceBonus,
       baseAgi: rolledA,
-      bonusAgi: 0,
+      bonusAgi: opStats.agiBonus,
       baseLuck: rolledL,
-      bonusLuck: 0,
+      bonusLuck: opStats.luckBonus,
       vitality: opStats.vitality,
       str: Math.max(1, rolledS + opStats.strBonus),
       def: Math.max(0, fenceApplied.totalDef + opStats.defBonus),
@@ -1499,30 +1495,7 @@ function renderCharsAvatar(url, glyph, subLabel) {
   `;
 }
 
-function renderBonusBox(d, bonus) {
-  if (!bonus) return '';
-  const items = [];
-  if (bonus.str) items.push(`💪 ${d.bonusStr}: +${bonus.str}`);
-  if (bonus.def) items.push(`🛡️ ${d.bonusDef}: +${bonus.def}`);
-  if (bonus.agi) items.push(`⚡ ${d.bonusAgi}: +${bonus.agi}`);
-  if (bonus.luck) items.push(`🍀 ${d.bonusLuck}: +${bonus.luck}`);
-
-  return `
-    <div class="equip-slot-card" style="margin-top:10px;">
-      <div class="equip-slot-head">${esc(d.bonusTitle)}</div>
-      <div class="detail-text" style="margin-top:4px;font-weight:700;color:#ffd55a;">
-        ${esc(d.bonusTotal(Number(bonus.total) || 0))}
-      </div>
-      ${
-        items.length
-          ? `<div class="detail-text" style="margin-top:4px;">${items.map(esc).join(' · ')}</div>`
-          : ''
-      }
-    </div>
-  `;
-}
-
-// До боя бонусы скрыты; после боя в характеристиках показываем сработавшие бонусы
+// После боя в «Характеристиках» показываем бонусы прямо в строках (база+бонус), без нижнего блока
 function renderCharsSheet(d, me, opp) {
   const mySnap = lastBattle?.meSnapshot || me;
   const oppSnap = lastBattle?.oppSnapshot || opp;
@@ -1532,7 +1505,18 @@ function renderCharsSheet(d, me, opp) {
   const oppAvatar = oppSnap?.avatarUrl || '';
   const oppGlyph = oppSnap?.placeholderGlyph || '🛡️';
   const oppSub = oppSnap?.placeholderSub || '';
-  const bonus = lastBattle?.bonusSummary || lastBattleBonus;
+
+  const myStrText = formatStatWithBonus(mySnap.baseStr, mySnap.strBonus);
+  const myDefText = formatStatWithBonus(mySnap.baseDef, mySnap.defBonus);
+  const myAgiText = formatStatWithBonus(mySnap.baseAgi, mySnap.agiBonus);
+  const myLuckText = formatStatWithBonus(mySnap.baseLuck ?? 0, mySnap.luckBonus ?? 0);
+  const myVitText = `${mySnap.vitality}`;
+
+  const oppStrText = oppSnap ? formatStatWithBonus(oppSnap.baseStr, oppSnap.bonusStr ?? 0) : '—';
+  const oppDefText = oppSnap ? formatStatWithBonus(oppSnap.baseDef, oppSnap.bonusDef ?? 0) : '—';
+  const oppAgiText = oppSnap ? formatStatWithBonus(oppSnap.baseAgi, oppSnap.bonusAgi ?? 0) : '—';
+  const oppLuckText = oppSnap ? formatStatWithBonus(oppSnap.baseLuck ?? 0, oppSnap.bonusLuck ?? 0) : '—';
+  const oppVitText = oppSnap ? `${oppSnap.vitality}` : '—';
 
   return `
     <div class="chars-sheet">
@@ -1549,32 +1533,31 @@ function renderCharsSheet(d, me, opp) {
       </div>
       <div class="chars-rows">
         <div class="chars-row">
-          <span class="chars-left">${mySnap.baseStr}</span>
+          <span class="chars-left">${esc(myStrText)}</span>
           <span class="chars-mid">💪</span>
-          <span class="chars-right">${oppSnap ? oppSnap.baseStr : '—'}</span>
+          <span class="chars-right">${esc(oppStrText)}</span>
         </div>
         <div class="chars-row">
-          <span class="chars-left">${mySnap.baseDef}</span>
+          <span class="chars-left">${esc(myDefText)}</span>
           <span class="chars-mid">🛡️</span>
-          <span class="chars-right">${oppSnap ? oppSnap.baseDef : '—'}</span>
+          <span class="chars-right">${esc(oppDefText)}</span>
         </div>
         <div class="chars-row">
-          <span class="chars-left">${mySnap.baseAgi}</span>
+          <span class="chars-left">${esc(myAgiText)}</span>
           <span class="chars-mid">⚡</span>
-          <span class="chars-right">${oppSnap ? oppSnap.baseAgi : '—'}</span>
+          <span class="chars-right">${esc(oppAgiText)}</span>
         </div>
         <div class="chars-row">
-          <span class="chars-left">${mySnap.baseLuck ?? 0}</span>
+          <span class="chars-left">${esc(myLuckText)}</span>
           <span class="chars-mid">🍀</span>
-          <span class="chars-right">${oppSnap ? (oppSnap.baseLuck ?? 0) : '—'}</span>
+          <span class="chars-right">${esc(oppLuckText)}</span>
         </div>
         <div class="chars-row">
-          <span class="chars-left">${mySnap.vitality}</span>
+          <span class="chars-left">${esc(myVitText)}</span>
           <span class="chars-mid">❤️</span>
-          <span class="chars-right">${oppSnap ? oppSnap.vitality : '—'}</span>
+          <span class="chars-right">${esc(oppVitText)}</span>
         </div>
       </div>
-      ${renderBonusBox(d, bonus)}
     </div>
   `;
 }
