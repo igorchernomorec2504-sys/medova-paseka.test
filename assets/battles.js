@@ -97,6 +97,12 @@ const I18N = {
     equipBtn: '🎒 Экипировка',
     summaryBtn: '∑ Итог',
     charsPageTitle: 'ХАРАКТЕРИСТИКИ',
+    bonusTitle: '✨ Сработавшие бонусы в последнем бою',
+    bonusTotal: (n) => `Всего добавлено статов: +${n}`,
+    bonusStr: 'Сила',
+    bonusDef: 'Защита',
+    bonusAgi: 'Ловкость',
+    bonusLuck: 'Удача',
     equipPageTitle: 'ЭКИПИРОВКА',
     emptySlot: 'Пусто',
     youLbl: 'Ты',
@@ -148,6 +154,12 @@ const I18N = {
     equipBtn: '🎒 Екіпірування',
     summaryBtn: '∑ Підсумок',
     charsPageTitle: 'ХАРАКТЕРИСТИКИ',
+    bonusTitle: '✨ Спрацьовані бонуси в останньому бою',
+    bonusTotal: (n) => `Усього додано статів: +${n}`,
+    bonusStr: 'Сила',
+    bonusDef: 'Захист',
+    bonusAgi: 'Спритність',
+    bonusLuck: 'Удача',
     equipPageTitle: 'ЕКІПІРУВАННЯ',
     emptySlot: 'Порожньо',
     youLbl: 'Ти',
@@ -189,6 +201,7 @@ if (!player) throw new Error('Unauthorized');
 
 const buffKey = `bp_druid_buffs_${player.id}`;
 const battleStateKey = `bp_battle_state_${player.id}`;
+const lastBonusKey = `bp_last_battle_bonus_${player.id}`;
 const myHomeKey = `bp_home_state_${player.id}`;
 const myInvKey = `bp_inventory_state_${player.id}`;
 let druidState = {};
@@ -301,6 +314,23 @@ function loadLocalDruidState() {
     }
   } catch (_) {}
   return {};
+}
+
+function loadLastBattleBonus() {
+  try {
+    const raw = localStorage.getItem(lastBonusKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function saveLastBattleBonus(summary) {
+  try {
+    localStorage.setItem(lastBonusKey, JSON.stringify(summary));
+  } catch (_) {}
 }
 
 function loadLocalEquipped(targetId) {
@@ -593,6 +623,7 @@ saveLocalBattleState(battlesLeft, nextRegenAt);
 let viewMode = 'arena';
 let showDetails = false;
 let lastBattle = null;
+let lastBattleBonus = loadLastBattleBonus();
 let playerAvatarUrl = '';
 let pvpPool = [];
 let pvpIndex = 0;
@@ -863,7 +894,6 @@ async function getCurrentOpponentSpec(lang, meStats = null) {
   const d = I18N[lang] || I18N.ru;
   const me = meStats || getHeroStats(player, true, myEquipped);
 
-  // Наёмники (оса, шершень, жук) подтягиваются к уровню игрока (heroLvl)
   const buildMercRelativeSpec = ({ mercType, name, desc, avatarUrl, glyph, statRatio }) => {
     const mercLvl = heroLvl;
     const mercEq = getMercAutoEquipped(mercLvl);
@@ -896,10 +926,10 @@ async function getCurrentOpponentSpec(lang, meStats = null) {
       baseLuck: baseL,
       bonusLuck: eqBonus.luck,
       vitality: targetVitality,
-      str: Math.max(1, baseS),
-      def: Math.max(0, baseD),
-      agi: Math.max(1, baseA),
-      luck: Math.max(0, baseL),
+      str: Math.max(1, baseS + eqBonus.str),
+      def: Math.max(0, baseD + eqBonus.def),
+      agi: Math.max(1, baseA + eqBonus.dex),
+      luck: Math.max(0, baseL + eqBonus.luck),
       hpMax: targetHp,
       honey: 0,
       honeyChestProtected: false
@@ -973,10 +1003,10 @@ async function getCurrentOpponentSpec(lang, meStats = null) {
       baseLuck: rolledL,
       bonusLuck: 0,
       vitality: opStats.vitality,
-      str: rolledS,
-      def: fenceApplied.totalDef,
-      agi: rolledA,
-      luck: rolledL,
+      str: Math.max(1, rolledS + opStats.strBonus),
+      def: Math.max(0, fenceApplied.totalDef + opStats.defBonus),
+      agi: Math.max(1, rolledA + opStats.agiBonus),
+      luck: Math.max(0, rolledL + opStats.luckBonus),
       hpMax: finalHp,
       honey: Math.max(0, Math.floor(Number(op.honey ?? 0))),
       honeyChestProtected: isHoneyChestActive(opHome, Date.now())
@@ -986,12 +1016,6 @@ async function getCurrentOpponentSpec(lang, meStats = null) {
   return null;
 }
 
-/**
- * Приоритет победы:
- * 1. Нокаут: у кого HP упало до 0 (при живом сопернике > 0), тот проиграл.
- * 2. Оба выжили после 3 раундов: побеждает тот, кто нанёс больше суммарного урона.
- * 3. Ничья: при равном уроне (или одновременном падении в 0).
- */
 export function resolveBattleResult({ myHp, oppHp, myTotalDmg, oppTotalDmg, d }) {
   if (oppHp <= 0 && myHp > 0) {
     return { status: 'win', won: true, reason: d.reasonNoHp };
@@ -1019,15 +1043,14 @@ function runThreeStrikeExchange(me, opp, lang) {
 
   const myCritChance = Math.min(
     0.4,
-    Math.max(0.03, 0.05 + me.baseLuck * 0.008 + Math.max(0, me.baseAgi - opp.baseAgi) * 0.004)
+    Math.max(0.03, 0.05 + me.luck * 0.008 + Math.max(0, me.agi - opp.agi) * 0.004)
   );
 
   for (let r = 1; r <= STRIKES_PER_SIDE; r++) {
-    // 1) Атакует игрок (сначала он)
     const isCrit = Math.random() < myCritChance;
     const critMult = isCrit ? 1.25 : 1;
-    const rawMyPower = Math.max(1, Math.round(me.baseStr * (0.85 + Math.random() * 0.35) * critMult));
-    const rawMyDmg = Math.max(1, rawMyPower - Math.round(opp.baseDef * 0.25));
+    const rawMyPower = Math.max(1, Math.round(me.str * (0.85 + Math.random() * 0.35) * critMult));
+    const rawMyDmg = Math.max(1, rawMyPower - Math.round(opp.def * 0.25));
     const actualMyDmg = Math.min(oppHp, rawMyDmg);
     myTotalDmg += actualMyDmg;
     oppHp = Math.max(0, oppHp - actualMyDmg);
@@ -1037,7 +1060,6 @@ function runThreeStrikeExchange(me, opp, lang) {
         ? `${myNameSafe} завдав ${actualMyDmg} шкоди${isCrit ? ' (крит)' : ''}`
         : `${myNameSafe} нанёс ${actualMyDmg} урона${isCrit ? ' (крит)' : ''}`;
 
-    // Если цель уже упала в 0 — бой сразу заканчивается, ответного удара нет
     if (oppHp <= 0) {
       rounds.push({
         roundNum: r,
@@ -1047,9 +1069,8 @@ function runThreeStrikeExchange(me, opp, lang) {
       break;
     }
 
-    // 2) Ответный удар соперника
-    const rawOppPower = Math.max(1, Math.round(opp.baseStr * (0.85 + Math.random() * 0.35)));
-    const rawOppDmg = Math.max(1, rawOppPower - Math.round(me.baseDef * 0.25));
+    const rawOppPower = Math.max(1, Math.round(opp.str * (0.85 + Math.random() * 0.35)));
+    const rawOppDmg = Math.max(1, rawOppPower - Math.round(me.def * 0.25));
     const actualOppDmg = Math.min(myHp, rawOppDmg);
     oppTotalDmg += actualOppDmg;
     myHp = Math.max(0, myHp - actualOppDmg);
@@ -1126,6 +1147,24 @@ async function handleAttack() {
 
     const duel = runThreeStrikeExchange(me, opp, lang);
 
+    const bonusStr = Math.max(0, me.str - me.baseStr);
+    const bonusDef = Math.max(0, me.def - me.baseDef);
+    const bonusAgi = Math.max(0, me.agi - me.baseAgi);
+    const bonusLuck = Math.max(0, me.luck - me.baseLuck);
+    const bonusSummary = {
+      battleId: `${nowMs}_${opp.kind}`,
+      oppName: opp.name,
+      won: duel.status === 'win',
+      str: bonusStr,
+      def: bonusDef,
+      agi: bonusAgi,
+      luck: bonusLuck,
+      total: bonusStr + bonusDef + bonusAgi + bonusLuck,
+      createdAt: nowMs
+    };
+    saveLastBattleBonus(bonusSummary);
+    lastBattleBonus = bonusSummary;
+
     const curHoney = Math.max(0, Math.floor(Number(player.honey ?? 0)));
     const curPollen = Math.max(0, Math.floor(Number(player.pollen ?? 0)));
     const curPerga = Math.max(0, Math.floor(Number(player.perga ?? 0)));
@@ -1156,7 +1195,6 @@ async function handleAttack() {
           xpDelta = Math.random() < 0.7 ? 1 : 0;
         }
       } else {
-        // PvP: выбиваем 10% от текущего мёда соперника
         const stolenHoney = Math.floor(Math.max(0, opp.honey) * 0.1);
         honeyDelta = opp.honeyChestProtected ? 0 : stolenHoney;
         pollenDelta = Math.random() < 0.5 ? 1 : 0;
@@ -1228,7 +1266,6 @@ async function handleAttack() {
       ...updatePayload
     };
 
-    // В PvP списываем выбитые 10% мёда у проигравшего соперника
     if (opp.kind === 'pvp' && opp.id && duel.status === 'win' && !opp.honeyChestProtected && honeyDelta > 0) {
       const nextOppHoney = Math.max(0, opp.honey - honeyDelta);
       await supabase.from('players').update({ honey: nextOppHoney }).eq('id', opp.id);
@@ -1278,6 +1315,7 @@ async function handleAttack() {
         fameGain: fameDelta,
         rewardRu: summaryLine,
         rewardUa: summaryLine,
+        bonusSummary,
         rounds: duel.rounds
       }
     });
@@ -1342,7 +1380,8 @@ async function handleAttack() {
       myEquipped: { ...myEquipped },
       oppEquipped: { ...(opp.equipped || {}) },
       meSnapshot: { ...me },
-      oppSnapshot: { ...opp }
+      oppSnapshot: { ...opp },
+      bonusSummary
     };
 
     showDetails = false;
@@ -1400,7 +1439,6 @@ function renderLevelStrip() {
       const clickedLvl = Number(btn.dataset.lvl);
       selectedLvl = clickedLvl;
 
-      // Клик по уровню сразу выбирает категорию относительно heroLvl
       if (clickedLvl < heroLvl) {
         currentMode = 'younger';
       } else if (clickedLvl > heroLvl) {
@@ -1461,7 +1499,30 @@ function renderCharsAvatar(url, glyph, subLabel) {
   `;
 }
 
-// Скрываем бонус — показываем только фактические базовые статы
+function renderBonusBox(d, bonus) {
+  if (!bonus) return '';
+  const items = [];
+  if (bonus.str) items.push(`💪 ${d.bonusStr}: +${bonus.str}`);
+  if (bonus.def) items.push(`🛡️ ${d.bonusDef}: +${bonus.def}`);
+  if (bonus.agi) items.push(`⚡ ${d.bonusAgi}: +${bonus.agi}`);
+  if (bonus.luck) items.push(`🍀 ${d.bonusLuck}: +${bonus.luck}`);
+
+  return `
+    <div class="equip-slot-card" style="margin-top:10px;">
+      <div class="equip-slot-head">${esc(d.bonusTitle)}</div>
+      <div class="detail-text" style="margin-top:4px;font-weight:700;color:#ffd55a;">
+        ${esc(d.bonusTotal(Number(bonus.total) || 0))}
+      </div>
+      ${
+        items.length
+          ? `<div class="detail-text" style="margin-top:4px;">${items.map(esc).join(' · ')}</div>`
+          : ''
+      }
+    </div>
+  `;
+}
+
+// До боя бонусы скрыты; после боя в характеристиках показываем сработавшие бонусы
 function renderCharsSheet(d, me, opp) {
   const mySnap = lastBattle?.meSnapshot || me;
   const oppSnap = lastBattle?.oppSnapshot || opp;
@@ -1471,6 +1532,7 @@ function renderCharsSheet(d, me, opp) {
   const oppAvatar = oppSnap?.avatarUrl || '';
   const oppGlyph = oppSnap?.placeholderGlyph || '🛡️';
   const oppSub = oppSnap?.placeholderSub || '';
+  const bonus = lastBattle?.bonusSummary || lastBattleBonus;
 
   return `
     <div class="chars-sheet">
@@ -1512,6 +1574,7 @@ function renderCharsSheet(d, me, opp) {
           <span class="chars-right">${oppSnap ? oppSnap.vitality : '—'}</span>
         </div>
       </div>
+      ${renderBonusBox(d, bonus)}
     </div>
   `;
 }
