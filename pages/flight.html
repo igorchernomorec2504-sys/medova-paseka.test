@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Пчелиные Войны — Поход</title>
+  <title>Пчелиные Войны — Полёт пчелы</title>
   <style>
     * {
       box-sizing: border-box;
@@ -352,20 +352,20 @@
     </div>
 
     <main class="flight-main">
-      <h1 class="flight-heading" id="flight-heading">ПОХОД</h1>
+      <h1 class="flight-heading" id="flight-heading">ПОЛЁТ ПЧЕЛЫ</h1>
 
       <div class="promo-box">
-        <div id="promo-line">Хочешь увеличить доступное время походов до 360 минут? Арендуй Эванса.</div>
+        <div id="promo-line">Хочешь увеличить доступное время полётов до 360 минут? Арендуй Эванса.</div>
         <a class="promo-link" href="./home.html" id="promo-link">Арендовать?</a>
       </div>
 
       <div class="info-block">
-        <div class="info-label" id="last-label">Последний поход:</div>
-        <div class="info-text" id="last-summary">Ты ещё не ходил в поход.</div>
+        <div class="info-label" id="last-label">Последний полёт:</div>
+        <div class="info-text" id="last-summary">Ты ещё не отправлял пчелу в полёт.</div>
         <div class="info-reward" id="last-reward"></div>
       </div>
 
-      <div class="remain-line" id="remain-line">Осталось времени на поход: 180 минут</div>
+      <div class="remain-line" id="remain-line">Осталось времени на полёт: 180 минут</div>
 
       <div class="status-toast" id="status-toast"></div>
 
@@ -421,59 +421,59 @@
     const I18N = {
       ru: {
         heroSub: 'Разведка и сбор нектара',
-        heading: 'ПОХОД',
-        promoLine: 'Хочешь увеличить доступное время походов до 360 минут? Арендуй Эванса.',
+        heading: 'ПОЛЁТ ПЧЕЛЫ',
+        promoLine: 'Хочешь увеличить доступное время полётов до 360 минут? Арендуй Эванса.',
         promoLink: 'Арендовать?',
-        lastLabel: 'Последний поход:',
-        noLast: 'Ты ещё не ходил в поход.',
-        lastText: (min) => `Ты был в походе ${min} минут. Награда:`,
+        lastLabel: 'Последний полёт:',
+        noLast: 'Ты ещё не отправлял пчелу в полёт.',
+        lastText: (min) => `Пчела была в полёте ${min} минут. Награда:`,
         lastReward: (h, p) => `${h} мёда · ${p} пыльцы`,
-        remainLine: (remMin) => `Осталось времени на поход: ${remMin} минут`,
+        remainLine: (remMin) => `Осталось времени на полёт: ${remMin} минут`,
         minUnit: (min) => `${min} минут`,
         evansLockedSub: 'Требуется Эванс в Доме (15 перги на 7 дней)',
-        noRemainSub: 'Не хватает доступного времени на поход',
-        noRemainToast: 'Не хватает доступных минут на поход!',
+        noRemainSub: 'Не хватает доступного времени на полёт',
+        noRemainToast: 'Не хватает доступных минут на полёт!',
         btnSend: 'Отправиться',
-        btnInFlight: 'Пчела в походе...',
+        btnInFlight: 'Пчела в полёте...',
         btnCollect: (h, p) => `Забрать (${h} 🍯 · ${p} 🌼)`,
-        activeTitle: (min) => `🐝 Поход на ${min} минут`,
+        activeTitle: (min) => `🐝 Полёт пчелы на ${min} минут`,
         activeLeft: (t) => `Осталось: ${t}`,
-        activeDone: 'Пчела вернулась! Можно забрать добычу.',
-        sentToast: (min) => `Пчела отправилась в поход на ${min} минут!`,
-        collectedToast: (h, p) => `Получено ${h} мёда и ${p} пыльцы!`,
+        activeDone: 'Пчела вернулась с полёта! Можно забрать добычу.',
+        sentToast: (min) => `Пчела отправилась в полёт на ${min} минут!`,
+        collectedToast: (h, p) => `Пчела вернулась с полёта: получено ${h} мёда и ${p} пыльцы!`,
         mRefresh: 'Обновить',
         mHouse: 'Дом',
         mMain: 'Главная',
         mPaseka: 'Пасека',
-        historyTitle: (min) => `Поход пчелы (${min} мин)`
+        historyTitle: (min) => `Полёт пчелы (${min} мин)`
       },
       ua: {
         heroSub: 'Розвідка та збір нектару',
-        heading: 'ПОХІД',
-        promoLine: 'Хочеш збільшити доступний час походів до 360 хвилин? Орендуй Еванса.',
+        heading: 'ПОЛІТ БДЖОЛИ',
+        promoLine: 'Хочеш збільшити доступний час польотів до 360 хвилин? Орендуй Еванса.',
         promoLink: 'Орендувати?',
-        lastLabel: 'Останній похід:',
-        noLast: 'Ти ще не ходив у похід.',
-        lastText: (min) => `Ти був у поході ${min} хвилин. Нагорода:`,
+        lastLabel: 'Останній політ:',
+        noLast: 'Ти ще не відправляв бджолу в політ.',
+        lastText: (min) => `Бджола була в польоті ${min} хвилин. Нагорода:`,
         lastReward: (h, p) => `${h} меду · ${p} пилку`,
-        remainLine: (remMin) => `Залишилось часу на похід: ${remMin} хвилин`,
+        remainLine: (remMin) => `Залишилось часу на політ: ${remMin} хвилин`,
         minUnit: (min) => `${min} хвилин`,
         evansLockedSub: 'Потрібен Еванс у Будинку (15 перги на 7 днів)',
-        noRemainSub: 'Бракує доступного часу на похід',
-        noRemainToast: 'Бракує доступних хвилин на похід!',
+        noRemainSub: 'Бракує доступного часу на політ',
+        noRemainToast: 'Бракує доступних хвилин на політ!',
         btnSend: 'Вирушити',
-        btnInFlight: 'Бджола у поході...',
+        btnInFlight: 'Бджола в польоті...',
         btnCollect: (h, p) => `Забрати (${h} 🍯 · ${p} 🌼)`,
-        activeTitle: (min) => `🐝 Похід на ${min} хвилин`,
+        activeTitle: (min) => `🐝 Політ бджоли на ${min} хвилин`,
         activeLeft: (t) => `Залишилось: ${t}`,
-        activeDone: 'Бджола повернулася! Можна забрати здобич.',
-        sentToast: (min) => `Бджола вирушила у похід на ${min} хвилин!`,
-        collectedToast: (h, p) => `Отримано ${h} меду та ${p} пилку!`,
+        activeDone: 'Бджола повернулася з польоту! Можна забрати здобич.',
+        sentToast: (min) => `Бджола вирушила в політ на ${min} хвилин!`,
+        collectedToast: (h, p) => `Бджола повернулася з польоту: отримано ${h} меду та ${p} пилку!`,
         mRefresh: 'Оновити',
         mHouse: 'Будинок',
         mMain: 'Головна',
         mPaseka: 'Пасіка',
-        historyTitle: (min) => `Похід бджоли (${min} хв)`
+        historyTitle: (min) => `Політ бджоли (${min} хв)`
       }
     };
 
@@ -656,7 +656,7 @@
           kind: 'bee_flight_state',
           res_type: 'honey',
           amount: flight ? Number(flight.honeyReward) || 0 : (lastInfo ? Number(lastInfo.honey) || 0 : 0),
-          title: flight ? `Поход пчелы (${flight.minutes} мин)` : 'Поход завершён',
+          title: flight ? `Полёт пчелы (${flight.minutes} мин)` : 'Полёт пчелы завершён',
           details: JSON.stringify({
             flight,
             lastFlight: lastInfo || lastFlightInfo,
@@ -897,17 +897,18 @@
           try {
             await supabase.from('player_history').insert({
               player_id: player.id,
-              kind: 'resource',
+              kind: 'hive_return',
               res_type: 'honey',
               amount: gainedHoney,
-              title: d.historyTitle(flightMinutes)
-            });
-            await supabase.from('player_history').insert({
-              player_id: player.id,
-              kind: 'resource',
-              res_type: 'pollen',
-              amount: gainedPollen,
-              title: d.historyTitle(flightMinutes)
+              title: d.historyTitle(flightMinutes),
+              details: JSON.stringify({
+                source: 'bee_flight',
+                minutes: flightMinutes,
+                honey: gainedHoney,
+                pollen: gainedPollen,
+                textRu: `Пчела вернулась с полёта (${flightMinutes} мин): +${gainedHoney} мёда, +${gainedPollen} пыльцы`,
+                textUa: `Бджола повернулася з польоту (${flightMinutes} хв): +${gainedHoney} меду, +${gainedPollen} пилку`
+              })
             });
           } catch (_) {}
 
