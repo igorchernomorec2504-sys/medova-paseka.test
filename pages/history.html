@@ -39,12 +39,12 @@
     }
     .tabs-bar {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       background: #101720;
       border-bottom: 1px solid #28384c;
     }
     .tab-btn {
-      padding: 9px 8px;
+      padding: 9px 6px;
       background: transparent;
       border: 0;
       border-bottom: 2px solid transparent;
@@ -104,6 +104,14 @@
     .log-card.clickable:hover {
       background: #1f2e40;
       border-color: #456282;
+    }
+    .log-card.event-full {
+      border-color: #7c6222;
+      background: #1f242c;
+    }
+    .log-card.event-return {
+      border-color: #2f6b4b;
+      background: #172726;
     }
     .log-main {
       min-width: 0;
@@ -182,6 +190,16 @@
       background: rgba(255, 140, 148, 0.14);
       border: 1px solid rgba(255, 140, 148, 0.35);
       color: #ff8c94;
+    }
+    .badge-event {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
+      background: rgba(246, 196, 69, 0.14);
+      border: 1px solid rgba(246, 196, 69, 0.38);
+      color: #ffd55a;
     }
     .empty-box {
       padding: 20px 12px;
@@ -326,6 +344,7 @@
       <div class="tabs-bar">
         <button type="button" class="tab-btn active" id="tab-res">🍯 Ресурсы</button>
         <button type="button" class="tab-btn" id="tab-battles">⚔️ Бои</button>
+        <button type="button" class="tab-btn" id="tab-events">🐝 События</button>
       </div>
 
       <div class="filter-bar" id="res-filters">
@@ -372,16 +391,18 @@
 
     const I18N = {
       ru: {
-        secHead: '📜 История ресурсов и боёв',
+        secHead: '📜 История ресурсов, боёв и событий',
         detailHead: '⚔️ Детали боя',
         tabRes: '🍯 Ресурсы',
         tabBattles: '⚔️ Бои',
+        tabEvents: '🐝 События',
         fAll: 'Все',
         fHoney: '🍯 Мёд',
         fPollen: '🌼 Пыльца',
         fPerga: '🥖 Перга',
         emptyRes: 'Записей по ресурсам пока нет.',
         emptyBattles: 'Записей о боях пока нет.',
+        emptyEvents: 'Событий пасеки и полётов пока нет.',
         win: 'Победа',
         loss: 'Поражение',
         winOver: 'Победа над',
@@ -400,6 +421,10 @@
         roundWord: 'Раунд',
         noRounds: 'Данные по раундам для этого боя не записаны.',
         xpUnit: 'опыта',
+        eventHiveFullBadge: 'Склад полон',
+        eventReturnBadge: 'Полёт пчелы',
+        eventHiveFullSub: 'Улей Дадан · 24ч склад',
+        eventReturnSub: (min) => `Возврат с полёта · ${min} мин`,
         resNames: {
           honey: '🍯 Мёд',
           pollen: '🌼 Пыльца',
@@ -407,16 +432,18 @@
         }
       },
       ua: {
-        secHead: '📜 Історія ресурсів та боїв',
+        secHead: '📜 Історія ресурсів, боїв та подій',
         detailHead: '⚔️ Деталі бою',
         tabRes: '🍯 Ресурси',
         tabBattles: '⚔️ Бої',
+        tabEvents: '🐝 Події',
         fAll: 'Усі',
         fHoney: '🍯 Мед',
         fPollen: '🌼 Пилок',
         fPerga: '🥖 Перга',
         emptyRes: 'Записів щодо ресурсів поки немає.',
         emptyBattles: 'Записів про бої поки немає.',
+        emptyEvents: 'Подій пасіки та польотів поки немає.',
         win: 'Перемога',
         loss: 'Поразка',
         winOver: 'Перемога над',
@@ -435,6 +462,10 @@
         roundWord: 'Раунд',
         noRounds: 'Дані по раундах для цього бою не записані.',
         xpUnit: 'досвіду',
+        eventHiveFullBadge: 'Склад повний',
+        eventReturnBadge: 'Політ бджоли',
+        eventHiveFullSub: 'Вулик Дадан · 24год склад',
+        eventReturnSub: (min) => `Повернення з польоту · ${min} хв`,
         resNames: {
           honey: '🍯 Мед',
           pollen: '🌼 Пилок',
@@ -462,6 +493,7 @@
     const detailBodyEl = document.getElementById('battle-detail-body');
     const tabResBtn = document.getElementById('tab-res');
     const tabBattlesBtn = document.getElementById('tab-battles');
+    const tabEventsBtn = document.getElementById('tab-events');
     const filtersEl = document.getElementById('res-filters');
     const logListEl = document.getElementById('log-list');
 
@@ -550,13 +582,43 @@
       return [xpPart, cleanReward].filter(Boolean).join(', ');
     }
 
-    // Только чтение — никакого DELETE в player_history при открытии страницы
+    function formatEventTitle(row, det, lang) {
+      const localized = lang === 'ua' ? det.textUa : det.textRu;
+      if (localized) return localized;
+
+      if (row.kind === 'hive_full') {
+        const nums = Array.isArray(det.hiveNums) ? det.hiveNums.filter(Boolean) : [];
+        if (nums.length > 1) {
+          return lang === 'ua'
+            ? `Зберіть мед з вуликів №${nums.join(', №')}`
+            : `Соберите мёд с ульев №${nums.join(', №')}`;
+        }
+        if (nums.length === 1) {
+          return lang === 'ua'
+            ? `Вулик Дадан №${nums[0]} зібрав максимум меду`
+            : `Улей Дадан №${nums[0]} собрал максимум мёда`;
+        }
+      }
+
+      if (row.kind === 'hive_return') {
+        const mins = Number(det.minutes) || 0;
+        const h = Number(det.honey) || 0;
+        const p = Number(det.pollen) || 0;
+        return lang === 'ua'
+          ? `Бджола повернулася з польоту (${mins} хв): +${h} меду, +${p} пилку`
+          : `Пчела вернулась с полёта (${mins} мин): +${h} мёда, +${p} пыльцы`;
+      }
+
+      return row.title || (lang === 'ua' ? 'Подія' : 'Событие');
+    }
+
+    // Только чтение — фильтруем строго battle, resource, hive_full и hive_return
     async function loadHistoryFromDb() {
       const { data, error } = await supabase
         .from('player_history')
         .select('*')
         .eq('player_id', player.id)
-        .in('kind', ['battle', 'resource'])
+        .in('kind', ['battle', 'resource', 'hive_full', 'hive_return'])
         .order('created_at', { ascending: false })
         .limit(200);
 
@@ -669,6 +731,7 @@
       document.getElementById('sec-head').textContent = d.secHead;
       tabResBtn.textContent = d.tabRes;
       tabBattlesBtn.textContent = d.tabBattles;
+      tabEventsBtn.textContent = d.tabEvents;
       document.getElementById('f-all').textContent = d.fAll;
       document.getElementById('f-honey').textContent = d.fHoney;
       document.getElementById('f-pollen').textContent = d.fPollen;
@@ -682,6 +745,7 @@
 
       tabResBtn.classList.toggle('active', activeTab === 'resources');
       tabBattlesBtn.classList.toggle('active', activeTab === 'battles');
+      tabEventsBtn.classList.toggle('active', activeTab === 'events');
       filtersEl.style.display = activeTab === 'resources' ? 'flex' : 'none';
 
       filtersEl.querySelectorAll('.filter-chip').forEach((chip) => {
@@ -692,7 +756,6 @@
         const items = historyRows.filter((row) => {
           if (row.kind !== 'resource') return false;
           const det = parseDetails(row.details);
-          // Не дублируем трофеи боя отдельными строками в ресурсах
           if (det.isBattleLoot || det.battleId || det.battle_id) return false;
           return activeResFilter === 'all' || row.res_type === activeResFilter;
         });
@@ -736,7 +799,7 @@
             `;
           })
           .join('');
-      } else {
+      } else if (activeTab === 'battles') {
         const battles = historyRows.filter((row) => row.kind === 'battle');
         if (!battles.length) {
           logListEl.innerHTML = `<div class="empty-box">${d.emptyBattles}</div>`;
@@ -795,6 +858,41 @@
             }
           });
         });
+      } else {
+        const events = historyRows.filter(
+          (row) => row.kind === 'hive_full' || row.kind === 'hive_return'
+        );
+        if (!events.length) {
+          logListEl.innerHTML = `<div class="empty-box">${d.emptyEvents}</div>`;
+          return;
+        }
+
+        logListEl.innerHTML = events
+          .map((row) => {
+            const det = parseDetails(row.details);
+            const title = formatEventTitle(row, det, lang);
+            const timeStr = formatTime(row.created_at, lang);
+            const isFull = row.kind === 'hive_full';
+            const badge = isFull ? d.eventHiveFullBadge : d.eventReturnBadge;
+            const sub = isFull
+              ? d.eventHiveFullSub
+              : d.eventReturnSub(Number(det.minutes) || 0);
+
+            return `
+              <article class="log-card ${isFull ? 'event-full' : 'event-return'}">
+                <div class="log-main">
+                  <div class="log-top-line">
+                    <div class="log-title">${esc(title)}</div>
+                  </div>
+                  <div class="log-sub">${esc(sub)}${timeStr ? ` · ${esc(timeStr)}` : ''}</div>
+                </div>
+                <div class="log-right">
+                  <span class="badge-event">${esc(badge)}</span>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
       }
     }
 
@@ -807,6 +905,13 @@
 
     tabBattlesBtn.addEventListener('click', async () => {
       activeTab = 'battles';
+      selectedBattleRow = null;
+      renderBattleDetail();
+      await renderLog();
+    });
+
+    tabEventsBtn.addEventListener('click', async () => {
+      activeTab = 'events';
       selectedBattleRow = null;
       renderBattleDetail();
       await renderLog();
