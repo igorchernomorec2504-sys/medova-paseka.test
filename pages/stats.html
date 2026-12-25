@@ -185,6 +185,9 @@
       font-weight: 700;
       letter-spacing: -1px;
     }
+    .hidden {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -225,6 +228,30 @@
       <div class="stat-row">
         <span class="stat-label"><span>❤️</span><span id="lbl-hp">Живучесть:</span></span>
         <span class="stat-val" id="val-hp">0</span>
+      </div>
+    </section>
+
+    <div class="sec-head hidden" id="sec-battle-bonus">Сработавшие бонусы последнего боя</div>
+    <section class="stats-list hidden" id="box-battle-bonus">
+      <div class="stat-row">
+        <span class="stat-label"><span>✨</span><span id="lbl-bonus-total">Сумма бонусов:</span></span>
+        <span class="stat-val gold" id="val-bonus-total">+0</span>
+      </div>
+      <div class="stat-row" id="row-bonus-str">
+        <span class="stat-label"><span>💪</span><span id="lbl-bonus-str">Сила:</span></span>
+        <span class="stat-val druid-bonus" id="val-bonus-str">+0</span>
+      </div>
+      <div class="stat-row" id="row-bonus-def">
+        <span class="stat-label"><span>🛡️</span><span id="lbl-bonus-def">Защита:</span></span>
+        <span class="stat-val druid-bonus" id="val-bonus-def">+0</span>
+      </div>
+      <div class="stat-row" id="row-bonus-spd">
+        <span class="stat-label"><span>💨</span><span id="lbl-bonus-spd">Скорость:</span></span>
+        <span class="stat-val druid-bonus" id="val-bonus-spd">+0</span>
+      </div>
+      <div class="stat-row" id="row-bonus-lck">
+        <span class="stat-label"><span>🍀</span><span id="lbl-bonus-lck">Везение:</span></span>
+        <span class="stat-val druid-bonus" id="val-bonus-lck">+0</span>
       </div>
     </section>
 
@@ -337,6 +364,12 @@
     const I18N = {
       ru: {
         secMain: 'Основные параметры',
+        secBattleBonus: 'Сработавшие бонусы последнего боя',
+        bonusTotal: 'Сумма бонусов:',
+        bonusStr: 'Сила:',
+        bonusDef: 'Защита:',
+        bonusSpd: 'Скорость:',
+        bonusLck: 'Везение:',
         secProg: 'Прогресс и ресурсы',
         secCombat: 'Статистика боёв и трофеев',
         levelLine: (lvl, title) => (title ? `★ Уровень ${lvl} • ${title}` : `★ Уровень ${lvl}`),
@@ -366,6 +399,12 @@
       },
       ua: {
         secMain: 'Основні параметри',
+        secBattleBonus: 'Спрацьовані бонуси останнього бою',
+        bonusTotal: 'Сума бонусів:',
+        bonusStr: 'Сила:',
+        bonusDef: 'Захист:',
+        bonusSpd: 'Швидкість:',
+        bonusLck: 'Талан:',
         secProg: 'Прогрес і ресурси',
         secCombat: 'Статистика боїв і трофеїв',
         levelLine: (lvl, title) => (title ? `★ Рівень ${lvl} • ${title}` : `★ Рівень ${lvl}`),
@@ -536,6 +575,7 @@
     let druidBuffs = {};
     let equippedMap = {};
     let hpSyncBusy = false;
+    let lastBattleBonus = null;
 
     function parseRegenMs(raw) {
       if (!raw) return 0;
@@ -700,6 +740,45 @@
       } catch (_) {
         return {};
       }
+    }
+
+    async function loadLastBattleBonus() {
+      if (isForeign || !player?.id) {
+        lastBattleBonus = null;
+        return null;
+      }
+
+      try {
+        const raw = localStorage.getItem(`bp_last_battle_bonus_${player.id}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            lastBattleBonus = parsed;
+            return lastBattleBonus;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const { data, error } = await supabase
+          .from('player_history')
+          .select('details, id')
+          .eq('player_id', player.id)
+          .eq('kind', 'battle')
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (!error && Array.isArray(data) && data.length > 0) {
+          const det = parseDetails(data[0].details);
+          if (det?.bonusSummary && typeof det.bonusSummary === 'object') {
+            lastBattleBonus = det.bonusSummary;
+            return lastBattleBonus;
+          }
+        }
+      } catch (_) {}
+
+      lastBattleBonus = null;
+      return null;
     }
 
     function formatHpRegenCountdown(ms) {
@@ -902,8 +981,40 @@
 
       document.documentElement.lang = lang;
       document.getElementById('sec-main').textContent = d.secMain;
+      document.getElementById('sec-battle-bonus').textContent = d.secBattleBonus;
+      document.getElementById('lbl-bonus-total').textContent = d.bonusTotal;
+      document.getElementById('lbl-bonus-str').textContent = d.bonusStr;
+      document.getElementById('lbl-bonus-def').textContent = d.bonusDef;
+      document.getElementById('lbl-bonus-spd').textContent = d.bonusSpd;
+      document.getElementById('lbl-bonus-lck').textContent = d.bonusLck;
       document.getElementById('sec-prog').textContent = d.secProg;
       document.getElementById('sec-combat').textContent = d.secCombat;
+
+      const secBonus = document.getElementById('sec-battle-bonus');
+      const boxBonus = document.getElementById('box-battle-bonus');
+      const bonusTotal = Number(lastBattleBonus?.total) || 0;
+
+      if (!isForeign && lastBattleBonus && bonusTotal > 0) {
+        secBonus.classList.remove('hidden');
+        boxBonus.classList.remove('hidden');
+        document.getElementById('val-bonus-total').textContent = `+${bonusTotal}`;
+
+        const pairs = [
+          ['row-bonus-str', 'val-bonus-str', Number(lastBattleBonus.str) || 0],
+          ['row-bonus-def', 'val-bonus-def', Number(lastBattleBonus.def) || 0],
+          ['row-bonus-spd', 'val-bonus-spd', Number(lastBattleBonus.agi ?? lastBattleBonus.spd) || 0],
+          ['row-bonus-lck', 'val-bonus-lck', Number(lastBattleBonus.luck) || 0]
+        ];
+        for (const [rowId, valId, val] of pairs) {
+          const rowEl = document.getElementById(rowId);
+          const valEl = document.getElementById(valId);
+          rowEl.classList.toggle('hidden', val === 0);
+          valEl.textContent = val >= 0 ? `+${val}` : String(val);
+        }
+      } else {
+        secBonus.classList.add('hidden');
+        boxBonus.classList.add('hidden');
+      }
 
       const avatarImg = document.getElementById('hero-avatar-img');
       const targetAvatar = resolvePlayerAvatarUrl(player);
@@ -1020,6 +1131,7 @@
 
     await syncDruidBuffsFromHistory();
     await syncEquippedFromHistory();
+    await loadLastBattleBonus();
     await mountHud(currentPlayer, { requireAuth: true, onLangChange: () => render() });
     await loadCombatStats();
     await render();
