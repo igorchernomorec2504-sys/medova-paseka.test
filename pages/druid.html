@@ -360,7 +360,7 @@
         lblTempStr: '💪 Временный плюс силы (+35%):',
         lblTempDef: '🛡️ Временный плюс защиты (+35%):',
         regenBase: '1 бой / 12 мин (до 3)',
-        regenCube: '1 бой / 6 мин (до 6)',
+        regenCube: (min) => `1 бой / ${min} мин (до 6)`,
         activeLeft: (h, m, s) => `Активно ещё ${h}ч ${m}м ${s}с`,
         inactive: 'Не активно',
         priceTag: (cost) => `Стоимость: ${cost} 🥖`,
@@ -383,7 +383,7 @@
         lblTempStr: '💪 Тимчасовий плюс сили (+35%):',
         lblTempDef: '🛡️ Тимчасовий плюс захисту (+35%):',
         regenBase: '1 бій / 12 хв (до 3)',
-        regenCube: '1 бій / 6 хв (до 6)',
+        regenCube: (min) => `1 бій / ${min} хв (до 6)`,
         activeLeft: (h, m, s) => `Активно ще ${h}год ${m}хв ${s}с`,
         inactive: 'Не активно',
         priceTag: (cost) => `Вартість: ${cost} 🥖`,
@@ -444,7 +444,9 @@
     function getCubeMode(st, nowMs = Date.now()) {
       const exp = getGroupExp(st, 'cube');
       if (exp > nowMs) {
-        return { active: true, maxFights: CUBE_MAX_FIGHTS, regenMs: CUBE_REGEN_MS };
+        const synced = computeSyncedBattleState(player, nowMs, st);
+        const stepMs = Number(synced?.regenStepMs) > 0 ? Number(synced.regenStepMs) : CUBE_REGEN_MS;
+        return { active: true, maxFights: CUBE_MAX_FIGHTS, regenMs: stepMs };
       }
       return { active: false, maxFights: BASE_MAX_FIGHTS, regenMs: BASE_REGEN_MS };
     }
@@ -608,6 +610,9 @@
     }
 
     let buffs = syncBuffsWithSharedBattleState(await loadBuffs());
+    try {
+      await mountHud(player, { requireAuth: true });
+    } catch (_) {}
     await syncHudNow(buffs, Date.now());
     let busy = false;
 
@@ -653,9 +658,10 @@
       document.getElementById('lbl-temp-str').textContent = d.lblTempStr;
       document.getElementById('lbl-temp-def').textContent = d.lblTempDef;
 
+      const regenMin = Math.max(1, Math.round(cube.regenMs / 60000));
       document.getElementById('val-perga').textContent = String(perga);
       document.getElementById('val-fights').textContent = `${synced.battlesLeft} / ${synced.maxBattles}`;
-      document.getElementById('val-regen').textContent = cube.active ? d.regenCube : d.regenBase;
+      document.getElementById('val-regen').textContent = cube.active ? d.regenCube(regenMin) : d.regenBase;
 
       document.getElementById('val-temp-str').innerHTML =
         temps.strPlus > 0 ? `<span class="plus-green">+${temps.strPlus}</span>` : '+0';
