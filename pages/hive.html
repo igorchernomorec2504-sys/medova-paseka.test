@@ -366,6 +366,7 @@
     if (!player) throw new Error('Unauthorized');
 
     const storageKey = `bp_hive_state_${player.id}`;
+    const fullNotifyKey = `bp_hive_full_notified_${player.id}`;
 
     function getPlayerLevel() {
       return Math.max(1, Number(player?.level) || 1);
@@ -424,6 +425,28 @@
       try {
         localStorage.setItem(storageKey, JSON.stringify({ hives: normalizeHives(state?.hives) }));
       } catch (_) {}
+    }
+
+    function loadNotifiedFullHives() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(fullNotifyKey) || '[]');
+        return new Set(Array.isArray(raw) ? raw.map(Number) : []);
+      } catch (_) {
+        return new Set();
+      }
+    }
+
+    function saveNotifiedFullHives(set) {
+      try {
+        localStorage.setItem(fullNotifyKey, JSON.stringify([...set]));
+      } catch (_) {}
+    }
+
+    function clearFullNotifyForHive(hiveNum) {
+      const notified = loadNotifiedFullHives();
+      if (notified.delete(Number(hiveNum))) {
+        saveNotifiedFullHives(notified);
+      }
     }
 
     async function persistPlayerAndHives(state, extraUpdates = {}) {
@@ -516,6 +539,7 @@
 
     let hiveState = await loadHiveState();
     let busy = false;
+    let checkingFull = false;
 
     function showMsg(text, type = 'ok') {
       const el = document.getElementById('banner-msg');
@@ -575,6 +599,48 @@
           details: JSON.stringify(details)
         });
       } catch (_) {}
+    }
+
+    async function checkAndLogFullHives(nowMs = Date.now()) {
+      if (!player?.id || !hiveState.hives.length || checkingFull) return;
+      checkingFull = true;
+      try {
+        const notified = loadNotifiedFullHives();
+        const newlyFull = [];
+
+        hiveState.hives.forEach((hive, idx) => {
+          const num = idx + 1;
+          const cap = getHiveCap(hive, idx);
+          const stored = getHiveAccumulated(hive, idx, nowMs);
+          if (cap > 0 && stored >= cap && !notified.has(num)) {
+            newlyFull.push(num);
+            notified.add(num);
+          }
+        });
+
+        if (!newlyFull.length) return;
+        saveNotifiedFullHives(notified);
+
+        const lang = getLang();
+        const textRu =
+          newlyFull.length === 1
+            ? `Улей Дадан №${newlyFull[0]} собрал максимум мёда`
+            : `Соберите мёд с ульев №${newlyFull.join(', №')}`;
+        const textUa =
+          newlyFull.length === 1
+            ? `Вулик Дадан №${newlyFull[0]} зібрав максимум меду`
+            : `Зберіть мед з вуликів №${newlyFull.join(', №')}`;
+        const title = lang === 'ua' ? textUa : textRu;
+
+        await logHistory('hive_full', 'honey', 0, title, {
+          source: 'hive_full',
+          hiveNums: newlyFull,
+          textRu,
+          textUa
+        });
+      } finally {
+        checkingFull = false;
+      }
     }
 
     function renderAll() {
@@ -699,6 +765,8 @@
           </button>
         `;
       }
+
+      void checkAndLogFullHives(nowMs);
     }
 
     async function handleCollect(idx) {
@@ -717,6 +785,7 @@
         const nextHoney = (Number(player.honey) || 0) + amount;
         const nextTotalHoney = (Number(player.total_honey_looted) || 0) + amount;
         hive.lastCollectMs = nowMs;
+        clearFullNotifyForHive(idx + 1);
 
         const saved = await persistPlayerAndHives(hiveState, {
           honey: nextHoney,
@@ -769,6 +838,7 @@
 
         hive.frames += 1;
         hive.lastCollectMs = nowMs;
+        clearFullNotifyForHive(idx + 1);
 
         const saved = await persistPlayerAndHives(hiveState, {
           perga: nextPerga,
