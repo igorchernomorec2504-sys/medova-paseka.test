@@ -17,6 +17,31 @@
       font-size: 13px;
       line-height: 1.35;
       min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+    .snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 30;
+      overflow: hidden;
+    }
+    .snowflake {
+      position: absolute;
+      top: -12px;
+      color: rgba(235, 246, 255, 0.72);
+      text-shadow: 0 0 6px rgba(130, 200, 255, 0.45);
+      animation: snow-fall linear infinite;
+      user-select: none;
+    }
+    @keyframes snow-fall {
+      0% {
+        transform: translate3d(0, -10px, 0);
+      }
+      100% {
+        transform: translate3d(24px, 105vh, 0);
+      }
     }
     .page-shell {
       max-width: 480px;
@@ -27,6 +52,8 @@
       border-right: 1px solid #24364a;
       display: flex;
       flex-direction: column;
+      position: relative;
+      z-index: 1;
     }
     .arena-banner-wrap {
       padding: 8px 10px 4px;
@@ -283,52 +310,76 @@
     .duel-desc.warn {
       color: #ff9aa2;
     }
-    .row-stack {
+
+    /* Две колонки: слева Оса/Шершень/Жук, справа Слабые/Ровня/Сильные */
+    .arena-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 4px 10px 8px;
+    }
+    .arena-col {
       display: flex;
       flex-direction: column;
-      border-top: 1px solid #223448;
+      gap: 6px;
     }
     .arena-row-btn {
       width: 100%;
-      padding: 9px 12px;
-      border: 0;
-      border-bottom: 1px solid #223448;
+      padding: 10px 10px;
+      border-radius: 6px;
+      border: 1px solid #2c435e;
       background: linear-gradient(180deg, #1a293b 0%, #121d2b 100%);
       color: #f0f5fc;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 8px;
       cursor: pointer;
       text-align: left;
     }
     .arena-row-btn:hover {
       background: linear-gradient(180deg, #23374f 0%, #172536 100%);
+      border-color: #f6c445;
       color: #ffd55a;
     }
-    .arena-row-left {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
+
+    /* Закрытая подсказка внизу */
+    .hint-box {
+      margin: 4px 10px 12px;
+      border-radius: 7px;
+      border: 1px solid #2d4561;
+      background: #132030;
+      overflow: hidden;
     }
-    .merc-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 2px 8px;
-      border-radius: 4px;
-      background: #1b2c40;
-      border: 1px solid #354e6b;
+    .hint-toggle {
+      width: 100%;
+      padding: 9px 12px;
+      border: 0;
+      background: linear-gradient(180deg, #1d2f44 0%, #142131 100%);
       color: #ffd55a;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
     }
-    .arena-row-tag {
-      font-size: 11px;
-      color: #ffd55a;
+    .hint-panel {
+      padding: 8px 12px 10px;
+      border-top: 1px solid #253a52;
+      font-size: 12px;
+      color: #dce8f7;
     }
+    .hint-list {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
     .result-wrap {
       margin: 8px 10px 10px;
       padding: 10px;
@@ -574,6 +625,8 @@
   </style>
 </head>
 <body>
+  <div class="snow-layer" id="snow-layer" aria-hidden="true"></div>
+
   <div class="page-shell">
     <div class="arena-banner-wrap">
       <div class="arena-banner">
@@ -608,31 +661,57 @@
 
       <div id="duel-slot" class="hidden"></div>
 
-      <div class="row-stack" id="opponent-list">
-        <button type="button" class="arena-row-btn" data-mode="merc_wasp">
-          <span class="arena-row-left"><span class="merc-chip">🐝 Оса</span></span>
-          <span class="merc-chip">🍯 Мёд</span>
+      <div class="arena-columns" id="opponent-list">
+        <div class="arena-col">
+          <button type="button" class="arena-row-btn" data-mode="merc_wasp">
+            <span>🐝</span>
+            <span id="row-wasp">Оса</span>
+          </button>
+          <button type="button" class="arena-row-btn" data-mode="merc_hornet">
+            <span>🐝</span>
+            <span id="row-hornet">Шершень</span>
+          </button>
+          <button type="button" class="arena-row-btn" data-mode="merc_beetle">
+            <span>🪲</span>
+            <span id="row-beetle">Жук</span>
+          </button>
+        </div>
+
+        <div class="arena-col">
+          <button type="button" class="arena-row-btn" data-mode="younger">
+            <span>🔻</span>
+            <span id="row-younger">Слабые</span>
+          </button>
+          <button type="button" class="arena-row-btn" data-mode="equal">
+            <span>🏅</span>
+            <span id="row-equal">Ровня</span>
+          </button>
+          <button type="button" class="arena-row-btn" data-mode="older">
+            <span>🔺</span>
+            <span id="row-older">Сильные</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hint-box">
+        <button
+          type="button"
+          class="hint-toggle"
+          id="btn-battle-hint"
+          aria-expanded="false"
+          aria-controls="battle-hint-panel"
+        >
+          <span>💡 Подсказка: как проходит бой</span>
+          <span class="menu-arrow" id="hint-arrow">+</span>
         </button>
-        <button type="button" class="arena-row-btn" data-mode="merc_hornet">
-          <span class="arena-row-left"><span class="merc-chip">🐝 Шершень</span></span>
-          <span class="merc-chip">🌼 Пыльца</span>
-        </button>
-        <button type="button" class="arena-row-btn" data-mode="merc_beetle">
-          <span class="arena-row-left"><span class="merc-chip">🪲 Жук</span></span>
-          <span class="merc-chip">🥖 Перга</span>
-        </button>
-        <button type="button" class="arena-row-btn" data-mode="equal">
-          <span class="arena-row-left"><span>🏅</span><span id="row-equal">Ровня</span></span>
-          <span class="arena-row-tag" id="tag-equal"></span>
-        </button>
-        <button type="button" class="arena-row-btn" data-mode="younger">
-          <span class="arena-row-left"><span>🔻</span><span id="row-younger">Младшие</span></span>
-          <span class="arena-row-tag" id="tag-younger"></span>
-        </button>
-        <button type="button" class="arena-row-btn" data-mode="older">
-          <span class="arena-row-left"><span>🔺</span><span id="row-older">Старшие</span></span>
-          <span class="arena-row-tag" id="tag-older"></span>
-        </button>
+        <div class="hint-panel hidden" id="battle-hint-panel">
+          <ul class="hint-list">
+            <li>Выбираете уровень и соперника из левой (тип врага) или правой (сила) колонки.</li>
+            <li>Бой идёт по раундам с учётом характеристик, брони и экипировки.</li>
+            <li>За победу начисляется мёд: Оса — база, Шершень — выше на 50%, Жук — выше на 100%.</li>
+            <li>После схватки доступны детали раундов, характеристики и экипировка.</li>
+          </ul>
+        </div>
       </div>
     </div>
 
@@ -663,6 +742,37 @@
     </div>
   </div>
 
+  <script>
+    (function initSnowAndHint() {
+      const snowLayer = document.getElementById('snow-layer');
+      if (snowLayer) {
+        const count = 24;
+        for (let i = 0; i < count; i += 1) {
+          const flake = document.createElement('span');
+          flake.className = 'snowflake';
+          flake.textContent = '❄';
+          flake.style.left = `${(i * 4.2 + (i % 3) * 1.7) % 100}%`;
+          flake.style.fontSize = `${10 + (i % 4) * 4}px`;
+          flake.style.opacity = `${0.35 + (i % 5) * 0.14}`;
+          flake.style.animationDuration = `${7 + (i % 6) * 2.1}s`;
+          flake.style.animationDelay = `${-(i % 7) * 1.3}s`;
+          snowLayer.appendChild(flake);
+        }
+      }
+
+      const hintBtn = document.getElementById('btn-battle-hint');
+      const hintPanel = document.getElementById('battle-hint-panel');
+      const hintArrow = document.getElementById('hint-arrow');
+      if (hintBtn && hintPanel && hintArrow) {
+        hintBtn.addEventListener('click', () => {
+          const isOpen = !hintPanel.classList.contains('hidden');
+          hintPanel.classList.toggle('hidden', isOpen);
+          hintBtn.setAttribute('aria-expanded', String(!isOpen));
+          hintArrow.textContent = isOpen ? '+' : '−';
+        });
+      }
+    })();
+  </script>
   <script type="module" src="../assets/battles.js"></script>
 </body>
 </html>
