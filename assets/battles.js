@@ -1,4 +1,4 @@
-Import { supabase } from './supabase.js';
+import { supabase } from './supabase.js';
 import { initGamePage, mountHud, getLang, updateHudStats } from './ui.js';
 import { calculateLevelState } from './levels.js';
 
@@ -10,6 +10,135 @@ const BIG_CUBE_REGEN_MS = 5 * 60 * 1000;
 const STRIKES_PER_SIDE = 3;
 const PVP_MIN_LEVEL = 6; // С 1 по 5 уровень PvP между игроками запрещён
 const IMG_DIR = '../images';
+
+export const BATTLE_QUEST_TARGET = 5;
+
+export const BATTLE_QUEST_REWARDS_BY_LVL = {
+  9: {
+    wasp: { honey: 1750, pollen: 0, perga: 0 },
+    hornet: { honey: 2375, pollen: 0, perga: 0 },
+    beetle: { honey: 2837, pollen: 0, perga: 0 },
+    combo: { honey: 5000, pollen: 65, perga: 15 }
+  }
+};
+
+export const LEVEL_UP_REWARDS = {
+  10: { honey: 1909, pollen: 75, perga: 27 }
+};
+
+export function getDayKey(nowMs = Date.now()) {
+  const d = new Date(nowMs);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function getBattleQuestKey(mercType, dayKey = getDayKey()) {
+  return `battle_win:${mercType}:${dayKey}`;
+}
+
+export function getBattleComboKey(dayKey = getDayKey()) {
+  return `battle_combo_3of3:${dayKey}`;
+}
+
+export async function claimBattleQuest(client, playerId, level, mercType, currentBalances) {
+  const dayKey = getDayKey(Date.now());
+  const questKey = getBattleQuestKey(mercType, dayKey);
+  const tier = BATTLE_QUEST_REWARDS_BY_LVL[level] || BATTLE_QUEST_REWARDS_BY_LVL[9];
+  const reward = tier?.[mercType];
+  if (!reward) return { ok: false, reason: 'no_reward' };
+
+  const { data: row, error: readErr } = await client
+    .from('player_quests')
+    .select('*')
+    .eq('player_id', playerId)
+    .eq('quest_key', questKey)
+    .maybeSingle();
+
+  if (readErr) return { ok: false, reason: readErr.message };
+
+  const target = Number(row?.target) || BATTLE_QUEST_TARGET;
+  const progress = Number(row?.progress) || 0;
+  if (!row || progress < target || row.claimed) {
+    return { ok: false, reason: 'not_ready' };
+  }
+
+  const { error: qErr } = await client
+    .from('player_quests')
+    .update({ claimed: true, updated_at: new Date().toISOString() })
+    .eq('player_id', playerId)
+    .eq('quest_key', questKey)
+    .eq('claimed', false);
+
+  if (qErr) return { ok: false, reason: qErr.message };
+
+  const nextBalances = {
+    honey: Math.max(0, Math.floor(Number(currentBalances?.honey ?? 0))) + reward.honey,
+    pollen: Math.max(0, Math.floor(Number(currentBalances?.pollen ?? 0))) + reward.pollen,
+    perga: Math.max(0, Math.floor(Number(currentBalances?.perga ?? 0))) + reward.perga
+  };
+
+  const { error: pErr } = await client
+    .from('players')
+    .update(nextBalances)
+    .eq('id', playerId);
+
+  if (pErr) return { ok: false, reason: pErr.message };
+  return { ok: true, reward, nextBalances };
+}
+
+export async function claimBattleCombo3of3(client, playerId, level, currentBalances) {
+  const dayKey = getDayKey(Date.now());
+  const keys = ['wasp', 'hornet', 'beetle'].map((t) => getBattleQuestKey(t, dayKey));
+  const comboKey = getBattleComboKey(dayKey);
+
+  const { data: rows, error: readErr } = await client
+    .from('player_quests')
+    .select('quest_key, claimed')
+    .eq('player_id', playerId)
+    .in('quest_key', [...keys, comboKey]);
+
+  if (readErr) return { ok: false, reason: readErr.message };
+
+  const byKey = new Map((rows || []).map((r) => [r.quest_key, r]));
+  const allClaimed = keys.every((k) => Boolean(byKey.get(k)?.claimed));
+  const comboClaimed = Boolean(byKey.get(comboKey)?.claimed);
+  if (!allClaimed || comboClaimed) {
+    return { ok: false, reason: 'not_ready' };
+  }
+
+  const tier = BATTLE_QUEST_REWARDS_BY_LVL[level] || BATTLE_QUEST_REWARDS_BY_LVL[9];
+  const reward = tier.combo;
+
+  const { error: qErr } = await client.from('player_quests').upsert(
+    {
+      player_id: playerId,
+      quest_key: comboKey,
+      progress: 3,
+      target: 3,
+      claimed: true,
+      updated_at: new Date().toISOString()
+    },
+    { onConflict: 'player_id,quest_key' }
+  );
+
+  if (qErr) return { ok: false, reason: qErr.message };
+
+  const nextBalances = {
+    honey: Math.max(0, Math.floor(Number(currentBalances?.honey ?? 0))) + reward.honey,
+    pollen: Math.max(0, Math.floor(Number(currentBalances?.pollen ?? 0))) + reward.pollen,
+    perga: Math.max(0, Math.floor(Number(currentBalances?.perga ?? 0))) + reward.perga
+  };
+
+  const { error: pErr } = await client
+    .from('players')
+    .update(nextBalances)
+    .eq('id', playerId);
+
+  if (pErr) return { ok: false, reason: pErr.message };
+  return { ok: true, reward, nextBalances };
+}
 
 // Награда мёда за наёмников (1 ур: 30–50, 2 ур: 50–100 и дальше по возрастающей)
 const MERC_HONEY_RANGE_BY_LVL = {
@@ -869,6 +998,62 @@ async function addFame(delta = 1, nextPlayerFame = null) {
   return nextFame;
 }
 
+async function recordMercBattleQuestWin(mercType, battleId, nowMs = Date.now()) {
+  if (!player?.id || !['wasp', 'hornet', 'beetle'].includes(mercType)) return null;
+
+  const guardKey = `bw_quest_counted_${battleId}`;
+  try {
+    if (sessionStorage.getItem(guardKey)) return null;
+    sessionStorage.setItem(guardKey, '1');
+  } catch (_) {}
+
+  const dayKey = getDayKey(nowMs);
+  const questKey = getBattleQuestKey(mercType, dayKey);
+
+  try {
+    const { data: existing, error: readErr } = await supabase
+      .from('player_quests')
+      .select('progress, target, claimed')
+      .eq('player_id', player.id)
+      .eq('quest_key', questKey)
+      .maybeSingle();
+
+    if (readErr) {
+      console.warn('Ошибка чтения квеста боя:', readErr.message);
+      return null;
+    }
+
+    const target = Number(existing?.target) || BATTLE_QUEST_TARGET;
+    const currentProgress = Math.max(0, Math.floor(Number(existing?.progress ?? 0)));
+    const nextProgress = Math.min(target, currentProgress + 1);
+
+    const { data, error } = await supabase
+      .from('player_quests')
+      .upsert(
+        {
+          player_id: player.id,
+          quest_key: questKey,
+          progress: nextProgress,
+          target,
+          claimed: Boolean(existing?.claimed),
+          updated_at: new Date(nowMs).toISOString()
+        },
+        { onConflict: 'player_id,quest_key' }
+      )
+      .select('*')
+      .single();
+
+    if (error) {
+      console.warn('Ошибка записи квеста боя в Supabase:', error.message);
+      return null;
+    }
+    return data;
+  } catch (err) {
+    console.warn('Исключение при обновлении квеста боя:', err);
+    return null;
+  }
+}
+
 async function saveHistory({ targetPlayerId = player.id, kind, resType = null, amount = 0, title, details = null }) {
   if (!targetPlayerId) return;
   await supabase.from('player_history').insert({
@@ -1129,6 +1314,7 @@ async function handleAttack() {
     }
 
     const nowMs = Date.now();
+    const battleId = `${nowMs}_${opp.kind}_${opp.mercType || opp.id || 'pvp'}`;
     const { maxBattles, regenMs } = getBattleLimits(nowMs);
     const nextBattlesLeft = Math.max(0, battlesLeft - 1);
     const nextResetMs =
@@ -1148,7 +1334,7 @@ async function handleAttack() {
     const bonusAgi = Math.max(0, me.agi - me.baseAgi);
     const bonusLuck = Math.max(0, me.luck - me.baseLuck);
     const bonusSummary = {
-      battleId: `${nowMs}_${opp.kind}`,
+      battleId,
       oppName: opp.name,
       won: duel.status === 'win',
       str: bonusStr,
@@ -1271,6 +1457,10 @@ async function handleAttack() {
 
     if (fameDelta > 0) await addFame(fameDelta, nextFame);
 
+    if (duel.status === 'win' && opp.kind === 'merc' && opp.mercType) {
+      await recordMercBattleQuestWin(opp.mercType, battleId, nowMs);
+    }
+
     const summaryParts = [];
     if (duel.status === 'win') {
       if (xpDelta > 0) summaryParts.push(`${xpDelta} ${d.expWord}`);
@@ -1298,6 +1488,7 @@ async function handleAttack() {
         isBattleLoot: true,
         oppId: opp.id || null,
         oppKind: opp.kind,
+        mercType: opp.mercType || null,
         myName: myNameSafe,
         oppName: opp.name,
         honey: honeyDelta,
@@ -1495,7 +1686,6 @@ function renderCharsAvatar(url, glyph, subLabel) {
   `;
 }
 
-// После боя в «Характеристиках» показываем бонусы прямо в строках (база+бонус), без нижнего блока
 function renderCharsSheet(d, me, opp) {
   const mySnap = lastBattle?.meSnapshot || me;
   const oppSnap = lastBattle?.oppSnapshot || opp;
@@ -1645,9 +1835,12 @@ async function renderAll(opts = {}) {
   const youngerLvl = getBracketLevel('younger', heroLvl);
   const olderLvl = getBracketLevel('older', heroLvl);
 
-  document.getElementById('tag-equal').textContent = `${lvlPrefix} ${equalLvl}`;
-  document.getElementById('tag-younger').textContent = `${lvlPrefix} ${youngerLvl}`;
-  document.getElementById('tag-older').textContent = `${lvlPrefix} ${olderLvl}`;
+  const tagEqual = document.getElementById('tag-equal');
+  const tagYounger = document.getElementById('tag-younger');
+  const tagOlder = document.getElementById('tag-older');
+  if (tagEqual) tagEqual.textContent = `${lvlPrefix} ${equalLvl}`;
+  if (tagYounger) tagYounger.textContent = `${lvlPrefix} ${youngerLvl}`;
+  if (tagOlder) tagOlder.textContent = `${lvlPrefix} ${olderLvl}`;
 
   document.getElementById('lbl-next').textContent = d.nextBtn;
   document.getElementById('lbl-toggle-details').textContent = d.detailsBtn;
