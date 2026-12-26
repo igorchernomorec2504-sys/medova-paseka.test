@@ -125,11 +125,11 @@ const I18N = {
     fullBattles: 'Полный запас',
     nextBattleIn: '+1 бой через',
     waspName: 'Оса',
-    waspDesc: 'Наёмник (слабее тебя на 70%). В награду — мёд.',
+    waspDesc: 'Наёмник (слабее тебя на 70%). База мёда.',
     hornetName: 'Шершень',
-    hornetDesc: 'Наёмник (слабее тебя на 60%). В награду — пыльца и мёд.',
+    hornetDesc: 'Наёмник (слабее тебя на 60%). +50% мёда и пыльца.',
     beetleName: 'Жук',
-    beetleDesc: 'Наёмник (слабее тебя на 50%). В награду — перга и мёд.'
+    beetleDesc: 'Наёмник (слабее тебя на 50%). +100% мёда и перга.'
   },
   ua: {
     secHead: 'Арена',
@@ -176,11 +176,11 @@ const I18N = {
     fullBattles: 'Повний запас',
     nextBattleIn: '+1 бій через',
     waspName: 'Оса',
-    waspDesc: 'Найманець (слабший за тебе на 70%). У нагороду — мед.',
+    waspDesc: 'Найманець (слабший за тебе на 70%). База меду.',
     hornetName: 'Шершень',
-    hornetDesc: 'Найманець (слабший за тебе на 60%). У нагороду — пилок і мед.',
+    hornetDesc: 'Найманець (слабший за тебе на 60%). +50% меду і пилок.',
     beetleName: 'Жук',
-    beetleDesc: 'Найманець (слабший за тебе на 50%). У нагороду — перга і мед.'
+    beetleDesc: 'Найманець (слабший за тебе на 50%). +100% меду і перга.'
   }
 };
 
@@ -619,31 +619,33 @@ let myNameSafe = 'Герой';
 
 const arenaImg = document.getElementById('arena-img');
 const arenaFallback = document.getElementById('arena-fallback');
-arenaFallback.style.display = 'none';
+if (arenaFallback) arenaFallback.style.display = 'none';
 
 const revealArenaBanner = () => {
-  arenaFallback.style.display = 'none';
-  arenaImg.classList.add('is-loaded');
+  if (arenaFallback) arenaFallback.style.display = 'none';
+  if (arenaImg) arenaImg.classList.add('is-loaded');
 };
 
 const showArenaIfDecoded = () => {
-  if (arenaImg.decode) {
+  if (arenaImg?.decode) {
     arenaImg.decode().then(revealArenaBanner).catch(revealArenaBanner);
   } else {
     revealArenaBanner();
   }
 };
 
-if (arenaImg.complete && arenaImg.naturalWidth > 0) {
-  showArenaIfDecoded();
-} else {
-  arenaImg.addEventListener('load', showArenaIfDecoded, { once: true });
-}
+if (arenaImg) {
+  if (arenaImg.complete && arenaImg.naturalWidth > 0) {
+    showArenaIfDecoded();
+  } else {
+    arenaImg.addEventListener('load', showArenaIfDecoded, { once: true });
+  }
 
-arenaImg.addEventListener('error', () => {
-  arenaImg.style.display = 'none';
-  arenaFallback.style.display = 'block';
-}, { once: true });
+  arenaImg.addEventListener('error', () => {
+    arenaImg.style.display = 'none';
+    if (arenaFallback) arenaFallback.style.display = 'block';
+  }, { once: true });
+}
 
 function esc(str) {
   return String(str ?? '')
@@ -1176,14 +1178,14 @@ async function handleAttack() {
 
     if (duel.status === 'win') {
       if (opp.kind === 'merc') {
-        const baseHoneyRoll = rollMercHoneyByLevel(opp.lvl);
+        const waspBaseHoney = rollMercHoneyByLevel(opp.lvl);
         if (opp.mercType === 'wasp') {
-          honeyDelta = baseHoneyRoll;
+          honeyDelta = waspBaseHoney;
         } else if (opp.mercType === 'hornet') {
-          honeyDelta = applyMercSpread15to20(baseHoneyRoll);
+          honeyDelta = applyMercSpread15to20(Math.round(waspBaseHoney * 1.5));
           pollenDelta = applyMercSpread15to20(1);
         } else if (opp.mercType === 'beetle') {
-          honeyDelta = applyMercSpread15to20(baseHoneyRoll);
+          honeyDelta = applyMercSpread15to20(waspBaseHoney * 2);
           pergaDelta = applyMercSpread15to20(1);
         }
 
@@ -1415,6 +1417,8 @@ function renderLevelStrip() {
     selectedLvl = heroLvl;
   }
   const box = document.getElementById('lvl-buttons');
+  if (!box) return;
+
   box.innerHTML = levels
     .map((lv) => {
       const locked = isPvpMode(currentMode) && !canAttackOpponent(heroLvl, lv, currentMode);
@@ -1495,7 +1499,6 @@ function renderCharsAvatar(url, glyph, subLabel) {
   `;
 }
 
-// После боя в «Характеристиках» показываем бонусы прямо в строках (база+бонус), без нижнего блока
 function renderCharsSheet(d, me, opp) {
   const mySnap = lastBattle?.meSnapshot || me;
   const oppSnap = lastBattle?.oppSnapshot || opp;
@@ -1605,6 +1608,11 @@ function renderEquipSheet(d, me, opp, lang) {
   `;
 }
 
+function setTextById(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
 async function renderAll(opts = {}) {
   const { skipHudReload = false } = opts;
   if (!skipHudReload) {
@@ -1630,58 +1638,54 @@ async function renderAll(opts = {}) {
   myNameSafe = player.nickname || player.username || (lang === 'ua' ? 'Ти' : 'Ты');
 
   document.documentElement.lang = lang;
-  document.getElementById('sec-head').textContent = d.secHead;
-  document.getElementById('sub-cap').textContent = d.subCap;
-  document.getElementById('lbl-search').textContent = d.search;
-  document.getElementById('val-search-lvl').textContent = String(selectedLvl);
-  document.getElementById('lbl-by-lvl').textContent = d.byLvl;
+  setTextById('sec-head', d.secHead);
+  setTextById('sub-cap', d.subCap);
+  setTextById('lbl-search', d.search);
+  setTextById('val-search-lvl', String(selectedLvl));
+  setTextById('lbl-by-lvl', d.byLvl);
 
-  document.getElementById('row-equal').textContent = d.equal;
-  document.getElementById('row-younger').textContent = d.younger;
-  document.getElementById('row-older').textContent = d.older;
+  setTextById('row-equal', d.equal);
+  setTextById('row-younger', d.younger);
+  setTextById('row-older', d.older);
 
   const lvlPrefix = lang === 'ua' ? 'Рів.' : 'Ур.';
-  const equalLvl = getBracketLevel('equal', heroLvl);
-  const youngerLvl = getBracketLevel('younger', heroLvl);
-  const olderLvl = getBracketLevel('older', heroLvl);
+  setTextById('tag-equal', `${lvlPrefix} ${getBracketLevel('equal', heroLvl)}`);
+  setTextById('tag-younger', `${lvlPrefix} ${getBracketLevel('younger', heroLvl)}`);
+  setTextById('tag-older', `${lvlPrefix} ${getBracketLevel('older', heroLvl)}`);
 
-  document.getElementById('tag-equal').textContent = `${lvlPrefix} ${equalLvl}`;
-  document.getElementById('tag-younger').textContent = `${lvlPrefix} ${youngerLvl}`;
-  document.getElementById('tag-older').textContent = `${lvlPrefix} ${olderLvl}`;
-
-  document.getElementById('lbl-next').textContent = d.nextBtn;
-  document.getElementById('lbl-toggle-details').textContent = d.detailsBtn;
-  document.getElementById('lbl-toggle-chars').textContent =
-    viewMode === 'chars' ? d.summaryBtn : d.charsBtn;
-  document.getElementById('lbl-toggle-equip').textContent =
-    viewMode === 'equip' ? d.summaryBtn : d.equipBtn;
-  document.getElementById('lbl-back-arena').textContent = d.backArenaBtn;
+  setTextById('lbl-next', d.nextBtn);
+  setTextById('lbl-toggle-details', d.detailsBtn);
+  setTextById('lbl-toggle-chars', viewMode === 'chars' ? d.summaryBtn : d.charsBtn);
+  setTextById('lbl-toggle-equip', viewMode === 'equip' ? d.summaryBtn : d.equipBtn);
+  setTextById('lbl-back-arena', d.backArenaBtn);
 
   updateRegenHudText();
 
   const arenaView = document.getElementById('arena-view');
   const resultView = document.getElementById('result-view');
+  const resultSlot = document.getElementById('result-slot');
+  const nextFightBtn = document.getElementById('btn-next-fight');
 
   if (viewMode === 'chars' && lastBattle) {
-    arenaView.classList.add('hidden');
-    resultView.classList.remove('hidden');
-    document.getElementById('btn-next-fight').disabled = battlesLeft <= 0;
-    document.getElementById('result-slot').innerHTML = renderCharsSheet(d, me, currentOpp);
+    arenaView?.classList.add('hidden');
+    resultView?.classList.remove('hidden');
+    if (nextFightBtn) nextFightBtn.disabled = battlesLeft <= 0;
+    if (resultSlot) resultSlot.innerHTML = renderCharsSheet(d, me, currentOpp);
     return;
   }
 
   if (viewMode === 'equip' && lastBattle) {
-    arenaView.classList.add('hidden');
-    resultView.classList.remove('hidden');
-    document.getElementById('btn-next-fight').disabled = battlesLeft <= 0;
-    document.getElementById('result-slot').innerHTML = renderEquipSheet(d, me, currentOpp, lang);
+    arenaView?.classList.add('hidden');
+    resultView?.classList.remove('hidden');
+    if (nextFightBtn) nextFightBtn.disabled = battlesLeft <= 0;
+    if (resultSlot) resultSlot.innerHTML = renderEquipSheet(d, me, currentOpp, lang);
     return;
   }
 
   if (viewMode === 'result' && lastBattle) {
-    arenaView.classList.add('hidden');
-    resultView.classList.remove('hidden');
-    document.getElementById('btn-next-fight').disabled = battlesLeft <= 0;
+    arenaView?.classList.add('hidden');
+    resultView?.classList.remove('hidden');
+    if (nextFightBtn) nextFightBtn.disabled = battlesLeft <= 0;
 
     const detailsHtml = showDetails
       ? `
@@ -1705,32 +1709,34 @@ async function renderAll(opts = {}) {
     const oppDisplayHtml = renderOppNameHtml(lastBattle.oppName, lastBattle.oppId, lastBattle.oppKind);
     const verdictCls = lastBattle.status === 'win' ? 'win' : lastBattle.status === 'loss' ? 'loss' : 'draw';
 
-    document.getElementById('result-slot').innerHTML = `
-      <div class="result-wrap">
-        <div class="result-head">ИТОГ БОЯ</div>
-        <div class="outcome-verdict ${verdictCls}">${esc(lastBattle.title)}</div>
-        <div class="outcome-sub">${esc(lastBattle.reason)}</div>
+    if (resultSlot) {
+      resultSlot.innerHTML = `
+        <div class="result-wrap">
+          <div class="result-head">ИТОГ БОЯ</div>
+          <div class="outcome-verdict ${verdictCls}">${esc(lastBattle.title)}</div>
+          <div class="outcome-sub">${esc(lastBattle.reason)}</div>
 
-        <div class="outcome-block-title">${esc(lastBattle.isWin ? d.rewardLbl : d.lossLbl)}</div>
-        <div class="outcome-line">${esc(lastBattle.summaryText)}</div>
+          <div class="outcome-block-title">${esc(lastBattle.isWin ? d.rewardLbl : d.lossLbl)}</div>
+          <div class="outcome-line">${esc(lastBattle.summaryText)}</div>
 
-        <div class="outcome-block-title">${esc(d.dmgLbl)}</div>
-        <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myDmg}</div>
-        <div class="outcome-line">${oppDisplayHtml}: ${lastBattle.oppDmg}</div>
+          <div class="outcome-block-title">${esc(d.dmgLbl)}</div>
+          <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myDmg}</div>
+          <div class="outcome-line">${oppDisplayHtml}: ${lastBattle.oppDmg}</div>
 
-        <div class="outcome-block-title">${esc(d.hpLbl)}</div>
-        <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myHp}</div>
-        <div class="outcome-line">${oppDisplayHtml}: ${lastBattle.oppHp}</div>
+          <div class="outcome-block-title">${esc(d.hpLbl)}</div>
+          <div class="outcome-line">${esc(lastBattle.myName)}: ${lastBattle.myHp}</div>
+          <div class="outcome-line">${oppDisplayHtml}: ${lastBattle.oppHp}</div>
 
-        ${detailsHtml}
-      </div>
-    `;
+          ${detailsHtml}
+        </div>
+      `;
+    }
     return;
   }
 
   viewMode = 'arena';
-  arenaView.classList.remove('hidden');
-  resultView.classList.add('hidden');
+  arenaView?.classList.remove('hidden');
+  resultView?.classList.add('hidden');
 
   renderLevelStrip();
 
@@ -1738,14 +1744,14 @@ async function renderAll(opts = {}) {
   const oppList = document.getElementById('opponent-list');
 
   if (!currentMode) {
-    duelSlot.classList.add('hidden');
-    duelSlot.innerHTML = '';
-    oppList.classList.remove('hidden');
+    duelSlot?.classList.add('hidden');
+    if (duelSlot) duelSlot.innerHTML = '';
+    oppList?.classList.remove('hidden');
     return;
   }
 
-  oppList.classList.add('hidden');
-  duelSlot.classList.remove('hidden');
+  oppList?.classList.add('hidden');
+  duelSlot?.classList.remove('hidden');
 
   const opp = currentOpp;
   if (!opp) {
@@ -1753,16 +1759,18 @@ async function renderAll(opts = {}) {
       isPvpMode(currentMode) && me.lvl < PVP_MIN_LEVEL
         ? `<div class="duel-desc warn" style="margin-top:6px;">${esc(d.pvpBelow5Blocked)}</div>`
         : '';
-    duelSlot.innerHTML = `
-      <div class="duel-box">
-        <div class="duel-desc">${esc(d.noPlayers)}</div>
-        ${pvpNotice}
-        <div class="duel-actions" style="margin-top:10px;">
-          <button type="button" class="btn-secondary" id="btn-next-opp">${esc(d.nextBtn)}</button>
-          <button type="button" class="btn-secondary" id="btn-back-list">${esc(d.backListBtn)}</button>
+    if (duelSlot) {
+      duelSlot.innerHTML = `
+        <div class="duel-box">
+          <div class="duel-desc">${esc(d.noPlayers)}</div>
+          ${pvpNotice}
+          <div class="duel-actions" style="margin-top:10px;">
+            <button type="button" class="btn-secondary" id="btn-next-opp">${esc(d.nextBtn)}</button>
+            <button type="button" class="btn-secondary" id="btn-back-list">${esc(d.backListBtn)}</button>
+          </div>
         </div>
-      </div>
-    `;
+      `;
+    }
   } else {
     const oppAvatar = opp.avatarUrl || '';
     const lvlAllowed = canAttackOpponent(me.lvl, opp.lvl, currentMode);
@@ -1777,33 +1785,35 @@ async function renderAll(opts = {}) {
         ? `<div class="duel-desc">${esc(d.noBattles)}</div>`
         : `<div class="duel-desc">${esc(opp.desc)}</div>`;
 
-    duelSlot.innerHTML = `
-      <div class="duel-box">
-        <div class="duel-names">
-          <span>${esc(myNameSafe)}</span>
-          <span class="duel-vs">VS</span>
-          <span>${oppHeaderName}</span>
+    if (duelSlot) {
+      duelSlot.innerHTML = `
+        <div class="duel-box">
+          <div class="duel-names">
+            <span>${esc(myNameSafe)}</span>
+            <span class="duel-vs">VS</span>
+            <span>${oppHeaderName}</span>
+          </div>
+          <div class="duel-portraits">
+            ${renderPortrait(playerAvatarUrl, '🐝', myNameSafe)}
+            <span class="duel-vs">⚔️</span>
+            ${renderPortrait(oppAvatar, opp.placeholderGlyph, opp.placeholderSub)}
+          </div>
+          <div class="stats-table">
+            <div class="stat-line"><span class="stat-left">${me.baseStr}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.baseStr}</span></div>
+            <div class="stat-line"><span class="stat-left">${me.baseDef}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.baseDef}</span></div>
+            <div class="stat-line"><span class="stat-left">${me.baseAgi}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.baseAgi}</span></div>
+            <div class="stat-line"><span class="stat-left">${me.baseLuck}</span><span class="stat-ico">🍀</span><span class="stat-right">${opp.baseLuck}</span></div>
+            <div class="stat-line"><span class="stat-left">${me.vitality}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.vitality}</span></div>
+          </div>
+          <div class="duel-actions">
+            <button type="button" class="btn-attack" id="btn-attack" ${attackDisabled ? 'disabled' : ''}>${esc(d.attackBtn)}</button>
+            <button type="button" class="btn-secondary" id="btn-next-opp">${esc(d.nextBtn)}</button>
+          </div>
+          <button type="button" class="btn-secondary" id="btn-back-list" style="margin-top:8px;">${esc(d.backListBtn)}</button>
+          ${noteHtml}
         </div>
-        <div class="duel-portraits">
-          ${renderPortrait(playerAvatarUrl, '🐝', myNameSafe)}
-          <span class="duel-vs">⚔️</span>
-          ${renderPortrait(oppAvatar, opp.placeholderGlyph, opp.placeholderSub)}
-        </div>
-        <div class="stats-table">
-          <div class="stat-line"><span class="stat-left">${me.baseStr}</span><span class="stat-ico">💪</span><span class="stat-right">${opp.baseStr}</span></div>
-          <div class="stat-line"><span class="stat-left">${me.baseDef}</span><span class="stat-ico">🛡️</span><span class="stat-right">${opp.baseDef}</span></div>
-          <div class="stat-line"><span class="stat-left">${me.baseAgi}</span><span class="stat-ico">⚡</span><span class="stat-right">${opp.baseAgi}</span></div>
-          <div class="stat-line"><span class="stat-left">${me.baseLuck}</span><span class="stat-ico">🍀</span><span class="stat-right">${opp.baseLuck}</span></div>
-          <div class="stat-line"><span class="stat-left">${me.vitality}</span><span class="stat-ico">❤️</span><span class="stat-right">${opp.vitality}</span></div>
-        </div>
-        <div class="duel-actions">
-          <button type="button" class="btn-attack" id="btn-attack" ${attackDisabled ? 'disabled' : ''}>${esc(d.attackBtn)}</button>
-          <button type="button" class="btn-secondary" id="btn-next-opp">${esc(d.nextBtn)}</button>
-        </div>
-        <button type="button" class="btn-secondary" id="btn-back-list" style="margin-top:8px;">${esc(d.backListBtn)}</button>
-        ${noteHtml}
-      </div>
-    `;
+      `;
+    }
     document.getElementById('btn-attack')?.addEventListener('click', handleAttack);
   }
 
