@@ -7,6 +7,10 @@ const DRUID_MAX_BATTLES = 6;
 const DEFAULT_REGEN_STEP_MS = 12 * 60 * 1000;
 const SMALL_CUBE_REGEN_STEP_MS = 6 * 60 * 1000;
 const BIG_CUBE_REGEN_STEP_MS = 5 * 60 * 1000;
+const HP_REGEN_INTERVAL_MS = 60 * 1000;
+const HP_REGEN_PCT = 0.1;
+
+const hpSyncState = new Map();
 
 const ALLOWED_BOTTOM_PAGES = [
   'game.html',
@@ -104,6 +108,88 @@ function toMs(val) {
   }
   const parsed = Date.parse(str);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function parseHpRegenMs(raw) {
+  if (!raw) return 0;
+  const ms = new Date(raw).getTime();
+  return Number.isFinite(ms) && ms > 0 ? ms : 0;
+}
+
+export function formatHpRegenCountdown(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const s = String(totalSec % 60).padStart(2, '0');
+  return `+10% · ${m}:${s}`;
+}
+
+export async function syncPlayerHpRegen(player, nowMs = Date.now(), persist = true) {
+  if (!player) {
+    return { hpCur: 0, hpMax: 1, remainingMs: null, changed: false };
+  }
+
+  const hpMax = Math.max(1, Number(player.hp_max ?? player.max_hp ?? 100) || 100);
+  let hpCur = Math.max(0, Math.min(hpMax, Number(player.hp_current ?? player.current_hp ?? hpMax) || 0));
+  const pid = player.id;
+
+  const entry = pid ? (hpSyncState.get(pid) || { nextMs: 0, busy: false }) : { nextMs: 0, busy: false };
+  let nextMs = parseHpRegenMs(player.hp_regen_at) || entry.nextMs;
+  let changed = false;
+
+  if (hpCur >= hpMax) {
+    if (hpCur !== hpMax || nextMs || player.hp_regen_at) {
+      hpCur = hpMax;
+      nextMs = 0;
+      changed = true;
+    }
+  } else {
+    if (!nextMs) {
+      nextMs = nowMs + HP_REGEN_INTERVAL_MS;
+      changed = true;
+    }
+    if (nowMs >= nextMs) {
+      const intervals = Math.floor((nowMs - nextMs) / HP_REGEN_INTERVAL_MS) + 1;
+      const heal = Math.max(1, Math.round(hpMax * HP_REGEN_PCT));
+      hpCur = Math.min(hpMax, hpCur + intervals * heal);
+      nextMs = hpCur >= hpMax ? 0 : nextMs + intervals * HP_REGEN_INTERVAL_MS;
+      changed = true;
+    }
+  }
+
+  const nextIso = nextMs > 0 ? new Date(nextMs).toISOString() : null;
+  player.hp_current = hpCur;
+  player.hp_max = hpMax;
+  player.hp_regen_at = nextIso;
+
+  if (pid) {
+    hpSyncState.set(pid, { nextMs, busy: entry.busy });
+  }
+
+  if (persist && changed && pid && !entry.busy) {
+    entry.busy = true;
+    hpSyncState.set(pid, entry);
+    try {
+      const { data, error } = await supabase
+        .from('players')
+        .update({ hp_current: hpCur, hp_regen_at: nextIso })
+        .eq('id', pid)
+        .select('hp_current, hp_max, hp_regen_at')
+        .maybeSingle();
+      if (!error && data) {
+        player.hp_current = data.hp_current ?? hpCur;
+        player.hp_max = data.hp_max ?? hpMax;
+        player.hp_regen_at = data.hp_regen_at ?? nextIso;
+        entry.nextMs = parseHpRegenMs(player.hp_regen_at);
+      }
+    } catch (_) {
+    } finally {
+      entry.busy = false;
+      hpSyncState.set(pid, entry);
+    }
+  }
+
+  const remainingMs = hpCur >= hpMax ? null : Math.max(0, nextMs - nowMs);
+  return { hpCur, hpMax, remainingMs, changed };
 }
 
 function readDruidFromPlayerRow(row) {
@@ -266,7 +352,10 @@ export function getBattleConfig(player, nowMs = Date.now(), cachedBuffs = null) 
 
   if (cubeExp > nowMs) {
     const bigExp = toMs(buffs?.bigCubeExpiresAt);
-    const isBigOnly = bigExp > nowMs && toMs(buffs?.smallCubeExpiresAt) <= nowMs && toMs(player?.druid_cube_expires_at) <= nowMs;
+    const isBigOnly =
+      bigExp > nowMs &&
+      toMs(buffs?.smallCubeExpiresAt) <= nowMs &&
+      toMs(player?.druid_cube_expires_at) <= nowMs;
     return {
       druid: true,
       cubeMode: isBigOnly ? 'big' : 'small',
@@ -1391,7 +1480,7 @@ export async function mountHud(player, options = {}) {
   if (window.__bpHudClockInterval) {
     clearInterval(window.__bpHudClockInterval);
   }
-  window.__bpHudClockInterval = setInterval(() => {
+  window.__bpHudClockInterval = setInterval(async () => {
     const now = Date.now();
     if (clockEl) {
       clockEl.textContent = formatClock(new Date(now));
@@ -1429,6 +1518,23 @@ export async function mountHud(player, options = {}) {
         .eq('id', player.id)
         .then(() => {});
     }
+
+    if (player) {
+      const hpRes = await syncPlayerHpRegen(player, now, false);
+      if (hpRes.changed) {
+        updateHudStats(player);
+        if (player.id) {
+          supabase
+            .from('players')
+            .update({
+              hp_current: player.hp_current,
+              hp_regen_at: player.hp_regen_at
+            })
+            .eq('id', player.id)
+            .then(() => {});
+        }
+      }
+    }
   }, 1000);
 
   if (player) {
@@ -1457,6 +1563,8 @@ export async function mountHud(player, options = {}) {
 
     player = { ...player, ...syncedPlayer };
     if (buffs) activeBuffs = { ...activeBuffs, ...buffs };
+
+    await syncPlayerHpRegen(player, Date.now(), true);
     updateHudStats(player);
     refreshHudBattleDisplay(player, Date.now(), activeBuffs);
 
