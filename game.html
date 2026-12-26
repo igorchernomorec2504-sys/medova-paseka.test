@@ -120,6 +120,39 @@
     .welcome-online strong {
       color: #6ee787;
     }
+    .quest-alert-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 8px 10px 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      background: linear-gradient(180deg, #1b3b29 0%, #12261b 100%);
+      border: 1px solid #3fb950;
+      box-shadow: 0 2px 10px rgba(63, 185, 80, 0.18);
+      color: #e8fff0;
+    }
+    .quest-alert-banner:hover {
+      filter: brightness(1.08);
+    }
+    .quest-alert-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #7ee787;
+    }
+    .quest-alert-sub {
+      font-size: 11px;
+      color: #cfe8d7;
+      margin-top: 2px;
+    }
+    .quest-alert-arrow {
+      color: #7ee787;
+      font-weight: 700;
+      letter-spacing: -1px;
+      flex-shrink: 0;
+    }
     .daily-gift-banner {
       margin: 8px 10px;
       padding: 10px;
@@ -318,6 +351,7 @@
       </div>
     </section>
 
+    <div id="quest-alert-slot"></div>
     <div class="gift-toast" id="gift-toast"></div>
     <div id="global-gift-slot"></div>
 
@@ -355,6 +389,9 @@
   <script type="module">
     import { supabase, setOnlineStatus, setSessionPlayerId } from './assets/supabase.js';
     import { initGamePage, getLang, setLang, mountHud, formatDuration } from './assets/ui.js';
+    import { calculateLevelState } from './assets/levels.js';
+
+    const QUESTS_PAGE_HREF = './pages/events.html';
 
     const I18N = {
       ru: {
@@ -366,6 +403,9 @@
         logout: 'Выход',
         copy: 'Пчелиные Войны • Браузерная RPG',
         flightReady: 'Открыть',
+        questAlertTitle: '✅ Задания выполнены — заберите награду!',
+        questAlertSub: (count) => `Доступно наград: ${count}. Нажмите, чтобы перейти к заданиям.`,
+        questBadge: (count) => `🎁 ${count}`,
         lootTitle: '🐝 Пчела вернулась с похода',
         lootHoney: (amt) => `🍯 Мёд: +${amt}`,
         lootPollen: (amt) => `🌼 Пыльца: +${amt}`,
@@ -375,7 +415,7 @@
         flightHistoryTitle: (min) => `Поход пчелы (${min} мин)`,
         menu: [
           { icon: '📜', label: 'История ресурсов и боёв', href: './pages/history.html' },
-          { icon: '📋', label: 'Задания', href: './pages/events.html' },
+          { id: 'quests', icon: '📋', label: 'Задания', href: QUESTS_PAGE_HREF },
           { icon: '⚔️', label: 'Схватка и бои', href: './pages/battles.html' },
           { icon: '🏡', label: 'Посёлок', href: './pages/paseka.html' },
           { id: 'flight', icon: '🐝', label: 'Поход (полёт пчелы)', href: './pages/flight.html' },
@@ -398,6 +438,9 @@
         logout: 'Вихід',
         copy: 'Бджолині Війни • Браузерна RPG',
         flightReady: 'Відкрити',
+        questAlertTitle: '✅ Завдання виконано — заберіть нагороду!',
+        questAlertSub: (count) => `Доступно нагород: ${count}. Натисніть, щоб перейти до завдань.`,
+        questBadge: (count) => `🎁 ${count}`,
         lootTitle: '🐝 Бджола повернулася з походу',
         lootHoney: (amt) => `🍯 Мед: +${amt}`,
         lootPollen: (amt) => `🌼 Пилок: +${amt}`,
@@ -407,7 +450,7 @@
         flightHistoryTitle: (min) => `Похід бджоли (${min} хв)`,
         menu: [
           { icon: '📜', label: 'Історія ресурсів та боїв', href: './pages/history.html' },
-          { icon: '📋', label: 'Завдання', href: './pages/events.html' },
+          { id: 'quests', icon: '📋', label: 'Завдання', href: QUESTS_PAGE_HREF },
           { icon: '⚔️', label: 'Сутичка та бої', href: './pages/battles.html' },
           { icon: '🏡', label: 'Селище', href: './pages/paseka.html' },
           { id: 'flight', icon: '🐝', label: 'Похід (політ бджоли)', href: './pages/flight.html' },
@@ -432,6 +475,7 @@
     const linkSettings = document.getElementById('link-settings');
     const menuEl = document.getElementById('main-menu');
     const bottomNavEl = document.getElementById('game-bottom-nav');
+    const questAlertSlotEl = document.getElementById('quest-alert-slot');
     const giftSlotEl = document.getElementById('global-gift-slot');
     const giftToastEl = document.getElementById('gift-toast');
     const lootModalEl = document.getElementById('flight-loot-modal');
@@ -441,6 +485,7 @@
     let activeFlight = null;
     let claimingLoot = false;
     let playersStats = { total: 1, online: 1 };
+    let readyQuestsCount = 0;
 
     function esc(str) {
       return String(str ?? '')
@@ -558,6 +603,80 @@
         badgeEl.textContent = `⏳ ${formatShortTimer(left)}`;
         badgeEl.classList.remove('ready');
       }
+    }
+
+    function renderQuestAlertUI() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const badgeEl = document.getElementById('menu-quests-badge');
+
+      if (badgeEl) {
+        if (readyQuestsCount > 0) {
+          badgeEl.textContent = d.questBadge(readyQuestsCount);
+          badgeEl.classList.add('ready');
+          badgeEl.style.display = 'inline-block';
+        } else {
+          badgeEl.style.display = 'none';
+        }
+      }
+
+      if (!questAlertSlotEl) return;
+      if (readyQuestsCount <= 0) {
+        questAlertSlotEl.innerHTML = '';
+        return;
+      }
+
+      questAlertSlotEl.innerHTML = `
+        <a class="quest-alert-banner" href="${QUESTS_PAGE_HREF}">
+          <div>
+            <div class="quest-alert-title">${esc(d.questAlertTitle)}</div>
+            <div class="quest-alert-sub">${esc(d.questAlertSub(readyQuestsCount))}</div>
+          </div>
+          <span class="quest-alert-arrow">&gt;&gt;</span>
+        </a>
+      `;
+    }
+
+    async function refreshQuestAlerts() {
+      if (!player?.id) return;
+      try {
+        const { data, error } = await supabase
+          .from('player_quests')
+          .select('quest_key, progress, target, claimed')
+          .eq('player_id', player.id);
+
+        if (error || !Array.isArray(data)) return;
+
+        const day = todayLocalStr();
+        const rows = new Map(data.map((r) => [r.quest_key, r]));
+        const battleDefs = [
+          { id: 'morning_patrol', merc: 'wasp', target: 5 },
+          { id: 'pollen_gather', merc: 'hornet', target: 5 },
+          { id: 'perga_store', merc: 'beetle', target: 5 }
+        ];
+
+        let ready = 0;
+        for (const b of battleDefs) {
+          const claimed = Boolean(rows.get(`daily:${day}:${b.id}`)?.claimed);
+          const winRow = rows.get(`battle_win:${b.merc}:${day}`);
+          const progress = Number(winRow?.progress) || 0;
+          const target = Number(winRow?.target) || b.target;
+          if (!claimed && progress >= target) ready += 1;
+        }
+
+        const all3Claimed = battleDefs.every((b) => Boolean(rows.get(`daily:${day}:${b.id}`)?.claimed));
+        const comboClaimed = Boolean(rows.get(`battle_combo_3of3:${day}`)?.claimed);
+        if (all3Claimed && !comboClaimed) ready += 1;
+
+        const exp = Number(player.exp ?? player.xp ?? 0);
+        const lvlState = calculateLevelState(exp, getLang());
+        const nextLvl = lvlState.level + 1;
+        const lvlClaimed = Boolean(rows.get(`level:${nextLvl}`)?.claimed);
+        if (!lvlClaimed && lvlState.expToNext <= 0) ready += 1;
+
+        readyQuestsCount = ready;
+        renderQuestAlertUI();
+      } catch (_) {}
     }
 
     async function getPlayersCounts() {
@@ -860,6 +979,7 @@
       if (footerCopyEl) footerCopyEl.textContent = d.copy;
 
       await mountHud(player, { requireAuth: true, hideBottomNav: true });
+      renderQuestAlertUI();
       await renderGlobalGiftBanner();
 
       if (menuEl) {
@@ -870,6 +990,7 @@
                 <span class="nav-left">
                   <span>${item.icon}</span>
                   <span>${item.label}</span>
+                  ${item.id === 'quests' ? '<span class="nav-badge" id="menu-quests-badge" style="display:none;"></span>' : ''}
                   ${item.id === 'flight' ? '<span class="nav-badge" id="menu-flight-badge" style="display:none;"></span>' : ''}
                 </span>
                 <span class="nav-arrow">&gt;&gt;</span>
@@ -879,6 +1000,7 @@
           .join('');
       }
 
+      renderQuestAlertUI();
       updateFlightBadge();
       if (flightBadgeTimer) clearInterval(flightBadgeTimer);
       flightBadgeTimer = setInterval(updateFlightBadge, 1000);
@@ -923,6 +1045,7 @@
 
     await syncFlightFromSupabase();
     await renderPage();
+    await refreshQuestAlerts();
 
     playersStats = await getPlayersCounts();
     applyPlayersSummary();
