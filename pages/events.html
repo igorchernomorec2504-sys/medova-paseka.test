@@ -212,7 +212,7 @@
 
   <script type="module">
     import { supabase } from '../assets/supabase.js';
-    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
+    import { initGamePage, mountHud, getLang, updateHudStats } from '../assets/ui.js';
     import { calculateLevelState, getLevelEntry } from '../assets/levels.js';
 
     const FLIGHT_30_QUEST = {
@@ -232,53 +232,52 @@
       }
     };
 
+    const BATTLE_TARGET = 5;
+    const BASE_LVL9_REWARDS = {
+      morning_patrol: { mercType: 'wasp', honey: 1750, pollen: 0, perga: 0 },
+      pollen_gather: { mercType: 'hornet', honey: 2375, pollen: 0, perga: 0 },
+      perga_store: { mercType: 'beetle', honey: 2837, pollen: 0, perga: 0 }
+    };
+    const COMBO_3OF3_BASE_LVL9 = { honey: 5000, pollen: 65, perga: 15 };
+    const LEVEL_UP_OVERRIDES = {
+      10: { honey: 1909, pollen: 75, perga: 27 }
+    };
+
     const DAILY_EVENTS = [
       {
         id: 'morning_patrol',
         icon: '🛖',
-        rewardField: 'honey',
-        rewardAmount: 2,
         ru: {
           title: 'Утренний обход улья',
-          desc: 'Проверь летки и состояние расплода на пасеке',
-          rewardText: '+2 🍯 мёда'
+          desc: 'Победи 5 ос на арене'
         },
         ua: {
           title: 'Ранковий обхід вулика',
-          desc: 'Перевір льотки та стан розплоду на пасіці',
-          rewardText: '+2 🍯 меду'
+          desc: 'Переможи 5 ос на арені'
         }
       },
       {
         id: 'pollen_gather',
         icon: '🌼',
-        rewardField: 'pollen',
-        rewardAmount: 3,
         ru: {
           title: 'Сбор цветочной пыльцы',
-          desc: 'Отправь разведчиков к ближайшему лугу и цветущим полям',
-          rewardText: '+3 🌼 пыльцы'
+          desc: 'Победи 5 шершней на арене'
         },
         ua: {
           title: 'Збір квіткового пилку',
-          desc: 'Відправ розвідників до найближчого лугу та квітучих полів',
-          rewardText: '+3 🌼 пилку'
+          desc: 'Переможи 5 шершнів на арені'
         }
       },
       {
         id: 'perga_store',
         icon: '🥖',
-        rewardField: 'perga',
-        rewardAmount: 2,
         ru: {
           title: 'Закладка перги в соты',
-          desc: 'Укрепи запасы роя для выносливости и долгих походов',
-          rewardText: '+2 🥖 перги'
+          desc: 'Победи 5 жуков на арене'
         },
         ua: {
           title: 'Закладка перги у стільники',
-          desc: 'Зміцни запаси рою для витривалості та довгих походів',
-          rewardText: '+2 🥖 перги'
+          desc: 'Переможи 5 жуків на арені'
         }
       }
     ];
@@ -289,6 +288,7 @@
         progress: 'Выполнено сегодня:',
         claim: 'Забрать награду',
         claimed: 'Награда получена',
+        needMoreWins: (cur, target) => `Побед: ${cur} / ${target}`,
         needMoreXp: 'Не хватает опыта',
         flightProgress: (doneMin, targetMin, leftMin) =>
           leftMin > 0
@@ -299,11 +299,18 @@
         lvlTitle: (nextLvl) => `Переход на ${nextLvl}-й уровень`,
         lvlDesc: (curExp, nextExp) => `Опыт: ${curExp} / ${nextExp} XP`,
         lvlXpLeft: (left) => (left > 0 ? `До следующего уровня осталось: ${left} XP` : 'Опыт набран — можно забрать награду!'),
-        lvlReward: (honey, pollen, perga) => `+${honey} 🍯 мёда · +${pollen} 🌼 пыльцы · +${perga} 🥖 перги`,
+        rewardFmt: (r) => {
+          const parts = [];
+          if (r.honey) parts.push(`+${r.honey} 🍯 мёда`);
+          if (r.pollen) parts.push(`+${r.pollen} 🌼 пыльцы`);
+          if (r.perga) parts.push(`+${r.perga} 🥖 перги`);
+          return parts.join(' · ') || '—';
+        },
         mFlight: '🐝 Поход (полёт пчелы)',
         mAcc: '👤 Аккаунт',
         mHome: '↩️ На главную',
         okMsg: (title, rewardText) => `Задание «${title}» выполнено: ${rewardText}!`,
+        comboMsg: (rewardText) => `Бонус 3/3 заданий получен: ${rewardText}!`,
         lvlOkMsg: (lvl, rank, rewardText) => `Открыт ${lvl}-й уровень (${rank})! Получено: ${rewardText}`
       },
       ua: {
@@ -311,6 +318,7 @@
         progress: 'Виконано сьогодні:',
         claim: 'Забрати нагороду',
         claimed: 'Нагороду отримано',
+        needMoreWins: (cur, target) => `Перемог: ${cur} / ${target}`,
         needMoreXp: 'Бракує досвіду',
         flightProgress: (doneMin, targetMin, leftMin) =>
           leftMin > 0
@@ -321,11 +329,18 @@
         lvlTitle: (nextLvl) => `Перехід на ${nextLvl}-й рівень`,
         lvlDesc: (curExp, nextExp) => `Досвід: ${curExp} / ${nextExp} XP`,
         lvlXpLeft: (left) => (left > 0 ? `До наступного рівня залишилось: ${left} XP` : 'Досвід набрано — можна забрати нагороду!'),
-        lvlReward: (honey, pollen, perga) => `+${honey} 🍯 меду · +${pollen} 🌼 пилку · +${perga} 🥖 перги`,
+        rewardFmt: (r) => {
+          const parts = [];
+          if (r.honey) parts.push(`+${r.honey} 🍯 меду`);
+          if (r.pollen) parts.push(`+${r.pollen} 🌼 пилку`);
+          if (r.perga) parts.push(`+${r.perga} 🥖 перги`);
+          return parts.join(' · ') || '—';
+        },
         mFlight: '🐝 Похід (політ бджоли)',
         mAcc: '👤 Акаунт',
         mHome: '↩️ На головну',
         okMsg: (title, rewardText) => `Завдання «${title}» виконано: ${rewardText}!`,
+        comboMsg: (rewardText) => `Бонус 3/3 завдань отримано: ${rewardText}!`,
         lvlOkMsg: (lvl, rank, rewardText) => `Відкрито ${lvl}-й рівень (${rank})! Отримано: ${rewardText}`
       }
     };
@@ -335,7 +350,7 @@
 
     const listEl = document.getElementById('events-list');
     const msgEl = document.getElementById('msg-box');
-    let claimedQuestKeys = new Set();
+    let questRowsByKey = new Map();
     let completedFlightMinutesToday = 0;
 
     function localDateStr(dateObj = new Date()) {
@@ -353,8 +368,32 @@
       return `daily:${todayDateStr()}:${eventId}`;
     }
 
+    function battleWinKey(mercType) {
+      return `battle_win:${mercType}:${todayDateStr()}`;
+    }
+
+    function comboKey() {
+      return `battle_combo_3of3:${todayDateStr()}`;
+    }
+
     function levelQuestKey(lvl) {
       return `level:${Number(lvl)}`;
+    }
+
+    function scaleReward(baseReward, level) {
+      const lvl = Math.max(1, Math.floor(Number(level) || 9));
+      const mult = Math.pow(1.015, lvl - 9);
+      return {
+        honey: Math.round((Number(baseReward?.honey) || 0) * mult),
+        pollen: Math.round((Number(baseReward?.pollen) || 0) * mult),
+        perga: Math.round((Number(baseReward?.perga) || 0) * mult)
+      };
+    }
+
+    function getCurrentLevel(lang) {
+      const expLvl = calculateLevelState(Number(player.exp ?? player.xp ?? 0), lang).level;
+      const dbLvl = Number(player.level ?? 0);
+      return Math.max(1, Number.isFinite(dbLvl) && dbLvl > 0 ? Math.max(dbLvl, expLvl) : expLvl);
     }
 
     async function loadCompletedFlightMinutesToday() {
@@ -399,7 +438,7 @@
     async function loadQuestsFromDb() {
       const { data, error } = await supabase
         .from('player_quests')
-        .select('quest_key, claimed')
+        .select('quest_key, progress, target, claimed')
         .eq('player_id', player.id);
 
       if (error) {
@@ -407,13 +446,13 @@
         return;
       }
 
-      const set = new Set();
+      const map = new Map();
       (data || []).forEach((row) => {
-        if (row.claimed && row.quest_key) {
-          set.add(row.quest_key);
+        if (row.quest_key) {
+          map.set(row.quest_key, row);
         }
       });
-      claimedQuestKeys = set;
+      questRowsByKey = map;
     }
 
     async function saveQuestClaimedToDb(questKey, progress = 1, target = 1) {
@@ -429,7 +468,7 @@
         { onConflict: 'player_id,quest_key' }
       );
       if (error) throw error;
-      claimedQuestKeys.add(questKey);
+      questRowsByKey.set(questKey, { quest_key: questKey, progress, target, claimed: true });
     }
 
     async function logHistoryEntry({ kind, resType = null, amount = 0, title, details = null }) {
@@ -453,28 +492,34 @@
       const st = calculateLevelState(totalExp, lang);
       const targetLevel = st.level + 1;
       const nextEntry = getLevelEntry(targetLevel);
-      const alreadyClaimed = claimedQuestKeys.has(levelQuestKey(targetLevel));
+      const reward = LEVEL_UP_OVERRIDES[targetLevel] || {
+        honey: Number(nextEntry?.honey ?? 0),
+        pollen: Number(nextEntry?.pollen ?? 0),
+        perga: Number(nextEntry?.perga ?? 0)
+      };
+      const alreadyClaimed = Boolean(questRowsByKey.get(levelQuestKey(targetLevel))?.claimed);
       const canClaim = !alreadyClaimed && st.expToNext <= 0;
 
       return {
         state: st,
         targetLevel,
-        nextEntry,
+        reward,
         alreadyClaimed,
         canClaim,
         title: d.lvlTitle(targetLevel),
         desc: d.lvlDesc(st.exp, st.nextLevelExp),
         xpLeftText: d.lvlXpLeft(st.expToNext),
-        rewardText: d.lvlReward(nextEntry.honey, nextEntry.pollen, nextEntry.perga)
+        rewardText: d.rewardFmt(reward)
       };
     }
 
     async function renderEvents() {
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
+      const curLvl = getCurrentLevel(lang);
 
       const allDailyIds = [FLIGHT_30_QUEST.id, ...DAILY_EVENTS.map((ev) => ev.id)];
-      const dailyDoneCount = allDailyIds.filter((id) => claimedQuestKeys.has(dailyQuestKey(id))).length;
+      const dailyDoneCount = allDailyIds.filter((id) => Boolean(questRowsByKey.get(dailyQuestKey(id))?.claimed)).length;
 
       document.getElementById('sec-head').textContent = d.secHead;
       document.getElementById('lbl-progress').textContent = d.progress;
@@ -486,7 +531,7 @@
       await mountHud(player, { requireAuth: true });
 
       const flightText = FLIGHT_30_QUEST[lang] || FLIGHT_30_QUEST.ru;
-      const flightDone = claimedQuestKeys.has(dailyQuestKey(FLIGHT_30_QUEST.id));
+      const flightDone = Boolean(questRowsByKey.get(dailyQuestKey(FLIGHT_30_QUEST.id))?.claimed);
       const targetMin = FLIGHT_30_QUEST.targetMinutes;
       const doneMin = completedFlightMinutesToday;
       const leftMin = Math.max(0, targetMin - doneMin);
@@ -547,7 +592,13 @@
 
       const dailyCardsHtml = DAILY_EVENTS.map((ev) => {
         const text = ev[lang] || ev.ru;
-        const isDone = claimedQuestKeys.has(dailyQuestKey(ev.id));
+        const baseCfg = BASE_LVL9_REWARDS[ev.id];
+        const reward = scaleReward(baseCfg, curLvl);
+        const winRow = questRowsByKey.get(battleWinKey(baseCfg.mercType));
+        const wins = Math.max(0, Number(winRow?.progress) || 0);
+        const target = Number(winRow?.target) || BATTLE_TARGET;
+        const isDone = Boolean(questRowsByKey.get(dailyQuestKey(ev.id))?.claimed);
+        const canClaim = !isDone && wins >= target;
 
         return `
           <article class="event-card ${isDone ? 'done' : ''}">
@@ -556,14 +607,15 @@
               <div class="event-info">
                 <div class="event-title">${text.title}</div>
                 <div class="event-desc">${text.desc}</div>
-                <div class="event-reward">${text.rewardText}</div>
+                <div class="event-status ${canClaim || isDone ? '' : 'pending'}">${isDone ? `✔ ${d.claimed}` : d.needMoreWins(wins, target)}</div>
+                <div class="event-reward">${d.rewardFmt(reward)}</div>
               </div>
             </div>
             <button
               type="button"
               class="btn-claim"
               data-id="${ev.id}"
-              ${isDone ? 'disabled' : ''}
+              ${canClaim ? '' : 'disabled'}
             >${isDone ? `✔ ${d.claimed}` : d.claim}</button>
           </article>
         `;
@@ -586,7 +638,7 @@
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const qKey = dailyQuestKey(FLIGHT_30_QUEST.id);
-      if (claimedQuestKeys.has(qKey)) return;
+      if (questRowsByKey.get(qKey)?.claimed) return;
 
       await loadCompletedFlightMinutesToday();
       const targetMin = FLIGHT_30_QUEST.targetMinutes;
@@ -646,9 +698,9 @@
       const lvlInfo = getLevelQuestInfo(lang, d);
       if (!lvlInfo.canClaim) return;
 
-      const addHoney = Number(lvlInfo.nextEntry.honey ?? 0);
-      const addPollen = Number(lvlInfo.nextEntry.pollen ?? 0);
-      const addPerga = Number(lvlInfo.nextEntry.perga ?? 0);
+      const addHoney = Number(lvlInfo.reward.honey ?? 0);
+      const addPollen = Number(lvlInfo.reward.pollen ?? 0);
+      const addPerga = Number(lvlInfo.reward.perga ?? 0);
 
       const updates = {
         honey: Number(player.honey ?? 0) + addHoney,
@@ -695,17 +747,45 @@
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const qKey = dailyQuestKey(eventId);
-      if (claimedQuestKeys.has(qKey)) return;
+      if (questRowsByKey.get(qKey)?.claimed) return;
 
       const ev = DAILY_EVENTS.find((x) => x.id === eventId);
-      if (!ev) return;
+      const baseCfg = BASE_LVL9_REWARDS[eventId];
+      if (!ev || !baseCfg) return;
 
-      const curRes = Number(player[ev.rewardField] ?? 0);
-      const nextRes = curRes + ev.rewardAmount;
+      const winRow = questRowsByKey.get(battleWinKey(baseCfg.mercType));
+      const wins = Math.max(0, Number(winRow?.progress) || 0);
+      const target = Number(winRow?.target) || BATTLE_TARGET;
+      if (wins < target) return;
+
+      const curLvl = getCurrentLevel(lang);
+      const reward = scaleReward(baseCfg, curLvl);
+
+      let nextHoney = Number(player.honey ?? 0) + reward.honey;
+      let nextPollen = Number(player.pollen ?? 0) + reward.pollen;
+      let nextPerga = Number(player.perga ?? 0) + reward.perga;
+
+      await saveQuestClaimedToDb(qKey, wins, target);
+
+      const all3Claimed = DAILY_EVENTS.every((item) => Boolean(questRowsByKey.get(dailyQuestKey(item.id))?.claimed));
+      const comboAlready = Boolean(questRowsByKey.get(comboKey())?.claimed);
+      let comboReward = null;
+
+      if (all3Claimed && !comboAlready) {
+        comboReward = scaleReward(COMBO_3OF3_BASE_LVL9, curLvl);
+        nextHoney += comboReward.honey;
+        nextPollen += comboReward.pollen;
+        nextPerga += comboReward.perga;
+        await saveQuestClaimedToDb(comboKey(), 3, 3);
+      }
 
       const { data: updatedPlayer, error } = await supabase
         .from('players')
-        .update({ [ev.rewardField]: nextRes })
+        .update({
+          honey: nextHoney,
+          pollen: nextPollen,
+          perga: nextPerga
+        })
         .eq('id', player.id)
         .select('*')
         .single();
@@ -718,21 +798,39 @@
       const text = ev[lang] || ev.ru;
 
       try {
-        await saveQuestClaimedToDb(qKey, 1, 1);
-        await logHistoryEntry({
-          kind: 'resource',
-          resType: ev.rewardField,
-          amount: ev.rewardAmount,
-          title: text.title
-        });
+        if (reward.honey > 0) {
+          await logHistoryEntry({ kind: 'resource', resType: 'honey', amount: reward.honey, title: text.title });
+        }
+        if (reward.pollen > 0) {
+          await logHistoryEntry({ kind: 'resource', resType: 'pollen', amount: reward.pollen, title: text.title });
+        }
+        if (reward.perga > 0) {
+          await logHistoryEntry({ kind: 'resource', resType: 'perga', amount: reward.perga, title: text.title });
+        }
+        if (comboReward) {
+          if (comboReward.honey > 0) {
+            await logHistoryEntry({ kind: 'resource', resType: 'honey', amount: comboReward.honey, title: 'Бонус 3/3 заданий' });
+          }
+          if (comboReward.pollen > 0) {
+            await logHistoryEntry({ kind: 'resource', resType: 'pollen', amount: comboReward.pollen, title: 'Бонус 3/3 заданий' });
+          }
+          if (comboReward.perga > 0) {
+            await logHistoryEntry({ kind: 'resource', resType: 'perga', amount: comboReward.perga, title: 'Бонус 3/3 заданий' });
+          }
+        }
       } catch (err) {
         showMsg(err.message, true);
         return;
       }
 
       player = updatedPlayer;
+      updateHudStats(player);
       await renderEvents();
-      showMsg(d.okMsg(text.title, text.rewardText), false);
+
+      const msg = comboReward
+        ? `${d.okMsg(text.title, d.rewardFmt(reward))} ${d.comboMsg(d.rewardFmt(comboReward))}`
+        : d.okMsg(text.title, d.rewardFmt(reward));
+      showMsg(msg, false);
     }
 
     await Promise.all([loadQuestsFromDb(), loadCompletedFlightMinutesToday()]);
