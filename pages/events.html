@@ -85,6 +85,10 @@
       border-color: #6b5424;
       background: #1f2228;
     }
+    .event-card.combo-card {
+      border-color: #4f79a8;
+      background: #172638;
+    }
     .event-card.done {
       border-color: #2f543a;
       background: #152420;
@@ -248,39 +252,53 @@
         id: 'morning_patrol',
         icon: '🛖',
         ru: {
-          title: 'Утренний обход улья',
-          desc: 'Победи 5 ос на арене'
+          title: 'Задание 1/3 · Утренний обход улья',
+          desc: 'Бой с осами: победи 5 ос на арене'
         },
         ua: {
-          title: 'Ранковий обхід вулика',
-          desc: 'Переможи 5 ос на арені'
+          title: 'Завдання 1/3 · Ранковий обхід вулика',
+          desc: 'Бій з осами: переможи 5 ос на арені'
         }
       },
       {
         id: 'pollen_gather',
         icon: '🌼',
         ru: {
-          title: 'Сбор цветочной пыльцы',
-          desc: 'Победи 5 шершней на арене'
+          title: 'Задание 2/3 · Сбор цветочной пыльцы',
+          desc: 'Бой с шершнями: победи 5 шершней на арене'
         },
         ua: {
-          title: 'Збір квіткового пилку',
-          desc: 'Переможи 5 шершнів на арені'
+          title: 'Завдання 2/3 · Збір квіткового пилку',
+          desc: 'Бій з шершнями: переможи 5 шершнів на арені'
         }
       },
       {
         id: 'perga_store',
         icon: '🥖',
         ru: {
-          title: 'Закладка перги в соты',
-          desc: 'Победи 5 жуков на арене'
+          title: 'Задание 3/3 · Закладка перги в соты',
+          desc: 'Бой с жуками: победи 5 жуков на арене'
         },
         ua: {
-          title: 'Закладка перги у стільники',
-          desc: 'Переможи 5 жуків на арені'
+          title: 'Завдання 3/3 · Закладка перги у стільники',
+          desc: 'Бій з жуками: переможи 5 жуків на арені'
         }
       }
     ];
+
+    const COMBO_QUEST = {
+      icon: '🏆',
+      ru: {
+        title: 'Награда за 3/3 заданий',
+        desc: 'Забери награды за все 3 боевых задания (осы, шершни, жуки), чтобы открыть бонус',
+        wait: (done) => `Забрано боевых наград: ${done} / 3`
+      },
+      ua: {
+        title: 'Нагорода за 3/3 завдань',
+        desc: 'Забери нагороди за всі 3 бойові завдання (оси, шершні, жуки), щоб відкрити бонус',
+        wait: (done) => `Забрано бойових нагород: ${done} / 3`
+      }
+    };
 
     const I18N = {
       ru: {
@@ -621,13 +639,44 @@
         `;
       }).join('');
 
-      listEl.innerHTML = flightCardHtml + levelCardHtml + dailyCardsHtml;
+      const battleClaimedCount = DAILY_EVENTS.filter((item) =>
+        Boolean(questRowsByKey.get(dailyQuestKey(item.id))?.claimed)
+      ).length;
+      const all3Claimed = battleClaimedCount === DAILY_EVENTS.length;
+      const comboDone = Boolean(questRowsByKey.get(comboKey())?.claimed);
+      const comboCanClaim = all3Claimed && !comboDone;
+      const comboReward = scaleReward(COMBO_3OF3_BASE_LVL9, curLvl);
+      const comboText = COMBO_QUEST[lang] || COMBO_QUEST.ru;
+
+      const comboCardHtml = `
+        <article class="event-card combo-card ${comboDone ? 'done' : ''}">
+          <div class="event-top">
+            <div class="event-icon">${COMBO_QUEST.icon}</div>
+            <div class="event-info">
+              <div class="event-title">${comboText.title}</div>
+              <div class="event-desc">${comboText.desc}</div>
+              <div class="event-status ${comboCanClaim || comboDone ? '' : 'pending'}">${comboDone ? `✔ ${d.claimed}` : comboText.wait(battleClaimedCount)}</div>
+              <div class="event-reward">${d.rewardFmt(comboReward)}</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn-claim"
+            data-act="combo-3"
+            ${comboCanClaim ? '' : 'disabled'}
+          >${comboDone ? `✔ ${d.claimed}` : d.claim}</button>
+        </article>
+      `;
+
+      listEl.innerHTML = flightCardHtml + levelCardHtml + dailyCardsHtml + comboCardHtml;
 
       listEl.querySelectorAll('.btn-claim').forEach((btn) => {
         if (btn.dataset.act === 'flight-30') {
           btn.addEventListener('click', claimFlight30Quest);
         } else if (btn.dataset.act === 'level-up') {
           btn.addEventListener('click', claimLevelUp);
+        } else if (btn.dataset.act === 'combo-3') {
+          btn.addEventListener('click', claimCombo3);
         } else if (btn.dataset.id) {
           btn.addEventListener('click', () => claimEvent(btn.dataset.id));
         }
@@ -761,30 +810,12 @@
       const curLvl = getCurrentLevel(lang);
       const reward = scaleReward(baseCfg, curLvl);
 
-      let nextHoney = Number(player.honey ?? 0) + reward.honey;
-      let nextPollen = Number(player.pollen ?? 0) + reward.pollen;
-      let nextPerga = Number(player.perga ?? 0) + reward.perga;
-
-      await saveQuestClaimedToDb(qKey, wins, target);
-
-      const all3Claimed = DAILY_EVENTS.every((item) => Boolean(questRowsByKey.get(dailyQuestKey(item.id))?.claimed));
-      const comboAlready = Boolean(questRowsByKey.get(comboKey())?.claimed);
-      let comboReward = null;
-
-      if (all3Claimed && !comboAlready) {
-        comboReward = scaleReward(COMBO_3OF3_BASE_LVL9, curLvl);
-        nextHoney += comboReward.honey;
-        nextPollen += comboReward.pollen;
-        nextPerga += comboReward.perga;
-        await saveQuestClaimedToDb(comboKey(), 3, 3);
-      }
-
       const { data: updatedPlayer, error } = await supabase
         .from('players')
         .update({
-          honey: nextHoney,
-          pollen: nextPollen,
-          perga: nextPerga
+          honey: Number(player.honey ?? 0) + reward.honey,
+          pollen: Number(player.pollen ?? 0) + reward.pollen,
+          perga: Number(player.perga ?? 0) + reward.perga
         })
         .eq('id', player.id)
         .select('*')
@@ -798,6 +829,7 @@
       const text = ev[lang] || ev.ru;
 
       try {
+        await saveQuestClaimedToDb(qKey, wins, target);
         if (reward.honey > 0) {
           await logHistoryEntry({ kind: 'resource', resType: 'honey', amount: reward.honey, title: text.title });
         }
@@ -807,16 +839,59 @@
         if (reward.perga > 0) {
           await logHistoryEntry({ kind: 'resource', resType: 'perga', amount: reward.perga, title: text.title });
         }
-        if (comboReward) {
-          if (comboReward.honey > 0) {
-            await logHistoryEntry({ kind: 'resource', resType: 'honey', amount: comboReward.honey, title: 'Бонус 3/3 заданий' });
-          }
-          if (comboReward.pollen > 0) {
-            await logHistoryEntry({ kind: 'resource', resType: 'pollen', amount: comboReward.pollen, title: 'Бонус 3/3 заданий' });
-          }
-          if (comboReward.perga > 0) {
-            await logHistoryEntry({ kind: 'resource', resType: 'perga', amount: comboReward.perga, title: 'Бонус 3/3 заданий' });
-          }
+      } catch (err) {
+        showMsg(err.message, true);
+        return;
+      }
+
+      player = updatedPlayer;
+      updateHudStats(player);
+      await renderEvents();
+      showMsg(d.okMsg(text.title, d.rewardFmt(reward)), false);
+    }
+
+    async function claimCombo3() {
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+      const cKey = comboKey();
+      if (questRowsByKey.get(cKey)?.claimed) return;
+
+      const all3Claimed = DAILY_EVENTS.every((item) =>
+        Boolean(questRowsByKey.get(dailyQuestKey(item.id))?.claimed)
+      );
+      if (!all3Claimed) return;
+
+      const curLvl = getCurrentLevel(lang);
+      const reward = scaleReward(COMBO_3OF3_BASE_LVL9, curLvl);
+
+      const { data: updatedPlayer, error } = await supabase
+        .from('players')
+        .update({
+          honey: Number(player.honey ?? 0) + reward.honey,
+          pollen: Number(player.pollen ?? 0) + reward.pollen,
+          perga: Number(player.perga ?? 0) + reward.perga
+        })
+        .eq('id', player.id)
+        .select('*')
+        .single();
+
+      if (error) {
+        showMsg(error.message, true);
+        return;
+      }
+
+      const comboText = COMBO_QUEST[lang] || COMBO_QUEST.ru;
+
+      try {
+        await saveQuestClaimedToDb(cKey, 3, 3);
+        if (reward.honey > 0) {
+          await logHistoryEntry({ kind: 'resource', resType: 'honey', amount: reward.honey, title: comboText.title });
+        }
+        if (reward.pollen > 0) {
+          await logHistoryEntry({ kind: 'resource', resType: 'pollen', amount: reward.pollen, title: comboText.title });
+        }
+        if (reward.perga > 0) {
+          await logHistoryEntry({ kind: 'resource', resType: 'perga', amount: reward.perga, title: comboText.title });
         }
       } catch (err) {
         showMsg(err.message, true);
@@ -826,11 +901,7 @@
       player = updatedPlayer;
       updateHudStats(player);
       await renderEvents();
-
-      const msg = comboReward
-        ? `${d.okMsg(text.title, d.rewardFmt(reward))} ${d.comboMsg(d.rewardFmt(comboReward))}`
-        : d.okMsg(text.title, d.rewardFmt(reward));
-      showMsg(msg, false);
+      showMsg(d.comboMsg(d.rewardFmt(reward)), false);
     }
 
     await Promise.all([loadQuestsFromDb(), loadCompletedFlightMinutesToday()]);
