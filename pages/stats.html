@@ -333,12 +333,18 @@
 
   <script type="module">
     import { supabase } from '../assets/supabase.js';
-    import { initGamePage, mountHud, getLang } from '../assets/ui.js';
+    import {
+      initGamePage,
+      mountHud,
+      updateHudStats,
+      syncPlayerHpRegen,
+      formatHpRegenCountdown,
+      getLang
+    } from '../assets/ui.js';
     import { calculateLevelState } from '../assets/levels.js';
 
     const DEFAULT_MAX_BATTLES = 3;
     const DRUID_MAX_BATTLES = 6;
-    const HP_REGEN_INTERVAL_MS = 60 * 1000;
 
     const EQUIP_CATALOG = {
       wep_1: { str: 1, def: 0, dex: 2, luck: 1 },
@@ -574,16 +580,7 @@
     const invKey = `bp_inventory_state_${player.id}`;
     let druidBuffs = {};
     let equippedMap = {};
-    let hpSyncBusy = false;
     let lastBattleBonus = null;
-
-    function parseRegenMs(raw) {
-      if (!raw) return 0;
-      const ms = new Date(raw).getTime();
-      return Number.isFinite(ms) && ms > 0 ? ms : 0;
-    }
-
-    let nextRegenMs = parseRegenMs(player.hp_regen_at);
 
     function loadLocalDruidBuffs() {
       if (isForeign) return {};
@@ -781,100 +778,12 @@
       return null;
     }
 
-    function formatHpRegenCountdown(ms) {
-      const totalSec = Math.max(0, Math.ceil(ms / 1000));
-      const m = Math.floor(totalSec / 60);
-      const s = totalSec % 60;
-      return `+10% · ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    }
-
     function resolveVitalityStat(hpMax) {
       const rawVit = player.vitality ?? player.endurance ?? player.stamina;
       if (rawVit !== undefined && rawVit !== null && rawVit !== '') {
         return Math.max(1, Math.floor(Number(rawVit) || 1));
       }
       return Math.max(1, Math.round(hpMax / 10));
-    }
-
-    async function syncHpRegen(nowMs = Date.now(), persist = true) {
-      const hpMax = Math.max(1, Number(player.hp_max ?? 100) || 100);
-      let hpCur = Math.max(0, Math.min(hpMax, Number(player.hp_current ?? hpMax) || 0));
-
-      if (isForeign) {
-        return { hpCur, hpMax, remainingMs: null };
-      }
-
-      if (hpCur >= hpMax) {
-        const hadAnchor = Boolean(nextRegenMs || player.hp_regen_at);
-        nextRegenMs = 0;
-        if (hpCur !== hpMax || hadAnchor) {
-          player = { ...player, hp_current: hpMax, hp_regen_at: null };
-          if (persist && !hpSyncBusy && player?.id) {
-            hpSyncBusy = true;
-            try {
-              const { data, error } = await supabase
-                .from('players')
-                .update({ hp_current: hpMax, hp_regen_at: null })
-                .eq('id', player.id)
-                .select('*')
-                .maybeSingle();
-              if (!error && data) {
-                player = { ...player, ...data, hp_current: hpMax, hp_regen_at: null };
-              }
-              await mountHud(player, { requireAuth: true, onLangChange: () => render() });
-            } catch (_) {}
-            finally {
-              hpSyncBusy = false;
-            }
-          }
-        }
-        return { hpCur: hpMax, hpMax, remainingMs: null };
-      }
-
-      let needSave = false;
-      if (!nextRegenMs) {
-        nextRegenMs = nowMs + HP_REGEN_INTERVAL_MS;
-        needSave = true;
-      }
-
-      if (nowMs >= nextRegenMs) {
-        const passedIntervals = Math.floor((nowMs - nextRegenMs) / HP_REGEN_INTERVAL_MS) + 1;
-        const healPerTick = Math.max(1, Math.round(hpMax * 0.1));
-        hpCur = Math.min(hpMax, hpCur + passedIntervals * healPerTick);
-        nextRegenMs = hpCur >= hpMax ? 0 : nextRegenMs + passedIntervals * HP_REGEN_INTERVAL_MS;
-        needSave = true;
-      }
-
-      const nextIso = nextRegenMs > 0 ? new Date(nextRegenMs).toISOString() : null;
-      player = {
-        ...player,
-        hp_current: hpCur,
-        hp_max: hpMax,
-        hp_regen_at: nextIso
-      };
-
-      if (persist && needSave && !hpSyncBusy && player?.id) {
-        hpSyncBusy = true;
-        try {
-          const { data, error } = await supabase
-            .from('players')
-            .update({ hp_current: hpCur, hp_regen_at: nextIso })
-            .eq('id', player.id)
-            .select('*')
-            .maybeSingle();
-          if (!error && data) {
-            player = { ...player, ...data, hp_current: hpCur, hp_regen_at: data.hp_regen_at ?? nextIso };
-            nextRegenMs = parseRegenMs(player.hp_regen_at);
-          }
-          await mountHud(player, { requireAuth: true, onLangChange: () => render() });
-        } catch (_) {}
-        finally {
-          hpSyncBusy = false;
-        }
-      }
-
-      const remainingMs = hpCur >= hpMax ? null : Math.max(0, nextRegenMs - nowMs);
-      return { hpCur, hpMax, remainingMs };
     }
 
     let wins = 0;
@@ -960,7 +869,17 @@
       const lang = getLang();
       const d = I18N[lang] || I18N.ru;
       const nowMs = Date.now();
-      const hpState = await syncHpRegen(nowMs, !isForeign);
+      const hpState = isForeign
+        ? {
+            hpCur: Math.max(0, Number(player.hp_current ?? player.hp_max ?? 100) || 0),
+            hpMax: Math.max(1, Number(player.hp_max ?? 100) || 100),
+            remainingMs: null
+          }
+        : await syncPlayerHpRegen(player, nowMs, true);
+
+      if (!isForeign) {
+        updateHudStats(player);
+      }
 
       const exp = Number(player.exp ?? player.xp ?? 0);
       const lvlState = calculateLevelState(exp, lang);
