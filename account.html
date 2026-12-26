@@ -271,6 +271,10 @@
         <span class="menu-left"><span>📊</span> <span id="m-stats">Характеристики</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
       </a>
+      <a class="menu-item" id="m-inventory-link" href="./pages/inventory.html">
+        <span class="menu-left"><span>🎒</span> <span id="m-inventory">Инвентарь</span></span>
+        <span class="menu-arrow">&gt;&gt;</span>
+      </a>
       <a class="menu-item" id="m-training-link" href="./pages/training.html">
         <span class="menu-left"><span>💪</span> <span id="m-training">Тренировка</span></span>
         <span class="menu-arrow">&gt;&gt;</span>
@@ -318,6 +322,7 @@
         mGift: 'Подарить подарок',
         mAvatar: 'Аватар',
         mStats: 'Характеристики',
+        mInventory: 'Инвентарь',
         mTraining: 'Тренировка',
         mMail: 'Сообщения',
         mWriteToPlayer: 'Написать сообщение',
@@ -358,6 +363,7 @@
         mGift: 'Подарувати подарунок',
         mAvatar: 'Аватар',
         mStats: 'Характеристики',
+        mInventory: 'Інвентар',
         mTraining: 'Тренування',
         mMail: 'Повідомлення',
         mWriteToPlayer: 'Написати повідомлення',
@@ -452,6 +458,7 @@
       nfEl.style.display = 'block';
       document.getElementById('m-avatar-link').classList.add('hidden');
       document.getElementById('m-stats-link').classList.add('hidden');
+      document.getElementById('m-inventory-link').classList.add('hidden');
       document.getElementById('m-training-link').classList.add('hidden');
       document.getElementById('m-mail-link').classList.add('hidden');
       document.getElementById('m-back').textContent = d.mBack;
@@ -542,12 +549,14 @@
       const ignoreLabel = document.getElementById('m-ignore');
       const attackLink = document.getElementById('m-attack-link');
       const giftLink = document.getElementById('m-gift-link');
+      const inventoryLink = document.getElementById('m-inventory-link');
       const statsLink = document.getElementById('m-stats-link');
       const mailLink = document.getElementById('m-mail-link');
       const backLink = document.getElementById('m-back-link');
 
       if (isForeign) {
         document.getElementById('m-avatar-link').classList.add('hidden');
+        inventoryLink.classList.add('hidden');
         document.getElementById('m-training-link').classList.add('hidden');
 
         friendBtn.classList.remove('hidden');
@@ -732,8 +741,10 @@
           toggleSimpleRelation('ignored', relState.isIgnored, d.ignoreAdded, d.ignoreRemoved)
         );
       } else {
+        inventoryLink.classList.remove('hidden');
         document.getElementById('m-avatar').textContent = d.mAvatar;
         document.getElementById('m-stats').textContent = d.mStats;
+        document.getElementById('m-inventory').textContent = d.mInventory;
         document.getElementById('m-training').textContent = d.mTraining;
         document.getElementById('m-mail').textContent = d.mMail;
         document.getElementById('m-back').textContent = d.mBack;
