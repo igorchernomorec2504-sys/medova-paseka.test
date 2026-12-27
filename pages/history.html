@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Пчелиные Войны — История</title>
+  <title>Пчелиные Войны — События</title>
   <style>
     * {
       box-sizing: border-box;
@@ -11,216 +11,234 @@
       padding: 0;
     }
     body {
-      background: #14171d;
-      color: #eef1f6;
+      background: #0d1622;
+      color: #eef3fa;
       font-family: Arial, Helvetica, sans-serif;
       font-size: 13px;
-      line-height: 1.35;
+      line-height: 1.38;
       min-height: 100vh;
     }
     .page-shell {
       max-width: 480px;
       margin: 0 auto;
       min-height: calc(100vh - 86px);
-      background: #131c26;
-      border-left: 1px solid #263545;
-      border-right: 1px solid #263545;
+      background: linear-gradient(180deg, #0f2035 0%, #0d1a2b 100%);
+      border-left: 1px solid #223852;
+      border-right: 1px solid #223852;
       display: flex;
       flex-direction: column;
     }
-    .sec-head {
-      padding: 7px 12px;
-      text-align: center;
-      font-size: 13px;
-      font-weight: 700;
-      color: #f6c445;
-      background: linear-gradient(90deg, rgba(36,54,75,0.15) 0%, rgba(56,82,112,0.55) 50%, rgba(36,54,75,0.15) 100%);
-      border-bottom: 1px solid #2d4157;
-    }
-    .tabs-bar {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      background: #101720;
-      border-bottom: 1px solid #28384c;
-    }
-    .tab-btn {
-      padding: 9px 6px;
-      background: transparent;
-      border: 0;
-      border-bottom: 2px solid transparent;
-      color: #9fb0c7;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      color: #f6c445;
-      border-bottom-color: #f6c445;
-      background: #182330;
-    }
-    .filter-bar {
+
+    /* Шапка с заголовком и кнопкой фильтра */
+    .events-bar {
+      position: relative;
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 12px;
+      background: linear-gradient(90deg, rgba(16,35,58,0.4) 0%, rgba(28,60,96,0.85) 50%, rgba(16,35,58,0.4) 100%);
+      border-top: 1px solid #2d4c6e;
+      border-bottom: 1px solid #35587e;
+    }
+    .events-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #4eb8ff;
+      text-shadow: 0 1px 0 #09131f, 0 0 10px rgba(78, 184, 255, 0.25);
+    }
+    .filter-trigger {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
       gap: 6px;
-      padding: 8px 10px 0;
-    }
-    .filter-chip {
-      padding: 4px 8px;
-      border-radius: 999px;
-      border: 1px solid #2e4158;
-      background: #182330;
-      color: #c5d3e3;
-      font-size: 11px;
-      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid #3c5f85;
+      background: #13253a;
+      color: #eef3fa;
+      font-size: 14px;
       cursor: pointer;
     }
-    .filter-chip.active {
-      border-color: #f6c445;
-      color: #161a20;
-      background: #f6c445;
+    .filter-trigger:hover {
+      border-color: #6ab7ff;
+      background: #1a324e;
     }
-    .log-list {
-      padding: 10px;
+    .filter-chevron {
+      font-size: 10px;
+      color: #a9c7e6;
+      transition: transform 0.15s ease;
+    }
+    .filter-trigger[aria-expanded="true"] .filter-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Выпадающее меню фильтра */
+    .filter-dropdown {
+      position: absolute;
+      right: 10px;
+      top: calc(100% + 4px);
+      width: 240px;
+      background: #152538;
+      border: 1px solid #486e96;
+      border-radius: 8px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      padding: 6px;
+      z-index: 40;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 3px;
     }
-    .log-card {
+    .filter-option {
       width: 100%;
-      background: #182330;
-      border: 1px solid #2a3c52;
-      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #eef3fa;
+      border-radius: 6px;
       padding: 9px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      color: inherit;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
       text-align: left;
     }
-    .log-card.clickable {
-      cursor: pointer;
+    .filter-option:hover {
+      background: #1f3550;
     }
-    .log-card.clickable:hover {
-      background: #1f2e40;
-      border-color: #456282;
+    .filter-option.active {
+      background: #203954;
+      border-color: #5b87b3;
     }
-    .log-card.event-full {
-      border-color: #7c6222;
-      background: #1f242c;
-    }
-    .log-card.event-return {
-      border-color: #2f6b4b;
-      background: #172726;
-    }
-    .log-main {
-      min-width: 0;
-      flex: 1;
-    }
-    .log-top-line {
+    .filter-opt-left {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 10px;
     }
-    .log-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #ffffff;
-    }
-    .log-sub {
-      font-size: 11px;
-      color: #9fb0c7;
-      margin-top: 3px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .log-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .filter-ico {
+      font-size: 16px;
+      width: 20px;
+      text-align: center;
       flex-shrink: 0;
     }
-    .opp-inline-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      padding: 2px 6px;
-      border-radius: 5px;
-      background: #223449;
-      border: 1px solid #3c597a;
-      color: #ffd55a;
-      text-decoration: none;
-      font-size: 11px;
-      font-weight: 700;
-      white-space: nowrap;
+    .filter-check {
+      color: #6ab7ff;
+      font-size: 14px;
     }
-    .opp-inline-link:hover {
-      background: #2b425c;
-      color: #ffffff;
+
+    /* Лента событий */
+    .events-list {
+      display: flex;
+      flex-direction: column;
     }
-    .log-delta {
+    .event-row {
+      padding: 12px 12px 14px;
+      border-bottom: 1px solid rgba(72, 110, 150, 0.35);
+      background: transparent;
+    }
+    .event-row:nth-child(even) {
+      background: rgba(10, 22, 36, 0.25);
+    }
+    .event-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 5px;
+    }
+    .event-type {
       font-size: 13px;
       font-weight: 700;
-      white-space: nowrap;
     }
-    .log-delta.plus {
-      color: #6ee787;
-    }
-    .log-delta.minus {
-      color: #ff8c94;
-    }
-    .badge-win {
+    .event-type.win { color: #6ee787; }
+    .event-type.loss { color: #ff5c66; }
+    .event-type.hive { color: #f6c445; }
+    .event-type.return { color: #54b8ff; }
+    .event-type.res-plus { color: #6ee787; }
+    .event-type.res-minus { color: #ff8c94; }
+
+    .event-time {
       font-size: 11px;
-      font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 5px;
+      color: #c5d3e3;
       white-space: nowrap;
-      background: rgba(110, 231, 135, 0.14);
-      border: 1px solid rgba(110, 231, 135, 0.35);
-      color: #6ee787;
+      flex-shrink: 0;
     }
-    .badge-loss {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 5px;
-      white-space: nowrap;
-      background: rgba(255, 140, 148, 0.14);
-      border: 1px solid rgba(255, 140, 148, 0.35);
-      color: #ff8c94;
+    .event-body {
+      font-size: 13px;
+      color: #f2f6fb;
+      word-break: break-word;
     }
-    .badge-event {
-      font-size: 11px;
+    .opp-link {
+      color: #5fc3ff;
       font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 5px;
-      white-space: nowrap;
-      background: rgba(246, 196, 69, 0.14);
-      border: 1px solid rgba(246, 196, 69, 0.38);
+      text-decoration: none;
+    }
+    .opp-link:hover {
       color: #ffd55a;
+      text-decoration: underline;
     }
+    .delta-plus {
+      color: #6ee787;
+      font-weight: 700;
+    }
+    .delta-minus {
+      color: #ff8c94;
+      font-weight: 700;
+    }
+
+    /* Кнопка «Детали боя» в стиле рамки референса */
+    .event-actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 10px;
+    }
+    .btn-details {
+      min-width: 148px;
+      padding: 7px 16px;
+      border: 1px solid #6b8cae;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #1d3652 0%, #112236 100%);
+      color: #eef5fc;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 1px rgba(15, 28, 42, 0.8), 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    .btn-details:hover {
+      border-color: #ffd55a;
+      color: #ffd55a;
+      background: linear-gradient(180deg, #254366 0%, #162b42 100%);
+    }
+
     .empty-box {
-      padding: 20px 12px;
+      margin: 14px 12px;
+      padding: 22px 12px;
       text-align: center;
-      color: #93a5ba;
+      color: #9bb3cc;
       font-size: 12px;
-      background: #182330;
-      border: 1px dashed #2b3d52;
+      background: rgba(19, 37, 58, 0.7);
+      border: 1px dashed #345273;
       border-radius: 7px;
     }
+
+    /* Экран деталей боя */
     .battle-detail-wrap {
-      padding: 10px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
     .detail-card {
-      background: #182330;
-      border: 1px solid #2a3c52;
+      background: #142538;
+      border: 1px solid #35567a;
       border-radius: 7px;
-      padding: 10px;
+      padding: 11px;
     }
     .detail-header {
       display: flex;
@@ -229,46 +247,62 @@
       gap: 8px;
       padding-bottom: 8px;
       margin-bottom: 8px;
-      border-bottom: 1px solid #283a4f;
+      border-bottom: 1px solid #28425e;
     }
     .detail-opp {
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 700;
       color: #ffffff;
     }
     .detail-date {
       font-size: 11px;
-      color: #9fb0c7;
+      color: #9fb4cc;
       margin-top: 2px;
+    }
+    .badge-win,
+    .badge-loss {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .badge-win {
+      background: rgba(110, 231, 135, 0.14);
+      border: 1px solid rgba(110, 231, 135, 0.4);
+      color: #6ee787;
+    }
+    .badge-loss {
+      background: rgba(255, 92, 102, 0.14);
+      border: 1px solid rgba(255, 92, 102, 0.4);
+      color: #ff8c94;
     }
     .detail-opp-btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       margin-bottom: 8px;
-      padding: 7px 10px;
-      border-radius: 6px;
-      background: linear-gradient(180deg, #24384f 0%, #192738 100%);
-      border: 1px solid #3c5878;
+      padding: 7px 11px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #213a57 0%, #15263a 100%);
+      border: 1px solid #486e96;
       color: #ffd55a;
       text-decoration: none;
       font-size: 12px;
       font-weight: 700;
     }
     .detail-opp-btn:hover {
-      background: linear-gradient(180deg, #2d4663 0%, #203147 100%);
+      border-color: #ffd55a;
       color: #ffffff;
     }
     .detail-sec-title {
       font-size: 12px;
       font-weight: 700;
-      color: #67d4ff;
+      color: #5fc3ff;
       margin-top: 8px;
       margin-bottom: 3px;
     }
-    .detail-sec-title:first-child {
-      margin-top: 0;
-    }
+    .detail-sec-title:first-child { margin-top: 0; }
     .detail-text {
       font-size: 12px;
       color: #eef3fa;
@@ -280,8 +314,8 @@
       margin-top: 4px;
     }
     .round-item {
-      background: #121b26;
-      border: 1px solid #25364a;
+      background: #0f1d2d;
+      border: 1px solid #27405c;
       border-radius: 6px;
       padding: 7px 9px;
       font-size: 12px;
@@ -291,13 +325,10 @@
       color: #f6c445;
       margin-bottom: 3px;
     }
-    .round-atk-me {
-      color: #eef3fa;
-    }
-    .round-atk-opp {
-      color: #ff8c94;
-      margin-top: 2px;
-    }
+    .round-atk-me { color: #eef3fa; }
+    .round-atk-opp { color: #ff8c94; margin-top: 2px; }
+
+    /* Нижнее меню */
     .menu-stack {
       display: flex;
       flex-direction: column;
@@ -310,20 +341,20 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 9px 12px;
+      padding: 10px 12px;
       color: #eef3fa;
       text-decoration: none;
       font-size: 13px;
       font-weight: 700;
-      background: linear-gradient(180deg, #1f3044 0%, #162231 100%);
-      border-top: 1px solid #2c4159;
-      border-bottom: 1px solid #0e151d;
+      background: linear-gradient(180deg, #1b314a 0%, #122133 100%);
+      border-top: 1px solid #2f4d6e;
+      border-bottom: 1px solid #09121c;
       cursor: pointer;
       text-align: left;
     }
     .menu-item:hover,
     .menu-btn:hover {
-      background: linear-gradient(180deg, #273c54 0%, #1c2b3d 100%);
+      background: linear-gradient(180deg, #244061 0%, #182c42 100%);
       color: #ffd55a;
     }
     .menu-arrow {
@@ -331,30 +362,23 @@
       font-weight: 700;
       letter-spacing: -1px;
     }
-    .hidden {
-      display: none !important;
-    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div class="page-shell">
     <div id="list-view">
-      <div class="sec-head" id="sec-head">📜 История ресурсов и боёв</div>
+      <header class="events-bar">
+        <h1 class="events-title" id="sec-head">СОБЫТИЯ</h1>
+        <button type="button" class="filter-trigger" id="filter-trigger" aria-expanded="false" aria-haspopup="listbox">
+          <span id="filter-trigger-ico">📜</span>
+          <span class="filter-chevron">▼</span>
+        </button>
 
-      <div class="tabs-bar">
-        <button type="button" class="tab-btn active" id="tab-res">🍯 Ресурсы</button>
-        <button type="button" class="tab-btn" id="tab-battles">⚔️ Бои</button>
-        <button type="button" class="tab-btn" id="tab-events">🐝 События</button>
-      </div>
+        <div class="filter-dropdown hidden" id="filter-dropdown" role="listbox"></div>
+      </header>
 
-      <div class="filter-bar" id="res-filters">
-        <button type="button" class="filter-chip active" data-res="all" id="f-all">Все</button>
-        <button type="button" class="filter-chip" data-res="honey" id="f-honey">🍯 Мёд</button>
-        <button type="button" class="filter-chip" data-res="pollen" id="f-pollen">🌼 Пыльца</button>
-        <button type="button" class="filter-chip" data-res="perga" id="f-perga">🥖 Перга</button>
-      </div>
-
-      <main class="log-list" id="log-list"></main>
+      <main class="events-list" id="events-list"></main>
 
       <nav class="menu-stack">
         <a class="menu-item" href="../account.html">
@@ -369,7 +393,9 @@
     </div>
 
     <div id="battle-detail-view" class="hidden">
-      <div class="sec-head" id="detail-head">⚔️ Детали боя</div>
+      <div class="events-bar">
+        <h1 class="events-title" id="detail-head">ДЕТАЛИ БОЯ</h1>
+      </div>
       <div class="battle-detail-wrap" id="battle-detail-body"></div>
 
       <nav class="menu-stack">
@@ -391,25 +417,19 @@
 
     const I18N = {
       ru: {
-        secHead: '📜 История ресурсов, боёв и событий',
-        detailHead: '⚔️ Детали боя',
-        tabRes: '🍯 Ресурсы',
-        tabBattles: '⚔️ Бои',
-        tabEvents: '🐝 События',
-        fAll: 'Все',
-        fHoney: '🍯 Мёд',
-        fPollen: '🌼 Пыльца',
-        fPerga: '🥖 Перга',
-        emptyRes: 'Записей по ресурсам пока нет.',
-        emptyBattles: 'Записей о боях пока нет.',
-        emptyEvents: 'Событий пасеки и полётов пока нет.',
+        secHead: 'СОБЫТИЯ',
+        detailHead: 'ДЕТАЛИ БОЯ',
+        empty: 'Событий по выбранному фильтру пока нет.',
         win: 'Победа',
         loss: 'Поражение',
-        winOver: 'Победа над',
-        lossTo: 'Поражение от',
-        oppProfile: 'Профиль',
+        battleWinTitle: 'Победа в бою',
+        battleLossTitle: 'Поражение в бою',
+        battleBtn: 'Детали боя',
+        hiveFullTitle: 'Улей полон',
+        hiveReturnTitle: 'Возврат пчелы',
+        resGainTitle: 'Получен ресурс',
+        resSpendTitle: 'Списание ресурса',
         oppProfileTitle: '👤 Профиль соперника',
-        playerProfileTitle: '👤 Аккаунт игрока',
         mAcc: '👤 Аккаунт',
         mHome: '↩️ На главную',
         mHomeDetail: '🏠 На главную',
@@ -421,36 +441,31 @@
         roundWord: 'Раунд',
         noRounds: 'Данные по раундам для этого боя не записаны.',
         xpUnit: 'опыта',
-        eventHiveFullBadge: 'Склад полон',
-        eventReturnBadge: 'Полёт пчелы',
-        eventHiveFullSub: 'Улей Дадан · 24ч склад',
-        eventReturnSub: (min) => `Возврат с полёта · ${min} мин`,
-        resNames: {
-          honey: '🍯 Мёд',
-          pollen: '🌼 Пыльца',
-          perga: '🥖 Перга'
-        }
+        filters: {
+          all: { icon: '📜', label: 'Все' },
+          battles: { icon: '⚔️', label: 'Бои' },
+          losses: { icon: '💔', label: 'Поражения' },
+          hive: { icon: '🐝', label: 'Ульи и полёты' },
+          honey: { icon: '🍯', label: 'Мёд' },
+          pollen: { icon: '🌼', label: 'Пыльца' },
+          perga: { icon: '🥖', label: 'Перга' }
+        },
+        resNames: { honey: 'мёда', pollen: 'пыльцы', perga: 'перги' }
       },
       ua: {
-        secHead: '📜 Історія ресурсів, боїв та подій',
-        detailHead: '⚔️ Деталі бою',
-        tabRes: '🍯 Ресурси',
-        tabBattles: '⚔️ Бої',
-        tabEvents: '🐝 Події',
-        fAll: 'Усі',
-        fHoney: '🍯 Мед',
-        fPollen: '🌼 Пилок',
-        fPerga: '🥖 Перга',
-        emptyRes: 'Записів щодо ресурсів поки немає.',
-        emptyBattles: 'Записів про бої поки немає.',
-        emptyEvents: 'Подій пасіки та польотів поки немає.',
+        secHead: 'ПОДІЇ',
+        detailHead: 'ДЕТАЛІ БОЮ',
+        empty: 'Подій за обраним фільтром поки немає.',
         win: 'Перемога',
         loss: 'Поразка',
-        winOver: 'Перемога над',
-        lossTo: 'Поразка від',
-        oppProfile: 'Профіль',
+        battleWinTitle: 'Перемога у бою',
+        battleLossTitle: 'Поразка у бою',
+        battleBtn: 'Деталі бою',
+        hiveFullTitle: 'Вулик повний',
+        hiveReturnTitle: 'Повернення бджоли',
+        resGainTitle: 'Отримано ресурс',
+        resSpendTitle: 'Списання ресурсу',
         oppProfileTitle: '👤 Профіль суперника',
-        playerProfileTitle: '👤 Акаунт гравця',
         mAcc: '👤 Акаунт',
         mHome: '↩️ На головну',
         mHomeDetail: '🏠 На головну',
@@ -462,40 +477,35 @@
         roundWord: 'Раунд',
         noRounds: 'Дані по раундах для цього бою не записані.',
         xpUnit: 'досвіду',
-        eventHiveFullBadge: 'Склад повний',
-        eventReturnBadge: 'Політ бджоли',
-        eventHiveFullSub: 'Вулик Дадан · 24год склад',
-        eventReturnSub: (min) => `Повернення з польоту · ${min} хв`,
-        resNames: {
-          honey: '🍯 Мед',
-          pollen: '🌼 Пилок',
-          perga: '🥖 Перга'
-        }
+        filters: {
+          all: { icon: '📜', label: 'Усі' },
+          battles: { icon: '⚔️', label: 'Бої' },
+          losses: { icon: '💔', label: 'Поразки' },
+          hive: { icon: '🐝', label: 'Вулики і польоти' },
+          honey: { icon: '🍯', label: 'Мед' },
+          pollen: { icon: '🌼', label: 'Пилок' },
+          perga: { icon: '🥖', label: 'Перга' }
+        },
+        resNames: { honey: 'меду', pollen: 'пилку', perga: 'перги' }
       }
     };
 
-    const RES_ICONS = {
-      honey: '🍯',
-      pollen: '🌼',
-      perga: '🥖'
-    };
+    const RES_ICONS = { honey: '🍯', pollen: '🌼', perga: '🥖' };
 
     const player = await initGamePage({ requireAuth: true });
     if (!player) throw new Error('Unauthorized');
 
-    let activeTab = 'resources';
-    let activeResFilter = 'all';
+    let activeFilter = 'all';
     let historyRows = [];
     let selectedBattleRow = null;
 
     const listViewEl = document.getElementById('list-view');
     const detailViewEl = document.getElementById('battle-detail-view');
     const detailBodyEl = document.getElementById('battle-detail-body');
-    const tabResBtn = document.getElementById('tab-res');
-    const tabBattlesBtn = document.getElementById('tab-battles');
-    const tabEventsBtn = document.getElementById('tab-events');
-    const filtersEl = document.getElementById('res-filters');
-    const logListEl = document.getElementById('log-list');
+    const eventsListEl = document.getElementById('events-list');
+    const filterTriggerEl = document.getElementById('filter-trigger');
+    const filterTriggerIco = document.getElementById('filter-trigger-ico');
+    const filterDropdownEl = document.getElementById('filter-dropdown');
 
     function esc(str) {
       return String(str ?? '')
@@ -510,10 +520,11 @@
       const dt = new Date(iso);
       if (Number.isNaN(dt.getTime())) return '';
       return dt.toLocaleString(lang === 'ua' ? 'uk-UA' : 'ru-RU', {
+        hour: '2-digit',
+        minute: '2-digit',
         day: '2-digit',
         month: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit'
+        year: '2-digit'
       });
     }
 
@@ -530,26 +541,12 @@
 
     function getRelatedPlayerId(row, det) {
       const candidate =
-        det.oppId ??
-        det.opp_id ??
-        det.opponentId ??
-        det.opponent_id ??
-        det.targetId ??
-        det.target_id ??
-        det.enemyId ??
-        det.enemy_id ??
-        det.otherPlayerId ??
-        det.other_player_id ??
-        det.playerId ??
-        det.player_id ??
-        row.opp_id ??
-        row.opponent_id ??
-        row.target_id ??
-        row.other_player_id ??
-        '';
+        det.oppId ?? det.opp_id ?? det.opponentId ?? det.opponent_id ??
+        det.targetId ?? det.target_id ?? det.enemyId ?? det.enemy_id ??
+        det.otherPlayerId ?? det.other_player_id ?? det.playerId ?? det.player_id ??
+        row.opp_id ?? row.opponent_id ?? row.target_id ?? row.other_player_id ?? '';
       const str = String(candidate ?? '').trim();
-      if (!str || str === String(player.id)) return '';
-      return str;
+      return !str || str === String(player.id) ? '' : str;
     }
 
     function formatLootCompact(det) {
@@ -567,8 +564,7 @@
       const lootCompact = formatLootCompact(det);
       if (lootCompact) return lootCompact;
 
-      const rawReward =
-        lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
+      const rawReward = lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
       const cleanReward = String(rawReward)
         .replace(/\s*[·|,;]\s*[+-]?\d+\s*(?:xp|опыта|опыт|досвіду|досвід)\b/gi, '')
         .replace(/^[+-]?\d+\s*(?:xp|опыта|опыт|досвіду|досвід)\s*[·|,;]\s*/gi, '')
@@ -582,7 +578,7 @@
       return [xpPart, cleanReward].filter(Boolean).join(', ');
     }
 
-    function formatEventTitle(row, det, lang) {
+    function formatEventText(row, det, lang) {
       const localized = lang === 'ua' ? det.textUa : det.textRu;
       if (localized) return localized;
 
@@ -590,13 +586,13 @@
         const nums = Array.isArray(det.hiveNums) ? det.hiveNums.filter(Boolean) : [];
         if (nums.length > 1) {
           return lang === 'ua'
-            ? `Зберіть мед з вуликів №${nums.join(', №')}`
-            : `Соберите мёд с ульев №${nums.join(', №')}`;
+            ? `Зберіть мед з вуликів №${nums.join(', №')}.`
+            : `Соберите мёд с ульев №${nums.join(', №')}.`;
         }
         if (nums.length === 1) {
           return lang === 'ua'
-            ? `Вулик Дадан №${nums[0]} зібрав максимум меду`
-            : `Улей Дадан №${nums[0]} собрал максимум мёда`;
+            ? `Вулик Дадан №${nums[0]} зібрав максимум меду.`
+            : `Улей Дадан №${nums[0]} собрал максимум мёда.`;
         }
       }
 
@@ -605,14 +601,13 @@
         const h = Number(det.honey) || 0;
         const p = Number(det.pollen) || 0;
         return lang === 'ua'
-          ? `Бджола повернулася з польоту (${mins} хв): +${h} меду, +${p} пилку`
-          : `Пчела вернулась с полёта (${mins} мин): +${h} мёда, +${p} пыльцы`;
+          ? `Бджола повернулася з польоту (${mins} хв): +${h} меду, +${p} пилку.`
+          : `Пчела вернулась с полёта (${mins} мин): +${h} мёда, +${p} пыльцы.`;
       }
 
       return row.title || (lang === 'ua' ? 'Подія' : 'Событие');
     }
 
-    // Только чтение — фильтруем строго battle, resource, hive_full и hive_return
     async function loadHistoryFromDb() {
       const { data, error } = await supabase
         .from('player_history')
@@ -623,10 +618,61 @@
         .limit(200);
 
       if (error) {
-        logListEl.innerHTML = `<div class="empty-box">${esc(error.message)}</div>`;
+        eventsListEl.innerHTML = `<div class="empty-box">${esc(error.message)}</div>`;
         return;
       }
       historyRows = Array.isArray(data) ? data : [];
+    }
+
+    function toggleDropdown(forceState) {
+      const isOpen = typeof forceState === 'boolean'
+        ? forceState
+        : filterDropdownEl.classList.contains('hidden');
+      filterDropdownEl.classList.toggle('hidden', !isOpen);
+      filterTriggerEl.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    function renderFilterDropdown(d) {
+      const currentMeta = d.filters[activeFilter] || d.filters.all;
+      filterTriggerIco.textContent = currentMeta.icon;
+
+      filterDropdownEl.innerHTML = Object.entries(d.filters)
+        .map(([key, meta]) => `
+          <button type="button" class="filter-option ${key === activeFilter ? 'active' : ''}" data-filter="${key}" role="option" aria-selected="${key === activeFilter}">
+            <span class="filter-opt-left">
+              <span class="filter-ico">${meta.icon}</span>
+              <span>${esc(meta.label)}</span>
+            </span>
+            ${key === activeFilter ? '<span class="filter-check">✓</span>' : ''}
+          </button>
+        `)
+        .join('');
+
+      filterDropdownEl.querySelectorAll('.filter-option').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          activeFilter = btn.dataset.filter;
+          toggleDropdown(false);
+          await renderLog();
+        });
+      });
+    }
+
+    function matchesFilter(row, det) {
+      if (row.kind === 'resource' && (det.isBattleLoot || det.battleId || det.battle_id)) {
+        return false;
+      }
+      if (activeFilter === 'all') return true;
+      if (activeFilter === 'battles') return row.kind === 'battle';
+      if (activeFilter === 'losses') {
+        if (row.kind !== 'battle') return false;
+        const won = typeof det.won === 'boolean' ? det.won : Number(row.amount ?? 0) >= 0;
+        return !won;
+      }
+      if (activeFilter === 'hive') return row.kind === 'hive_full' || row.kind === 'hive_return';
+      if (activeFilter === 'honey' || activeFilter === 'pollen' || activeFilter === 'perga') {
+        return row.kind === 'resource' && row.res_type === activeFilter;
+      }
+      return true;
     }
 
     function renderBattleDetail() {
@@ -656,18 +702,13 @@
 
       const rounds = Array.isArray(det.rounds) ? det.rounds : [];
       const roundsHtml = rounds.length
-        ? rounds
-            .map((rd, index) => {
-              const rNum = rd.roundNum || index + 1;
-              return `
-                <div class="round-item">
-                  <div class="round-title">${esc(d.roundWord)} ${rNum}</div>
-                  ${rd.meText ? `<div class="round-atk-me">${esc(rd.meText)}</div>` : ''}
-                  ${rd.oppText ? `<div class="round-atk-opp">${esc(rd.oppText)}</div>` : ''}
-                </div>
-              `;
-            })
-            .join('')
+        ? rounds.map((rd, index) => `
+            <div class="round-item">
+              <div class="round-title">${esc(d.roundWord)} ${rd.roundNum || index + 1}</div>
+              ${rd.meText ? `<div class="round-atk-me">${esc(rd.meText)}</div>` : ''}
+              ${rd.oppText ? `<div class="round-atk-opp">${esc(rd.oppText)}</div>` : ''}
+            </div>
+          `).join('')
         : `<div class="empty-box">${esc(d.noRounds)}</div>`;
 
       const hasDmg = det.myDmg !== undefined || det.oppDmg !== undefined;
@@ -683,41 +724,18 @@
             <span class="${won ? 'badge-win' : 'badge-loss'}">${won ? d.win : d.loss}</span>
           </div>
 
-          ${
-            oppId
-              ? `<a class="detail-opp-btn" href="../account.html?player_id=${encodeURIComponent(oppId)}">${esc(d.oppProfileTitle)} &gt;&gt;</a>`
-              : ''
-          }
-
-          ${
-            summaryText
-              ? `
-                <div class="detail-sec-title">${esc(d.summaryLbl)}</div>
-                <div class="detail-text">${esc(summaryText)}</div>
-              `
-              : ''
-          }
-
-          ${
-            hasDmg
-              ? `
-                <div class="detail-sec-title">${esc(d.dmgLbl)}</div>
-                <div class="detail-text">${esc(myName)}: ${Number(det.myDmg ?? 0)}</div>
-                <div class="detail-text">${esc(oppName)}: ${Number(det.oppDmg ?? 0)}</div>
-              `
-              : ''
-          }
-
-          ${
-            hasHp
-              ? `
-                <div class="detail-sec-title">${esc(d.hpLbl)}</div>
-                <div class="detail-text">${esc(myName)}: ${Math.max(1, Number(det.myHp ?? 1))}</div>
-                <div class="detail-text">${esc(oppName)}: ${Math.max(0, Number(det.oppHp ?? 0))}</div>
-              `
-              : ''
-          }
-
+          ${oppId ? `<a class="detail-opp-btn" href="../account.html?player_id=${encodeURIComponent(oppId)}">${esc(d.oppProfileTitle)} &gt;&gt;</a>` : ''}
+          ${summaryText ? `<div class="detail-sec-title">${esc(d.summaryLbl)}</div><div class="detail-text">${esc(summaryText)}</div>` : ''}
+          ${hasDmg ? `
+            <div class="detail-sec-title">${esc(d.dmgLbl)}</div>
+            <div class="detail-text">${esc(myName)}: ${Number(det.myDmg ?? 0)}</div>
+            <div class="detail-text">${esc(oppName)}: ${Number(det.oppDmg ?? 0)}</div>
+          ` : ''}
+          ${hasHp ? `
+            <div class="detail-sec-title">${esc(d.hpLbl)}</div>
+            <div class="detail-text">${esc(myName)}: ${Math.max(1, Number(det.myHp ?? 1))}</div>
+            <div class="detail-text">${esc(oppName)}: ${Math.max(0, Number(det.oppHp ?? 0))}</div>
+          ` : ''}
           <div class="detail-sec-title">${esc(d.roundsLbl)}</div>
           <div class="rounds-stack">${roundsHtml}</div>
         </div>
@@ -729,199 +747,108 @@
       const d = I18N[lang] || I18N.ru;
 
       document.getElementById('sec-head').textContent = d.secHead;
-      tabResBtn.textContent = d.tabRes;
-      tabBattlesBtn.textContent = d.tabBattles;
-      tabEventsBtn.textContent = d.tabEvents;
-      document.getElementById('f-all').textContent = d.fAll;
-      document.getElementById('f-honey').textContent = d.fHoney;
-      document.getElementById('f-pollen').textContent = d.fPollen;
-      document.getElementById('f-perga').textContent = d.fPerga;
       document.getElementById('m-acc').textContent = d.mAcc;
       document.getElementById('m-home').textContent = d.mHome;
+      renderFilterDropdown(d);
 
       try {
         await mountHud(player, { requireAuth: true });
       } catch (_) {}
 
-      tabResBtn.classList.toggle('active', activeTab === 'resources');
-      tabBattlesBtn.classList.toggle('active', activeTab === 'battles');
-      tabEventsBtn.classList.toggle('active', activeTab === 'events');
-      filtersEl.style.display = activeTab === 'resources' ? 'flex' : 'none';
-
-      filtersEl.querySelectorAll('.filter-chip').forEach((chip) => {
-        chip.classList.toggle('active', chip.dataset.res === activeResFilter);
-      });
-
-      if (activeTab === 'resources') {
-        const items = historyRows.filter((row) => {
-          if (row.kind !== 'resource') return false;
-          const det = parseDetails(row.details);
-          if (det.isBattleLoot || det.battleId || det.battle_id) return false;
-          return activeResFilter === 'all' || row.res_type === activeResFilter;
-        });
-
-        if (!items.length) {
-          logListEl.innerHTML = `<div class="empty-box">${d.emptyRes}</div>`;
-          return;
-        }
-
-        logListEl.innerHTML = items
-          .map((row) => {
-            const det = parseDetails(row.details);
-            const otherPlayerId = getRelatedPlayerId(row, det);
-            const delta = Number(row.amount ?? 0);
-            const isPlus = delta >= 0;
-            const sign = isPlus ? '+' : '−';
-            const absVal = Math.abs(delta);
-            const resType = row.res_type || 'honey';
-            const resLabel = d.resNames[resType] || resType;
-            const reason = esc(row.title || resLabel);
-            const timeStr = formatTime(row.created_at, lang);
-            const icon = RES_ICONS[resType] || '';
-
-            return `
-              <article class="log-card">
-                <div class="log-main">
-                  <div class="log-top-line">
-                    <div class="log-title">${reason}</div>
-                    ${
-                      otherPlayerId
-                        ? `<a class="opp-inline-link" href="../account.html?player_id=${encodeURIComponent(otherPlayerId)}" title="${esc(d.playerProfileTitle)}">👤 ${esc(d.oppProfile)}</a>`
-                        : ''
-                    }
-                  </div>
-                  <div class="log-sub">${resLabel}${timeStr ? ` · ${esc(timeStr)}` : ''}</div>
-                </div>
-                <div class="log-right">
-                  <div class="log-delta ${isPlus ? 'plus' : 'minus'}">${sign}${absVal} ${icon}</div>
-                </div>
-              </article>
-            `;
-          })
-          .join('');
-      } else if (activeTab === 'battles') {
-        const battles = historyRows.filter((row) => row.kind === 'battle');
-        if (!battles.length) {
-          logListEl.innerHTML = `<div class="empty-box">${d.emptyBattles}</div>`;
-          return;
-        }
-
-        logListEl.innerHTML = battles
-          .map((b, idx) => {
-            const det = parseDetails(b.details);
-            const oppId = getRelatedPlayerId(b, det);
-            const won = typeof det.won === 'boolean' ? det.won : Number(b.amount ?? 0) >= 0;
-            const oppName = det.oppName || b.title || (lang === 'ua' ? 'Бій' : 'Бой');
-            const headline = `${won ? d.winOver : d.lossTo} ${oppName}`;
-            const lootText = buildSummaryText(det, lang, d);
-            const timeStr = formatTime(b.created_at, lang);
-            const oneLineMeta = [lootText, timeStr].filter(Boolean).join(' · ');
-
-            return `
-              <div class="log-card clickable" data-battle-idx="${idx}" role="button" tabindex="0">
-                <div class="log-main">
-                  <div class="log-top-line">
-                    <div class="log-title">${esc(headline)}</div>
-                    ${
-                      oppId
-                        ? `<a class="opp-inline-link" href="../account.html?player_id=${encodeURIComponent(oppId)}" title="${esc(d.oppProfileTitle)}">👤 ${esc(d.oppProfile)}</a>`
-                        : ''
-                    }
-                  </div>
-                  ${oneLineMeta ? `<div class="log-sub">${esc(oneLineMeta)}</div>` : ''}
-                </div>
-                <div class="log-right">
-                  <span class="${won ? 'badge-win' : 'badge-loss'}">${won ? d.win : d.loss}</span>
-                </div>
-              </div>
-            `;
-          })
-          .join('');
-
-        logListEl.querySelectorAll('.opp-inline-link').forEach((link) => {
-          link.addEventListener('click', (e) => {
-            e.stopPropagation();
-          });
-        });
-
-        logListEl.querySelectorAll('[data-battle-idx]').forEach((card) => {
-          const openBattle = () => {
-            const idx = Number(card.dataset.battleIdx);
-            selectedBattleRow = battles[idx] || null;
-            renderBattleDetail();
-          };
-          card.addEventListener('click', openBattle);
-          card.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              openBattle();
-            }
-          });
-        });
-      } else {
-        const events = historyRows.filter(
-          (row) => row.kind === 'hive_full' || row.kind === 'hive_return'
-        );
-        if (!events.length) {
-          logListEl.innerHTML = `<div class="empty-box">${d.emptyEvents}</div>`;
-          return;
-        }
-
-        logListEl.innerHTML = events
-          .map((row) => {
-            const det = parseDetails(row.details);
-            const title = formatEventTitle(row, det, lang);
-            const timeStr = formatTime(row.created_at, lang);
-            const isFull = row.kind === 'hive_full';
-            const badge = isFull ? d.eventHiveFullBadge : d.eventReturnBadge;
-            const sub = isFull
-              ? d.eventHiveFullSub
-              : d.eventReturnSub(Number(det.minutes) || 0);
-
-            return `
-              <article class="log-card ${isFull ? 'event-full' : 'event-return'}">
-                <div class="log-main">
-                  <div class="log-top-line">
-                    <div class="log-title">${esc(title)}</div>
-                  </div>
-                  <div class="log-sub">${esc(sub)}${timeStr ? ` · ${esc(timeStr)}` : ''}</div>
-                </div>
-                <div class="log-right">
-                  <span class="badge-event">${esc(badge)}</span>
-                </div>
-              </article>
-            `;
-          })
-          .join('');
+      const items = historyRows.filter((row) => matchesFilter(row, parseDetails(row.details)));
+      if (!items.length) {
+        eventsListEl.innerHTML = `<div class="empty-box">${esc(d.empty)}</div>`;
+        return;
       }
+
+      const battleMap = new Map();
+
+      eventsListEl.innerHTML = items.map((row, idx) => {
+        const det = parseDetails(row.details);
+        const timeStr = formatTime(row.created_at, lang);
+        const otherPlayerId = getRelatedPlayerId(row, det);
+
+        if (row.kind === 'battle') {
+          battleMap.set(idx, row);
+          const won = typeof det.won === 'boolean' ? det.won : Number(row.amount ?? 0) >= 0;
+          const oppName = det.oppName || row.title || (lang === 'ua' ? 'Бій' : 'Бой');
+          const oppHtml = otherPlayerId
+            ? `<a class="opp-link" href="../account.html?player_id=${encodeURIComponent(otherPlayerId)}">${esc(oppName)}</a>`
+            : `<strong>${esc(oppName)}</strong>`;
+          const summaryText = buildSummaryText(det, lang, d);
+          const bodyText = won
+            ? (lang === 'ua' ? `Перемога над ${oppHtml}` : `Победа над ${oppHtml}`)
+            : (lang === 'ua' ? `Тебе атакував ${oppHtml}` : `Тебя атаковал ${oppHtml}`);
+
+          return `
+            <article class="event-row">
+              <div class="event-top">
+                <span class="event-type ${won ? 'win' : 'loss'}">${esc(won ? d.battleWinTitle : d.battleLossTitle)}</span>
+                <span class="event-time">${esc(timeStr)}</span>
+              </div>
+              <div class="event-body">${bodyText}${summaryText ? ` (${esc(summaryText)})` : ''}.</div>
+              <div class="event-actions">
+                <button type="button" class="btn-details" data-battle-idx="${idx}">${esc(d.battleBtn)}</button>
+              </div>
+            </article>
+          `;
+        }
+
+        if (row.kind === 'hive_full' || row.kind === 'hive_return') {
+          const isFull = row.kind === 'hive_full';
+          return `
+            <article class="event-row">
+              <div class="event-top">
+                <span class="event-type ${isFull ? 'hive' : 'return'}">${esc(isFull ? d.hiveFullTitle : d.hiveReturnTitle)}</span>
+                <span class="event-time">${esc(timeStr)}</span>
+              </div>
+              <div class="event-body">${esc(formatEventText(row, det, lang))}</div>
+            </article>
+          `;
+        }
+
+        const delta = Number(row.amount ?? 0);
+        const isPlus = delta >= 0;
+        const sign = isPlus ? '+' : '−';
+        const resType = row.res_type || 'honey';
+        const icon = RES_ICONS[resType] || '';
+        const resName = d.resNames[resType] || resType;
+        const reason = row.title || '';
+        const oppHtml = otherPlayerId
+          ? ` <a class="opp-link" href="../account.html?player_id=${encodeURIComponent(otherPlayerId)}">${esc(d.oppProfileTitle)}</a>`
+          : '';
+
+        return `
+          <article class="event-row">
+            <div class="event-top">
+              <span class="event-type ${isPlus ? 'res-plus' : 'res-minus'}">${esc(isPlus ? d.resGainTitle : d.resSpendTitle)}</span>
+              <span class="event-time">${esc(timeStr)}</span>
+            </div>
+            <div class="event-body">
+              ${esc(reason)}: <span class="${isPlus ? 'delta-plus' : 'delta-minus'}">${sign}${Math.abs(delta)} ${icon} ${esc(resName)}</span>${oppHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      eventsListEl.querySelectorAll('[data-battle-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.battleIdx);
+          selectedBattleRow = battleMap.get(idx) || null;
+          renderBattleDetail();
+        });
+      });
     }
 
-    tabResBtn.addEventListener('click', async () => {
-      activeTab = 'resources';
-      selectedBattleRow = null;
-      renderBattleDetail();
-      await renderLog();
+    filterTriggerEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleDropdown();
     });
 
-    tabBattlesBtn.addEventListener('click', async () => {
-      activeTab = 'battles';
-      selectedBattleRow = null;
-      renderBattleDetail();
-      await renderLog();
-    });
-
-    tabEventsBtn.addEventListener('click', async () => {
-      activeTab = 'events';
-      selectedBattleRow = null;
-      renderBattleDetail();
-      await renderLog();
-    });
-
-    filtersEl.querySelectorAll('.filter-chip').forEach((chip) => {
-      chip.addEventListener('click', async () => {
-        activeResFilter = chip.dataset.res;
-        await renderLog();
-      });
+    document.addEventListener('click', (e) => {
+      if (!filterDropdownEl.contains(e.target) && !filterTriggerEl.contains(e.target)) {
+        toggleDropdown(false);
+      }
     });
 
     document.getElementById('btn-back-list').addEventListener('click', async () => {
