@@ -158,6 +158,7 @@
     }
     .event-type.win { color: #6ee787; }
     .event-type.loss { color: #ff5c66; }
+    .event-type.attack { color: #ffad5c; }
     .event-type.hive { color: #f6c445; }
     .event-type.return { color: #54b8ff; }
     .event-type.res-plus { color: #6ee787; }
@@ -192,7 +193,7 @@
       font-weight: 700;
     }
 
-    /* Кнопка «Детали боя» в стиле рамки референса */
+    /* Кнопка «Детали боя» */
     .event-actions {
       display: flex;
       justify-content: center;
@@ -299,13 +300,36 @@
       font-size: 12px;
       font-weight: 700;
       color: #5fc3ff;
-      margin-top: 8px;
-      margin-bottom: 3px;
+      margin-top: 9px;
+      margin-bottom: 4px;
     }
     .detail-sec-title:first-child { margin-top: 0; }
     .detail-text {
       font-size: 12px;
       color: #eef3fa;
+    }
+    .eq-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .eq-box {
+      background: #0f1d2d;
+      border: 1px solid #27405c;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 12px;
+    }
+    .eq-box-title {
+      font-weight: 700;
+      color: #ffd55a;
+      margin-bottom: 5px;
+      word-break: break-word;
+    }
+    .eq-line {
+      color: #e6effa;
+      margin-top: 3px;
     }
     .rounds-stack {
       display: flex;
@@ -415,6 +439,31 @@
     import { supabase } from '../assets/supabase.js';
     import { initGamePage, mountHud, getLang } from '../assets/ui.js';
 
+    const EQUIP_CATALOG = {
+      wep_1: { ru: 'Жало новичка', ua: 'Жало новачка' },
+      wep_3: { ru: 'Острый стилет', ua: 'Гострий стилет' },
+      wep_5: { ru: 'Янтарный меч', ua: 'Бурштиновий меч' },
+      wep_7: { ru: 'Клинок пасечника', ua: 'Клинок пасічника' },
+      wep_10: { ru: 'Королевское жало', ua: 'Королівське жало' },
+      arm_1: { ru: 'Тканевый панцирь', ua: 'Тканинний панцир' },
+      arm_3: { ru: 'Восковая броня', ua: 'Воскова броня' },
+      arm_5: { ru: 'Хитиновый доспех', ua: 'Хітиновий обладунок' },
+      arm_10: { ru: 'Броня улья', ua: 'Броня вулика' },
+      hel_1: { ru: 'Лёгкий капюшон', ua: 'Легкий каптур' },
+      hel_4: { ru: 'Шлем разведчика', ua: 'Шолом розвідника' },
+      hel_8: { ru: 'Венец роя', ua: 'Вінець рою' },
+      shd_1: { ru: 'Сотовый щит', ua: 'Стільниковий щит' },
+      shd_5: { ru: 'Тяжёлый щит', ua: 'Важкий щит' },
+      shd_9: { ru: 'Бастион пасеки', ua: 'Бастіон пасіки' }
+    };
+
+    const EQUIP_SLOTS = [
+      { key: 'weapon', ico: '⚔️', ru: 'Оружие', ua: 'Зброя' },
+      { key: 'armor', ico: '🛡️', ru: 'Доспех', ua: 'Обладунок' },
+      { key: 'helmet', ico: '🪖', ru: 'Шлем', ua: 'Шолом' },
+      { key: 'shield', ico: '🔰', ru: 'Щит', ua: 'Щит' }
+    ];
+
     const I18N = {
       ru: {
         secHead: 'СОБЫТИЯ',
@@ -424,12 +473,15 @@
         loss: 'Поражение',
         battleWinTitle: 'Победа в бою',
         battleLossTitle: 'Поражение в бою',
+        attackDefWinTitle: 'Нападение (защита отбита)',
+        attackDefLossTitle: 'Нападение на вас',
         battleBtn: 'Детали боя',
         hiveFullTitle: 'Улей полон',
         hiveReturnTitle: 'Возврат пчелы',
         resGainTitle: 'Получен ресурс',
         resSpendTitle: 'Списание ресурса',
         oppProfileTitle: '👤 Профиль соперника',
+        attackerProfileTitle: '👤 Аккаунт нападавшего',
         mAcc: '👤 Аккаунт',
         mHome: '↩️ На главную',
         mHomeDetail: '🏠 На главную',
@@ -437,10 +489,14 @@
         summaryLbl: 'Итог / Награда / Потеря:',
         dmgLbl: 'Нанесённый урон:',
         hpLbl: 'Осталось здоровья:',
+        equipLbl: 'Экипировка в бою:',
+        emptySlot: 'Пусто',
         roundsLbl: 'Ход боя (3 раунда):',
         roundWord: 'Раунд',
         noRounds: 'Данные по раундам для этого боя не записаны.',
+        noEquip: 'Данные по экипировке для этого боя не записаны.',
         xpUnit: 'опыта',
+        lvlShort: 'Ур.',
         filters: {
           all: { icon: '📜', label: 'Все' },
           battles: { icon: '⚔️', label: 'Бои' },
@@ -460,12 +516,15 @@
         loss: 'Поразка',
         battleWinTitle: 'Перемога у бою',
         battleLossTitle: 'Поразка у бою',
+        attackDefWinTitle: 'Напад (захист відбито)',
+        attackDefLossTitle: 'Напад на вас',
         battleBtn: 'Деталі бою',
         hiveFullTitle: 'Вулик повний',
         hiveReturnTitle: 'Повернення бджоли',
         resGainTitle: 'Отримано ресурс',
         resSpendTitle: 'Списання ресурсу',
         oppProfileTitle: '👤 Профіль суперника',
+        attackerProfileTitle: '👤 Акаунт нападника',
         mAcc: '👤 Акаунт',
         mHome: '↩️ На головну',
         mHomeDetail: '🏠 На головну',
@@ -473,10 +532,14 @@
         summaryLbl: 'Підсумок / Нагорода / Втрата:',
         dmgLbl: 'Завдана шкода:',
         hpLbl: 'Залишилось здоров’я:',
+        equipLbl: 'Екіпірування в бою:',
+        emptySlot: 'Порожньо',
         roundsLbl: 'Хід бою (3 раунди):',
         roundWord: 'Раунд',
         noRounds: 'Дані по раундах для цього бою не записані.',
+        noEquip: 'Дані по екіпіруванню для цього бою не записані.',
         xpUnit: 'досвіду',
+        lvlShort: 'Рів.',
         filters: {
           all: { icon: '📜', label: 'Усі' },
           battles: { icon: '⚔️', label: 'Бої' },
@@ -539,12 +602,19 @@
       }
     }
 
+    function isIncomingAttack(row, det) {
+      return row.kind === 'attack' || Boolean(det.incoming);
+    }
+
     function getRelatedPlayerId(row, det) {
-      const candidate =
-        det.oppId ?? det.opp_id ?? det.opponentId ?? det.opponent_id ??
-        det.targetId ?? det.target_id ?? det.enemyId ?? det.enemy_id ??
-        det.otherPlayerId ?? det.other_player_id ?? det.playerId ?? det.player_id ??
-        row.opp_id ?? row.opponent_id ?? row.target_id ?? row.other_player_id ?? '';
+      const candidate = isIncomingAttack(row, det)
+        ? (det.attackerId ?? det.attacker_id ?? det.oppId ?? det.opp_id ?? '')
+        : (
+            det.oppId ?? det.opp_id ?? det.opponentId ?? det.opponent_id ??
+            det.targetId ?? det.target_id ?? det.enemyId ?? det.enemy_id ??
+            det.otherPlayerId ?? det.other_player_id ?? det.playerId ?? det.player_id ??
+            row.opp_id ?? row.opponent_id ?? row.target_id ?? row.other_player_id ?? ''
+          );
       const str = String(candidate ?? '').trim();
       return !str || str === String(player.id) ? '' : str;
     }
@@ -561,10 +631,10 @@
     }
 
     function buildSummaryText(det, lang, d) {
-      const lootCompact = formatLootCompact(det);
-      if (lootCompact) return lootCompact;
-
       const rawReward = lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
+      const lootCompact = formatLootCompact(det);
+      if (rawReward && !lootCompact) return String(rawReward).trim();
+
       const cleanReward = String(rawReward)
         .replace(/\s*[·|,;]\s*[+-]?\d+\s*(?:xp|опыта|опыт|досвіду|досвід)\b/gi, '')
         .replace(/^[+-]?\d+\s*(?:xp|опыта|опыт|досвіду|досвід)\s*[·|,;]\s*/gi, '')
@@ -575,7 +645,53 @@
       const xpGain = Number(det.xpGain ?? 0);
       const xpPart = !hasExpInReward && xpGain ? `${xpGain} ${d.xpUnit}` : '';
 
-      return [xpPart, cleanReward].filter(Boolean).join(', ');
+      return [lootCompact, xpPart, cleanReward].filter(Boolean).join(', ');
+    }
+
+    function formatEquipName(itemId, lang, emptyLabel) {
+      if (!itemId) return emptyLabel;
+      const entry = EQUIP_CATALOG[itemId];
+      if (!entry) return String(itemId);
+      return entry[lang] || entry.ru || String(itemId);
+    }
+
+    function renderEquipBlock(row, det, lang, d, myName, oppName) {
+      const incoming = isIncomingAttack(row, det);
+      const leftEq = incoming ? det.attackerEquipped : det.myEquipped;
+      const rightEq = incoming ? det.defenderEquipped : det.oppEquipped;
+      const leftTitle = incoming
+        ? (det.attackerName || oppName)
+        : myName;
+      const rightTitle = incoming
+        ? (det.defenderName || myName)
+        : oppName;
+
+      const hasLeft = leftEq && typeof leftEq === 'object' && Object.values(leftEq).some(Boolean);
+      const hasRight = rightEq && typeof rightEq === 'object' && Object.values(rightEq).some(Boolean);
+
+      if (!hasLeft && !hasRight) {
+        return `<div class="detail-text">${esc(d.noEquip)}</div>`;
+      }
+
+      const renderSide = (title, eqObj) => {
+        const lines = EQUIP_SLOTS.map((slot) => {
+          const label = formatEquipName(eqObj?.[slot.key], lang, d.emptySlot);
+          return `<div class="eq-line">${slot.ico} <strong>${esc(slot[lang] || slot.ru)}:</strong> ${esc(label)}</div>`;
+        }).join('');
+        return `
+          <div class="eq-box">
+            <div class="eq-box-title">${esc(title)}</div>
+            ${lines}
+          </div>
+        `;
+      };
+
+      return `
+        <div class="eq-grid">
+          ${renderSide(leftTitle, leftEq || {})}
+          ${renderSide(rightTitle, rightEq || {})}
+        </div>
+      `;
     }
 
     function formatEventText(row, det, lang) {
@@ -613,7 +729,7 @@
         .from('player_history')
         .select('*')
         .eq('player_id', player.id)
-        .in('kind', ['battle', 'resource', 'hive_full', 'hive_return'])
+        .in('kind', ['battle', 'attack', 'resource', 'hive_full', 'hive_return'])
         .order('created_at', { ascending: false })
         .limit(200);
 
@@ -662,9 +778,9 @@
         return false;
       }
       if (activeFilter === 'all') return true;
-      if (activeFilter === 'battles') return row.kind === 'battle';
+      if (activeFilter === 'battles') return row.kind === 'battle' || row.kind === 'attack';
       if (activeFilter === 'losses') {
-        if (row.kind !== 'battle') return false;
+        if (row.kind !== 'battle' && row.kind !== 'attack') return false;
         const won = typeof det.won === 'boolean' ? det.won : Number(row.amount ?? 0) >= 0;
         return !won;
       }
@@ -693,10 +809,20 @@
       document.getElementById('m-home-detail').textContent = d.mHomeDetail;
 
       const det = parseDetails(selectedBattleRow.details);
-      const oppId = getRelatedPlayerId(selectedBattleRow, det);
+      const incoming = isIncomingAttack(selectedBattleRow, det);
+      const otherId = getRelatedPlayerId(selectedBattleRow, det);
       const won = typeof det.won === 'boolean' ? det.won : Number(selectedBattleRow.amount ?? 0) >= 0;
-      const oppName = det.oppName || selectedBattleRow.title || (lang === 'ua' ? 'Бій' : 'Бой');
-      const myName = det.myName || player.nickname || (lang === 'ua' ? 'Ти' : 'Ты');
+
+      const otherName = incoming
+        ? (det.attackerName || det.oppName || selectedBattleRow.title || (lang === 'ua' ? 'Гравець' : 'Игрок'))
+        : (det.oppName || selectedBattleRow.title || (lang === 'ua' ? 'Бій' : 'Бой'));
+      const otherLvl = incoming ? det.attackerLvl : det.oppLvl;
+      const otherLabel = otherLvl ? `${otherName} (${d.lvlShort} ${otherLvl})` : otherName;
+
+      const myName = incoming
+        ? (det.defenderName || det.myName || player.nickname || (lang === 'ua' ? 'Ти' : 'Ты'))
+        : (det.myName || player.nickname || (lang === 'ua' ? 'Ти' : 'Ты'));
+
       const timeStr = formatTime(selectedBattleRow.created_at, lang);
       const summaryText = buildSummaryText(det, lang, d);
 
@@ -713,29 +839,32 @@
 
       const hasDmg = det.myDmg !== undefined || det.oppDmg !== undefined;
       const hasHp = det.myHp !== undefined || det.oppHp !== undefined;
+      const profileBtnText = incoming ? d.attackerProfileTitle : d.oppProfileTitle;
 
       detailBodyEl.innerHTML = `
         <div class="detail-card">
           <div class="detail-header">
             <div>
-              <div class="detail-opp">${esc(oppName)}</div>
+              <div class="detail-opp">${esc(otherLabel)}</div>
               ${timeStr ? `<div class="detail-date">${esc(timeStr)}</div>` : ''}
             </div>
             <span class="${won ? 'badge-win' : 'badge-loss'}">${won ? d.win : d.loss}</span>
           </div>
 
-          ${oppId ? `<a class="detail-opp-btn" href="../account.html?player_id=${encodeURIComponent(oppId)}">${esc(d.oppProfileTitle)} &gt;&gt;</a>` : ''}
+          ${otherId ? `<a class="detail-opp-btn" href="../account.html?player_id=${encodeURIComponent(otherId)}">${esc(profileBtnText)} &gt;&gt;</a>` : ''}
           ${summaryText ? `<div class="detail-sec-title">${esc(d.summaryLbl)}</div><div class="detail-text">${esc(summaryText)}</div>` : ''}
           ${hasDmg ? `
             <div class="detail-sec-title">${esc(d.dmgLbl)}</div>
             <div class="detail-text">${esc(myName)}: ${Number(det.myDmg ?? 0)}</div>
-            <div class="detail-text">${esc(oppName)}: ${Number(det.oppDmg ?? 0)}</div>
+            <div class="detail-text">${esc(otherName)}: ${Number(det.oppDmg ?? 0)}</div>
           ` : ''}
           ${hasHp ? `
             <div class="detail-sec-title">${esc(d.hpLbl)}</div>
-            <div class="detail-text">${esc(myName)}: ${Math.max(1, Number(det.myHp ?? 1))}</div>
-            <div class="detail-text">${esc(oppName)}: ${Math.max(0, Number(det.oppHp ?? 0))}</div>
+            <div class="detail-text">${esc(myName)}: ${Math.max(0, Number(det.myHp ?? 0))}</div>
+            <div class="detail-text">${esc(otherName)}: ${Math.max(0, Number(det.oppHp ?? 0))}</div>
           ` : ''}
+          <div class="detail-sec-title">${esc(d.equipLbl)}</div>
+          ${renderEquipBlock(selectedBattleRow, det, lang, d, myName, otherName)}
           <div class="detail-sec-title">${esc(d.roundsLbl)}</div>
           <div class="rounds-stack">${roundsHtml}</div>
         </div>
@@ -768,22 +897,36 @@
         const timeStr = formatTime(row.created_at, lang);
         const otherPlayerId = getRelatedPlayerId(row, det);
 
-        if (row.kind === 'battle') {
+        if (row.kind === 'attack' || row.kind === 'battle') {
           battleMap.set(idx, row);
+          const incoming = isIncomingAttack(row, det);
           const won = typeof det.won === 'boolean' ? det.won : Number(row.amount ?? 0) >= 0;
-          const oppName = det.oppName || row.title || (lang === 'ua' ? 'Бій' : 'Бой');
-          const oppHtml = otherPlayerId
-            ? `<a class="opp-link" href="../account.html?player_id=${encodeURIComponent(otherPlayerId)}">${esc(oppName)}</a>`
-            : `<strong>${esc(oppName)}</strong>`;
+          const actorName = incoming
+            ? (det.attackerName || det.oppName || row.title || (lang === 'ua' ? 'Гравець' : 'Игрок'))
+            : (det.oppName || row.title || (lang === 'ua' ? 'Бій' : 'Бой'));
+          const actorHtml = otherPlayerId
+            ? `<a class="opp-link" href="../account.html?player_id=${encodeURIComponent(otherPlayerId)}">${esc(actorName)}</a>`
+            : `<strong>${esc(actorName)}</strong>`;
           const summaryText = buildSummaryText(det, lang, d);
-          const bodyText = won
-            ? (lang === 'ua' ? `Перемога над ${oppHtml}` : `Победа над ${oppHtml}`)
-            : (lang === 'ua' ? `Тебе атакував ${oppHtml}` : `Тебя атаковал ${oppHtml}`);
+
+          let titleText = won ? d.battleWinTitle : d.battleLossTitle;
+          let typeClass = won ? 'win' : 'loss';
+          let bodyText = won
+            ? (lang === 'ua' ? `Перемога над ${actorHtml}` : `Победа над ${actorHtml}`)
+            : (lang === 'ua' ? `Тебе атакував ${actorHtml}` : `Тебя атаковал ${actorHtml}`);
+
+          if (incoming) {
+            titleText = won ? d.attackDefWinTitle : d.attackDefLossTitle;
+            typeClass = won ? 'win' : 'attack';
+            bodyText = lang === 'ua'
+              ? `На тебе напав ${actorHtml}`
+              : `На тебя напал ${actorHtml}`;
+          }
 
           return `
             <article class="event-row">
               <div class="event-top">
-                <span class="event-type ${won ? 'win' : 'loss'}">${esc(won ? d.battleWinTitle : d.battleLossTitle)}</span>
+                <span class="event-type ${typeClass}">${esc(titleText)}</span>
                 <span class="event-time">${esc(timeStr)}</span>
               </div>
               <div class="event-body">${bodyText}${summaryText ? ` (${esc(summaryText)})` : ''}.</div>
