@@ -120,6 +120,59 @@
     .welcome-online strong {
       color: #6ee787;
     }
+    .alerts-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 8px 10px 0;
+    }
+    .alert-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      border: 1px solid #3c5875;
+      background: #162333;
+      color: #eef4fa;
+    }
+    .alert-card.attack {
+      border-color: #ff5c66;
+      background: linear-gradient(180deg, #3a1921 0%, #241117 100%);
+    }
+    .alert-card.hive {
+      border-color: #f6c445;
+      background: linear-gradient(180deg, #332914 0%, #211b0f 100%);
+    }
+    .alert-card.return {
+      border-color: #54b8ff;
+      background: linear-gradient(180deg, #162d46 0%, #0f1f31 100%);
+    }
+    .alert-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffd55a;
+    }
+    .alert-card.attack .alert-title { color: #ff8c94; }
+    .alert-card.return .alert-title { color: #67d4ff; }
+    .alert-sub {
+      font-size: 11px;
+      color: #dce7f5;
+      margin-top: 2px;
+    }
+    .alert-dismiss {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(0, 0, 0, 0.28);
+      color: #eef4fa;
+      border-radius: 5px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
     .quest-alert-banner {
       display: flex;
       align-items: center;
@@ -351,6 +404,7 @@
       </div>
     </section>
 
+    <div class="alerts-stack" id="alerts-slot"></div>
     <div id="quest-alert-slot"></div>
     <div class="gift-toast" id="gift-toast"></div>
     <div id="global-gift-slot"></div>
@@ -413,13 +467,17 @@
         lootClose: 'Закрыть',
         lootCollectedToast: (h, p) => `Пчела принесла из похода: +${h} 🍯 мёда и +${p} 🌼 пыльцы!`,
         flightHistoryTitle: (min) => `Поход пчелы (${min} мин)`,
+        alertAttackTitle: '⚠️ На вас напали!',
+        alertHiveFullTitle: '🍯 Улей и добыча полны!',
+        alertHiveReturnTitle: '🐝 Добыча готова к сбору!',
+        dismiss: 'ОК',
         menu: [
           { icon: '📜', label: 'История ресурсов и боёв', href: './pages/history.html' },
           { id: 'quests', icon: '📋', label: 'Задания', href: QUESTS_PAGE_HREF },
           { icon: '⚔️', label: 'Схватка и бои', href: './pages/battles.html' },
           { icon: '🏡', label: 'Посёлок', href: './pages/paseka.html' },
           { id: 'flight', icon: '🐝', label: 'Поход (полёт пчелы)', href: './pages/flight.html' },
-          { icon: '📊', label: 'Характеристики', href: './pages/stats.html' }
+          { id: 'stats', icon: '📊', label: 'Характеристики', href: './pages/stats.html' }
         ],
         bottomNav: [
           { icon: '↩️', label: 'Главная', href: './game.html' },
@@ -448,6 +506,10 @@
         lootClose: 'Закрити',
         lootCollectedToast: (h, p) => `Бджола принесла з походу: +${h} 🍯 меду та +${p} 🌼 пилку!`,
         flightHistoryTitle: (min) => `Похід бджоли (${min} хв)`,
+        alertAttackTitle: '⚠️ На вас напали!',
+        alertHiveFullTitle: '🍯 Вулик і видобуток повні!',
+        alertHiveReturnTitle: '🐝 Видобуток готовий до збору!',
+        dismiss: 'ОК',
         menu: [
           { icon: '📜', label: 'Історія ресурсів та боїв', href: './pages/history.html' },
           { id: 'quests', icon: '📋', label: 'Завдання', href: QUESTS_PAGE_HREF },
@@ -469,23 +531,22 @@
     let player = await initGamePage({ requireAuth: true, hideBottomNav: true });
     if (!player) throw new Error('Unauthorized');
 
-    const langRuBtn = document.getElementById('lang-ru');
-    const langUaBtn = document.getElementById('lang-ua');
-    const btnLogout = document.getElementById('btn-logout');
-    const linkSettings = document.getElementById('link-settings');
-    const menuEl = document.getElementById('main-menu');
-    const bottomNavEl = document.getElementById('game-bottom-nav');
+    const alertsSlotEl = document.getElementById('alerts-slot');
     const questAlertSlotEl = document.getElementById('quest-alert-slot');
     const giftSlotEl = document.getElementById('global-gift-slot');
     const giftToastEl = document.getElementById('gift-toast');
     const lootModalEl = document.getElementById('flight-loot-modal');
+    const menuEl = document.getElementById('main-menu');
+    const bottomNavEl = document.getElementById('game-bottom-nav');
 
+    const dismissedAlertsKey = `bp_dismissed_alerts_${player.id}`;
     let giftTimer = null;
     let flightBadgeTimer = null;
     let activeFlight = null;
     let claimingLoot = false;
     let playersStats = { total: 1, online: 1 };
     let readyQuestsCount = 0;
+    let activeAlerts = [];
 
     function esc(str) {
       return String(str ?? '')
@@ -493,6 +554,122 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function getDismissedAlertIds() {
+      try {
+        const raw = localStorage.getItem(dismissedAlertsKey);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (_) {
+        return new Set();
+      }
+    }
+
+    function dismissAlertId(id) {
+      const set = getDismissedAlertIds();
+      set.add(String(id));
+      try {
+        localStorage.setItem(dismissedAlertsKey, JSON.stringify([...set].slice(-100)));
+      } catch (_) {}
+      activeAlerts = activeAlerts.filter((a) => String(a.id) !== String(id));
+      renderGameAlerts();
+    }
+
+    function parseDetails(raw) {
+      if (!raw) return {};
+      if (typeof raw === 'object') return raw;
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    async function loadGameAlerts() {
+      if (!player?.id) return;
+      const dismissed = getDismissedAlertIds();
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      // Берём строго входящие атаки и полный улей/добычу — без battle и resource
+      const { data, error } = await supabase
+        .from('player_history')
+        .select('id, kind, title, details, created_at')
+        .eq('player_id', player.id)
+        .in('kind', ['attack', 'hive_full', 'hive_return'])
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (error || !Array.isArray(data)) return;
+
+      activeAlerts = data
+        .filter((row) => {
+          if (dismissed.has(String(row.id))) return false;
+          const det = parseDetails(row.details);
+          if (row.kind === 'attack') return Boolean(det.incoming);
+          return row.kind === 'hive_full' || row.kind === 'hive_return';
+        })
+        .slice(0, 3)
+        .map((row) => {
+          const det = parseDetails(row.details);
+          if (row.kind === 'attack') {
+            const attacker = det.attackerName || row.title || (lang === 'ua' ? 'Гравець' : 'Игрок');
+            const sub = lang === 'ua' ? (det.rewardUa || '') : (det.rewardRu || '');
+            return {
+              id: row.id,
+              cls: 'attack',
+              title: d.alertAttackTitle,
+              sub: sub ? `${attacker}: ${sub}` : attacker
+            };
+          }
+          if (row.kind === 'hive_full') {
+            return {
+              id: row.id,
+              cls: 'hive',
+              title: d.alertHiveFullTitle,
+              sub: (lang === 'ua' ? det.textUa : det.textRu) || row.title || ''
+            };
+          }
+          return {
+            id: row.id,
+            cls: 'return',
+            title: d.alertHiveReturnTitle,
+            sub: (lang === 'ua' ? det.textUa : det.textRu) || row.title || ''
+          };
+        });
+
+      renderGameAlerts();
+    }
+
+    function renderGameAlerts() {
+      if (!alertsSlotEl) return;
+      const lang = getLang();
+      const d = I18N[lang] || I18N.ru;
+
+      if (!activeAlerts.length) {
+        alertsSlotEl.innerHTML = '';
+        return;
+      }
+
+      alertsSlotEl.innerHTML = activeAlerts
+        .map(
+          (a) => `
+            <div class="alert-card ${esc(a.cls)}">
+              <div>
+                <div class="alert-title">${esc(a.title)}</div>
+                ${a.sub ? `<div class="alert-sub">${esc(a.sub)}</div>` : ''}
+              </div>
+              <button type="button" class="alert-dismiss" data-alert-id="${esc(a.id)}">${esc(d.dismiss)}</button>
+            </div>
+          `
+        )
+        .join('');
+
+      alertsSlotEl.querySelectorAll('[data-alert-id]').forEach((btn) => {
+        btn.addEventListener('click', () => dismissAlertId(btn.dataset.alertId));
+      });
     }
 
     function todayLocalStr() {
@@ -535,7 +712,7 @@
           .limit(1);
 
         if (!error && Array.isArray(data) && data.length > 0 && data[0].details) {
-          const det = typeof data[0].details === 'string' ? JSON.parse(data[0].details) : data[0].details;
+          const det = parseDetails(data[0].details);
           const today = todayLocalStr();
           if (det?.usedToday && det.usedToday.day === today) {
             try {
@@ -967,6 +1144,10 @@
       const d = I18N[lang] || I18N.ru;
 
       document.documentElement.lang = lang;
+      const langRuBtn = document.getElementById('lang-ru');
+      const langUaBtn = document.getElementById('lang-ua');
+      const linkSettings = document.getElementById('link-settings');
+      const btnLogout = document.getElementById('btn-logout');
       if (langRuBtn) langRuBtn.classList.toggle('active', lang === 'ru');
       if (langUaBtn) langUaBtn.classList.toggle('active', lang === 'ua');
 
@@ -979,6 +1160,7 @@
       if (footerCopyEl) footerCopyEl.textContent = d.copy;
 
       await mountHud(player, { requireAuth: true, hideBottomNav: true });
+      renderGameAlerts();
       renderQuestAlertUI();
       await renderGlobalGiftBanner();
 
@@ -1019,31 +1201,28 @@
       }
     }
 
-    if (langRuBtn) {
-      langRuBtn.addEventListener('click', async () => {
-        setLang('ru');
-        await renderPage();
-      });
-    }
+    document.getElementById('lang-ru')?.addEventListener('click', async () => {
+      setLang('ru');
+      await loadGameAlerts();
+      await renderPage();
+    });
 
-    if (langUaBtn) {
-      langUaBtn.addEventListener('click', async () => {
-        setLang('ua');
-        await renderPage();
-      });
-    }
+    document.getElementById('lang-ua')?.addEventListener('click', async () => {
+      setLang('ua');
+      await loadGameAlerts();
+      await renderPage();
+    });
 
-    if (btnLogout) {
-      btnLogout.addEventListener('click', async () => {
-        try {
-          await setOnlineStatus(false);
-        } catch (_) {}
-        setSessionPlayerId(null);
-        window.location.href = './index.html';
-      });
-    }
+    document.getElementById('btn-logout')?.addEventListener('click', async () => {
+      try {
+        await setOnlineStatus(false);
+      } catch (_) {}
+      setSessionPlayerId(null);
+      window.location.href = './index.html';
+    });
 
     await syncFlightFromSupabase();
+    await loadGameAlerts();
     await renderPage();
     await refreshQuestAlerts();
 
