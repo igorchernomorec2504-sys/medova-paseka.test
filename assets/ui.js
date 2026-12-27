@@ -58,7 +58,8 @@ const DICT = {
     searchBack: '← Назад к выбору',
     searchNotFound: 'Аккаунт не найден',
     attackAlert: '⚔️ На вас напали! Посмотреть в истории',
-    newEventsAlert: '★ Произошли новые события',
+    hiveFullAlert: '🍯 Улей и добыча полны!',
+    hiveReturnAlert: '🐝 Добыча готова к сбору!',
     questReadyAlert: '📋 Доступна награда за задание'
   },
   ua: {
@@ -89,7 +90,8 @@ const DICT = {
     searchBack: '← Назад до вибору',
     searchNotFound: 'Акаунт не знайдено',
     attackAlert: '⚔️ На вас напали! Переглянути в історії',
-    newEventsAlert: '★ Відбулися нові події',
+    hiveFullAlert: '🍯 Вулик і видобуток повні!',
+    hiveReturnAlert: '🐝 Видобуток готовий до збору!',
     questReadyAlert: '📋 Доступна нагорода за завдання'
   }
 };
@@ -563,28 +565,28 @@ export function markHistorySeen(playerId, latestId = 0) {
   } catch (_) {}
 }
 
-function isInternalServiceRow(row) {
-  const kind = String(row?.kind || '').toLowerCase();
-  return kind === 'druid_buffs' || kind === 'home_state' || kind === 'inventory_state';
+function parseDetailsObj(raw) {
+  if (!raw) return {};
+  if (typeof raw === 'object') return raw;
+  try {
+    const p = JSON.parse(raw);
+    return p && typeof p === 'object' ? p : {};
+  } catch (_) {
+    return {};
+  }
 }
 
-function isAttackRow(row) {
+function isIncomingAttackRow(row) {
   const kind = String(row?.kind || '').toLowerCase();
-  const title = String(row?.title || '').toLowerCase();
-  const rawDetails =
-    typeof row?.details === 'string'
-      ? row.details.toLowerCase()
-      : JSON.stringify(row?.details || {}).toLowerCase();
-
-  if (kind === 'attack' || kind === 'incoming_attack') return true;
-  if (
-    title.includes('нападение:') ||
-    title.includes('на вас напа') ||
-    rawDetails.includes('"incoming":true')
-  ) {
-    return true;
-  }
+  const det = parseDetailsObj(row?.details);
+  if (kind === 'incoming_attack') return true;
+  if (kind === 'attack') return Boolean(det.incoming);
   return false;
+}
+
+function isHiveAlertRow(row) {
+  const kind = String(row?.kind || '').toLowerCase();
+  return kind === 'hive_full' || kind === 'hive_return';
 }
 
 async function fetchTopAlerts(player) {
@@ -606,22 +608,26 @@ async function fetchTopAlerts(player) {
       .limit(30);
 
     if (!error && Array.isArray(histRows) && histRows.length > 0) {
-      const visibleRows = histRows.filter((r) => !isInternalServiceRow(r));
-      const maxId = visibleRows.length
-        ? Math.max(...visibleRows.map((r) => Number(r.id) || 0))
+      // Только входящие атаки и полный улей/добыча (без battle и resource!)
+      const alertRows = histRows.filter((r) => isIncomingAttackRow(r) || isHiveAlertRow(r));
+      const maxId = alertRows.length
+        ? Math.max(...alertRows.map((r) => Number(r.id) || 0))
         : 0;
 
       if (isHistoryPage) {
         if (maxId > 0) markHistorySeen(player.id, maxId);
-      } else if (visibleRows.length > 0) {
+      } else if (alertRows.length > 0) {
         const seenId = getSeenHistoryId(player.id);
-        const unseenRows = visibleRows.filter((r) => (Number(r.id) || 0) > seenId);
+        const unseenRows = alertRows.filter((r) => (Number(r.id) || 0) > seenId);
         if (unseenRows.length > 0) {
-          const hasAttack = unseenRows.some(isAttackRow);
-          result.historyAlert = {
-            type: hasAttack ? 'attack' : 'event',
-            latestId: maxId
-          };
+          const latest = unseenRows[0];
+          if (isIncomingAttackRow(latest)) {
+            result.historyAlert = { type: 'attack', latestId: maxId };
+          } else if (String(latest.kind).toLowerCase() === 'hive_full') {
+            result.historyAlert = { type: 'hive_full', latestId: maxId };
+          } else {
+            result.historyAlert = { type: 'hive_return', latestId: maxId };
+          }
         }
       }
 
@@ -807,7 +813,7 @@ function ensureHudStyles() {
       font-weight: 700;
       background: #1b2838;
       border-bottom: 1px solid #26364a;
-      color: #8fd3ff;
+      color: #ffd55a;
     }
     .bp-alert-strip:last-child {
       border-bottom: none;
@@ -1213,10 +1219,17 @@ export function mountBottomNav(options = {}) {
 function renderAlertStrips(alerts, prefix) {
   const alertStrips = [];
   if (alerts?.historyAlert) {
-    const isAtk = alerts.historyAlert.type === 'attack';
+    const type = alerts.historyAlert.type;
+    const isAtk = type === 'attack';
+    const text = isAtk
+      ? t('attackAlert')
+      : type === 'hive_full'
+        ? t('hiveFullAlert')
+        : t('hiveReturnAlert');
+    const href = isAtk ? `${prefix}pages/history.html` : `${prefix}pages/paseka.html`;
     alertStrips.push(`
       <div class="bp-alert-strip ${isAtk ? 'attack' : ''}" data-alert-kind="history" data-latest-id="${alerts.historyAlert.latestId}">
-        <a href="${prefix}pages/history.html" class="bp-alert-link" id="bp-alert-history-link">${isAtk ? t('attackAlert') : t('newEventsAlert')}</a>
+        <a href="${href}" class="bp-alert-link" id="bp-alert-history-link">${text}</a>
         <button type="button" class="bp-alert-close" id="bp-alert-history-close" aria-label="Close">×</button>
       </div>
     `);
