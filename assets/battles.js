@@ -1490,6 +1490,8 @@ async function handleAttack() {
         mercType: opp.mercType || null,
         myName: myNameSafe,
         oppName: opp.name,
+        myLvl: me.lvl,
+        oppLvl: opp.lvl,
         honey: honeyDelta,
         pollen: pollenDelta,
         perga: pergaDelta,
@@ -1501,6 +1503,8 @@ async function handleAttack() {
         fameGain: fameDelta,
         rewardRu: summaryLine,
         rewardUa: summaryLine,
+        myEquipped: { ...myEquipped },
+        oppEquipped: { ...(opp.equipped || {}) },
         bonusSummary,
         rounds: duel.rounds
       }
@@ -1533,6 +1537,10 @@ async function handleAttack() {
           incoming: true,
           attackerId: player.id,
           attackerName: myNameSafe,
+          attackerLvl: me.lvl,
+          defenderId: opp.id,
+          defenderName: opp.name,
+          defenderLvl: opp.lvl,
           won: defenderWon,
           myName: opp.name,
           oppName: myNameSafe,
@@ -1542,6 +1550,8 @@ async function handleAttack() {
           oppHp: duel.finalMyHp,
           rewardRu: defenderSummaryRu,
           rewardUa: defenderSummaryUa,
+          attackerEquipped: { ...myEquipped },
+          defenderEquipped: { ...(opp.equipped || {}) },
           rounds: duel.rounds
         }
       });
