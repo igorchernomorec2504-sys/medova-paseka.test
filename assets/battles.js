@@ -814,6 +814,34 @@ function formatStatWithBonus(baseVal, bonusVal) {
   return `${b}`;
 }
 
+function buildMeSnapshot(me) {
+  return {
+    baseStr: me.baseStr,
+    strBonus: me.strBonus,
+    baseDef: me.baseDef,
+    defBonus: me.defBonus,
+    baseAgi: me.baseAgi,
+    agiBonus: me.agiBonus,
+    baseLuck: me.baseLuck,
+    luckBonus: me.luckBonus,
+    vitality: me.vitality
+  };
+}
+
+function buildOppSnapshot(opp) {
+  return {
+    baseStr: opp.baseStr,
+    bonusStr: opp.bonusStr ?? 0,
+    baseDef: opp.baseDef,
+    bonusDef: opp.bonusDef ?? 0,
+    baseAgi: opp.baseAgi,
+    bonusAgi: opp.bonusAgi ?? 0,
+    baseLuck: opp.baseLuck ?? 0,
+    bonusLuck: opp.bonusLuck ?? 0,
+    vitality: opp.vitality
+  };
+}
+
 async function syncBattleRegen(nowMs = Date.now(), persistIfChanged = false) {
   druidState = loadLocalDruidState();
   const { maxBattles, regenMs } = getBattleLimits(nowMs);
@@ -1478,6 +1506,9 @@ async function handleAttack() {
     }
     const summaryLine = summaryParts.join(', ') || '—';
 
+    const meSnap = buildMeSnapshot(me);
+    const oppSnap = buildOppSnapshot(opp);
+
     await saveHistory({
       kind: 'battle',
       amount: honeyDelta,
@@ -1505,6 +1536,8 @@ async function handleAttack() {
         rewardUa: summaryLine,
         myEquipped: { ...myEquipped },
         oppEquipped: { ...(opp.equipped || {}) },
+        meSnapshot: meSnap,
+        oppSnapshot: oppSnap,
         bonusSummary,
         rounds: duel.rounds
       }
@@ -1552,6 +1585,8 @@ async function handleAttack() {
           rewardUa: defenderSummaryUa,
           attackerEquipped: { ...myEquipped },
           defenderEquipped: { ...(opp.equipped || {}) },
+          attackerSnapshot: meSnap,
+          defenderSnapshot: oppSnap,
           rounds: duel.rounds
         }
       });
