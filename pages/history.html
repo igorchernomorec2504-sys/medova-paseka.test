@@ -255,6 +255,15 @@
       font-weight: 700;
       color: #ffffff;
     }
+    .detail-name-link {
+      color: #5fc3ff;
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .detail-name-link:hover {
+      color: #ffd55a;
+      text-decoration: underline;
+    }
     .detail-date {
       font-size: 11px;
       color: #9fb4cc;
@@ -278,29 +287,11 @@
       border: 1px solid rgba(255, 92, 102, 0.4);
       color: #ff8c94;
     }
-    .detail-opp-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 8px;
-      padding: 7px 11px;
-      border-radius: 4px;
-      background: linear-gradient(180deg, #213a57 0%, #15263a 100%);
-      border: 1px solid #486e96;
-      color: #ffd55a;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .detail-opp-btn:hover {
-      border-color: #ffd55a;
-      color: #ffffff;
-    }
     .detail-sec-title {
       font-size: 12px;
       font-weight: 700;
       color: #5fc3ff;
-      margin-top: 9px;
+      margin-top: 10px;
       margin-bottom: 4px;
     }
     .detail-sec-title:first-child { margin-top: 0; }
@@ -331,6 +322,36 @@
       color: #e6effa;
       margin-top: 3px;
     }
+    .stats-compare {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 4px;
+      background: #0f1d2d;
+      border: 1px solid #27405c;
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .stats-compare-head {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffd55a;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #223852;
+    }
+    .stats-compare-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      font-size: 12px;
+      align-items: center;
+    }
+    .stats-l { text-align: left; color: #eef3fa; font-weight: 700; word-break: break-word; }
+    .stats-m { text-align: center; color: #ffd55a; }
+    .stats-r { text-align: right; color: #eef3fa; font-weight: 700; word-break: break-word; }
     .rounds-stack {
       display: flex;
       flex-direction: column;
@@ -464,6 +485,14 @@
       { key: 'shield', ico: '🔰', ru: 'Щит', ua: 'Щит' }
     ];
 
+    const STAT_META = [
+      { key: 'str', ico: '💪', baseKey: 'baseStr', bonusMe: 'strBonus', bonusOpp: 'bonusStr' },
+      { key: 'def', ico: '🛡️', baseKey: 'baseDef', bonusMe: 'defBonus', bonusOpp: 'bonusDef' },
+      { key: 'agi', ico: '⚡', baseKey: 'baseAgi', bonusMe: 'agiBonus', bonusOpp: 'bonusAgi' },
+      { key: 'luck', ico: '🍀', baseKey: 'baseLuck', bonusMe: 'luckBonus', bonusOpp: 'bonusLuck' },
+      { key: 'vit', ico: '❤️', baseKey: 'vitality', bonusMe: null, bonusOpp: null }
+    ];
+
     const I18N = {
       ru: {
         secHead: 'СОБЫТИЯ',
@@ -480,8 +509,7 @@
         hiveReturnTitle: 'Возврат пчелы',
         resGainTitle: 'Получен ресурс',
         resSpendTitle: 'Списание ресурса',
-        oppProfileTitle: '👤 Профиль соперника',
-        attackerProfileTitle: '👤 Аккаунт нападавшего',
+        oppProfileTitle: 'Профиль соперника',
         mAcc: '👤 Аккаунт',
         mHome: '↩️ На главную',
         mHomeDetail: '🏠 На главную',
@@ -490,11 +518,13 @@
         dmgLbl: 'Нанесённый урон:',
         hpLbl: 'Осталось здоровья:',
         equipLbl: 'Экипировка в бою:',
+        statsLbl: 'Характеристики в бою:',
         emptySlot: 'Пусто',
-        roundsLbl: 'Ход боя (3 раунда):',
+        roundsLbl: 'Детали боя:',
         roundWord: 'Раунд',
         noRounds: 'Данные по раундам для этого боя не записаны.',
         noEquip: 'Данные по экипировке для этого боя не записаны.',
+        noStats: 'Характеристики для этого боя не записаны.',
         xpUnit: 'опыта',
         lvlShort: 'Ур.',
         filters: {
@@ -523,8 +553,7 @@
         hiveReturnTitle: 'Повернення бджоли',
         resGainTitle: 'Отримано ресурс',
         resSpendTitle: 'Списання ресурсу',
-        oppProfileTitle: '👤 Профіль суперника',
-        attackerProfileTitle: '👤 Акаунт нападника',
+        oppProfileTitle: 'Профіль суперника',
         mAcc: '👤 Акаунт',
         mHome: '↩️ На головну',
         mHomeDetail: '🏠 На головну',
@@ -533,11 +562,13 @@
         dmgLbl: 'Завдана шкода:',
         hpLbl: 'Залишилось здоров’я:',
         equipLbl: 'Екіпірування в бою:',
+        statsLbl: 'Характеристики в бою:',
         emptySlot: 'Порожньо',
-        roundsLbl: 'Хід бою (3 раунди):',
+        roundsLbl: 'Деталі бою:',
         roundWord: 'Раунд',
         noRounds: 'Дані по раундах для цього бою не записані.',
-        noEquip: 'Дані по екіпіруванню для цього бою не записані.',
+        noEquip: 'Дані по екіпіруванню для цього боя не записані.',
+        noStats: 'Характеристики для цього боя не записані.',
         xpUnit: 'досвіду',
         lvlShort: 'Рів.',
         filters: {
@@ -576,6 +607,13 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function renderNameLink(name, id, extraClass = 'detail-name-link') {
+      if (id) {
+        return `<a class="${extraClass}" href="../account.html?player_id=${encodeURIComponent(id)}">${esc(name)}</a>`;
+      }
+      return esc(name);
     }
 
     function formatTime(iso, lang) {
@@ -655,16 +693,12 @@
       return entry[lang] || entry.ru || String(itemId);
     }
 
-    function renderEquipBlock(row, det, lang, d, myName, oppName) {
+    function renderEquipBlock(row, det, lang, d, myName, otherName) {
       const incoming = isIncomingAttack(row, det);
       const leftEq = incoming ? det.attackerEquipped : det.myEquipped;
       const rightEq = incoming ? det.defenderEquipped : det.oppEquipped;
-      const leftTitle = incoming
-        ? (det.attackerName || oppName)
-        : myName;
-      const rightTitle = incoming
-        ? (det.defenderName || myName)
-        : oppName;
+      const leftTitle = incoming ? (det.attackerName || otherName) : myName;
+      const rightTitle = incoming ? (det.defenderName || myName) : otherName;
 
       const hasLeft = leftEq && typeof leftEq === 'object' && Object.values(leftEq).some(Boolean);
       const hasRight = rightEq && typeof rightEq === 'object' && Object.values(rightEq).some(Boolean);
@@ -690,6 +724,58 @@
         <div class="eq-grid">
           ${renderSide(leftTitle, leftEq || {})}
           ${renderSide(rightTitle, rightEq || {})}
+        </div>
+      `;
+    }
+
+    function formatStatCell(snap, isMe, meta) {
+      if (!snap || typeof snap !== 'object') return '—';
+      const base = snap[meta.baseKey];
+      if (base === undefined || base === null || base === '') return '—';
+      const bNum = Math.max(0, Math.floor(Number(base) || 0));
+      const bonusKey = isMe ? meta.bonusMe : meta.bonusOpp;
+      const bonus = bonusKey ? Math.floor(Number(snap[bonusKey] ?? 0)) : 0;
+      if (bonus > 0) return `${bNum}+${bonus}`;
+      if (bonus < 0) return `${bNum}${bonus}`;
+      return `${bNum}`;
+    }
+
+    function renderStatsBlock(row, det, d, myName, otherName) {
+      const incoming = isIncomingAttack(row, det);
+      const leftSnap = incoming
+        ? (det.attackerSnapshot || det.oppSnapshot || null)
+        : (det.meSnapshot || null);
+      const rightSnap = incoming
+        ? (det.defenderSnapshot || det.meSnapshot || null)
+        : (det.oppSnapshot || null);
+
+      const leftTitle = incoming ? (det.attackerName || otherName) : myName;
+      const rightTitle = incoming ? (det.defenderName || myName) : otherName;
+
+      const hasAny =
+        (leftSnap && Object.keys(leftSnap).length > 0) ||
+        (rightSnap && Object.keys(rightSnap).length > 0);
+
+      if (!hasAny) {
+        return `<div class="detail-text">${esc(d.noStats)}</div>`;
+      }
+
+      const rowsHtml = STAT_META.map((m) => `
+        <div class="stats-compare-row">
+          <span class="stats-l">${esc(formatStatCell(leftSnap, !incoming, m))}</span>
+          <span class="stats-m">${m.ico}</span>
+          <span class="stats-r">${esc(formatStatCell(rightSnap, incoming, m))}</span>
+        </div>
+      `).join('');
+
+      return `
+        <div class="stats-compare">
+          <div class="stats-compare-head">
+            <span class="stats-l">${esc(leftTitle)}</span>
+            <span class="stats-m">VS</span>
+            <span class="stats-r">${esc(rightTitle)}</span>
+          </div>
+          ${rowsHtml}
         </div>
       `;
     }
@@ -839,32 +925,32 @@
 
       const hasDmg = det.myDmg !== undefined || det.oppDmg !== undefined;
       const hasHp = det.myHp !== undefined || det.oppHp !== undefined;
-      const profileBtnText = incoming ? d.attackerProfileTitle : d.oppProfileTitle;
 
       detailBodyEl.innerHTML = `
         <div class="detail-card">
           <div class="detail-header">
             <div>
-              <div class="detail-opp">${esc(otherLabel)}</div>
+              <div class="detail-opp">${renderNameLink(otherLabel, otherId, 'detail-opp detail-name-link')}</div>
               ${timeStr ? `<div class="detail-date">${esc(timeStr)}</div>` : ''}
             </div>
             <span class="${won ? 'badge-win' : 'badge-loss'}">${won ? d.win : d.loss}</span>
           </div>
 
-          ${otherId ? `<a class="detail-opp-btn" href="../account.html?player_id=${encodeURIComponent(otherId)}">${esc(profileBtnText)} &gt;&gt;</a>` : ''}
           ${summaryText ? `<div class="detail-sec-title">${esc(d.summaryLbl)}</div><div class="detail-text">${esc(summaryText)}</div>` : ''}
           ${hasDmg ? `
             <div class="detail-sec-title">${esc(d.dmgLbl)}</div>
-            <div class="detail-text">${esc(myName)}: ${Number(det.myDmg ?? 0)}</div>
-            <div class="detail-text">${esc(otherName)}: ${Number(det.oppDmg ?? 0)}</div>
+            <div class="detail-text">${renderNameLink(myName, null)}: ${Number(det.myDmg ?? 0)}</div>
+            <div class="detail-text">${renderNameLink(otherName, otherId)}: ${Number(det.oppDmg ?? 0)}</div>
           ` : ''}
           ${hasHp ? `
             <div class="detail-sec-title">${esc(d.hpLbl)}</div>
-            <div class="detail-text">${esc(myName)}: ${Math.max(0, Number(det.myHp ?? 0))}</div>
-            <div class="detail-text">${esc(otherName)}: ${Math.max(0, Number(det.oppHp ?? 0))}</div>
+            <div class="detail-text">${renderNameLink(myName, null)}: ${Math.max(0, Number(det.myHp ?? 0))}</div>
+            <div class="detail-text">${renderNameLink(otherName, otherId)}: ${Math.max(0, Number(det.oppHp ?? 0))}</div>
           ` : ''}
           <div class="detail-sec-title">${esc(d.equipLbl)}</div>
           ${renderEquipBlock(selectedBattleRow, det, lang, d, myName, otherName)}
+          <div class="detail-sec-title">${esc(d.statsLbl)}</div>
+          ${renderStatsBlock(selectedBattleRow, det, d, myName, otherName)}
           <div class="detail-sec-title">${esc(d.roundsLbl)}</div>
           <div class="rounds-stack">${roundsHtml}</div>
         </div>
@@ -904,9 +990,7 @@
           const actorName = incoming
             ? (det.attackerName || det.oppName || row.title || (lang === 'ua' ? 'Гравець' : 'Игрок'))
             : (det.oppName || row.title || (lang === 'ua' ? 'Бій' : 'Бой'));
-          const actorHtml = otherPlayerId
-            ? `<a class="opp-link" href="../account.html?player_id=${encodeURIComponent(otherPlayerId)}">${esc(actorName)}</a>`
-            : `<strong>${esc(actorName)}</strong>`;
+          const actorHtml = renderNameLink(actorName, otherPlayerId, 'opp-link');
           const summaryText = buildSummaryText(det, lang, d);
 
           let titleText = won ? d.battleWinTitle : d.battleLossTitle;
@@ -958,7 +1042,7 @@
         const resName = d.resNames[resType] || resType;
         const reason = row.title || '';
         const oppHtml = otherPlayerId
-          ? ` <a class="opp-link" href="../account.html?player_id=${encodeURIComponent(otherPlayerId)}">${esc(d.oppProfileTitle)}</a>`
+          ? ` ${renderNameLink(d.oppProfileTitle, otherPlayerId, 'opp-link')}`
           : '';
 
         return `
