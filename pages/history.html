@@ -299,6 +299,39 @@
       font-size: 12px;
       color: #eef3fa;
     }
+
+    /* Кнопки раскрытия блоков в деталях боя */
+    .detail-toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .detail-toggle-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #486e96;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #1b314a 0%, #122133 100%);
+      color: #eef5fc;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+    }
+    .detail-toggle-btn:hover,
+    .detail-toggle-btn.is-open {
+      border-color: #ffd55a;
+      color: #ffd55a;
+      background: linear-gradient(180deg, #244061 0%, #182c42 100%);
+    }
+    .detail-section-panel {
+      margin-top: 6px;
+    }
+
     .eq-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -517,6 +550,9 @@
         summaryLbl: 'Итог / Награда / Потеря:',
         dmgLbl: 'Нанесённый урон:',
         hpLbl: 'Осталось здоровья:',
+        equipBtn: '🎒 Экипировка',
+        statsBtn: '📊 Характеристики',
+        roundsBtn: '📋 Детали боя',
         equipLbl: 'Экипировка в бою:',
         statsLbl: 'Характеристики в бою:',
         emptySlot: 'Пусто',
@@ -561,6 +597,9 @@
         summaryLbl: 'Підсумок / Нагорода / Втрата:',
         dmgLbl: 'Завдана шкода:',
         hpLbl: 'Залишилось здоров’я:',
+        equipBtn: '🎒 Екіпірування',
+        statsBtn: '📊 Характеристики',
+        roundsBtn: '📋 Деталі бою',
         equipLbl: 'Екіпірування в бою:',
         statsLbl: 'Характеристики в бою:',
         emptySlot: 'Порожньо',
@@ -592,6 +631,7 @@
     let activeFilter = 'all';
     let historyRows = [];
     let selectedBattleRow = null;
+    let detailSections = { equip: false, stats: false, rounds: false };
 
     const listViewEl = document.getElementById('list-view');
     const detailViewEl = document.getElementById('battle-detail-view');
@@ -669,10 +709,10 @@
     }
 
     function buildSummaryText(det, lang, d) {
-      const rawReward = lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
       const lootCompact = formatLootCompact(det);
-      if (rawReward && !lootCompact) return String(rawReward).trim();
+      if (lootCompact) return lootCompact;
 
+      const rawReward = lang === 'ua' ? (det.rewardUa || det.note || '') : (det.rewardRu || det.note || '');
       const cleanReward = String(rawReward)
         .replace(/\s*[·|,;]\s*[+-]?\d+\s*(?:xp|опыта|опыт|досвіду|досвід)\b/gi, '')
         .replace(/^[+-]?\d+\s*(?:xp|опыта|опыт|досвіду|досвід)\s*[·|,;]\s*/gi, '')
@@ -683,7 +723,7 @@
       const xpGain = Number(det.xpGain ?? 0);
       const xpPart = !hasExpInReward && xpGain ? `${xpGain} ${d.xpUnit}` : '';
 
-      return [lootCompact, xpPart, cleanReward].filter(Boolean).join(', ');
+      return [xpPart, cleanReward].filter(Boolean).join(', ');
     }
 
     function formatEquipName(itemId, lang, emptyLabel) {
@@ -947,14 +987,48 @@
             <div class="detail-text">${renderNameLink(myName, null)}: ${Math.max(0, Number(det.myHp ?? 0))}</div>
             <div class="detail-text">${renderNameLink(otherName, otherId)}: ${Math.max(0, Number(det.oppHp ?? 0))}</div>
           ` : ''}
-          <div class="detail-sec-title">${esc(d.equipLbl)}</div>
-          ${renderEquipBlock(selectedBattleRow, det, lang, d, myName, otherName)}
-          <div class="detail-sec-title">${esc(d.statsLbl)}</div>
-          ${renderStatsBlock(selectedBattleRow, det, d, myName, otherName)}
-          <div class="detail-sec-title">${esc(d.roundsLbl)}</div>
-          <div class="rounds-stack">${roundsHtml}</div>
+
+          <div class="detail-toggles">
+            <button type="button" class="detail-toggle-btn ${detailSections.equip ? 'is-open' : ''}" data-section="equip" aria-expanded="${String(detailSections.equip)}">
+              <span>${esc(d.equipBtn)}</span>
+              <span>${detailSections.equip ? '▲' : '▼'}</span>
+            </button>
+            ${detailSections.equip ? `
+              <div class="detail-section-panel">
+                ${renderEquipBlock(selectedBattleRow, det, lang, d, myName, otherName)}
+              </div>
+            ` : ''}
+
+            <button type="button" class="detail-toggle-btn ${detailSections.stats ? 'is-open' : ''}" data-section="stats" aria-expanded="${String(detailSections.stats)}">
+              <span>${esc(d.statsBtn)}</span>
+              <span>${detailSections.stats ? '▲' : '▼'}</span>
+            </button>
+            ${detailSections.stats ? `
+              <div class="detail-section-panel">
+                ${renderStatsBlock(selectedBattleRow, det, d, myName, otherName)}
+              </div>
+            ` : ''}
+
+            <button type="button" class="detail-toggle-btn ${detailSections.rounds ? 'is-open' : ''}" data-section="rounds" aria-expanded="${String(detailSections.rounds)}">
+              <span>${esc(d.roundsBtn)}</span>
+              <span>${detailSections.rounds ? '▲' : '▼'}</span>
+            </button>
+            ${detailSections.rounds ? `
+              <div class="detail-section-panel">
+                <div class="rounds-stack">${roundsHtml}</div>
+              </div>
+            ` : ''}
+          </div>
         </div>
       `;
+
+      detailBodyEl.querySelectorAll('[data-section]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sec = btn.dataset.section;
+          detailSections[sec] = !detailSections[sec];
+          renderBattleDetail();
+        });
+      });
     }
 
     async function renderLog() {
@@ -1062,6 +1136,7 @@
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.battleIdx);
           selectedBattleRow = battleMap.get(idx) || null;
+          detailSections = { equip: false, stats: false, rounds: false };
           renderBattleDetail();
         });
       });
@@ -1080,6 +1155,7 @@
 
     document.getElementById('btn-back-list').addEventListener('click', async () => {
       selectedBattleRow = null;
+      detailSections = { equip: false, stats: false, rounds: false };
       renderBattleDetail();
       await renderLog();
     });
