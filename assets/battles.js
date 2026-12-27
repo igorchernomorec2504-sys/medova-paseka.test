@@ -1362,14 +1362,13 @@ async function handleAttack() {
 
     if (duel.status === 'win') {
       if (opp.kind === 'merc') {
-        const baseHoneyRoll = rollMercHoneyByLevel(opp.lvl);
         if (opp.mercType === 'wasp') {
-          honeyDelta = baseHoneyRoll;
+          honeyDelta = randInt(400, 550);
         } else if (opp.mercType === 'hornet') {
-          honeyDelta = applyMercSpread15to20(baseHoneyRoll);
+          honeyDelta = randInt(550, 890);
           pollenDelta = applyMercSpread15to20(1);
         } else if (opp.mercType === 'beetle') {
-          honeyDelta = applyMercSpread15to20(baseHoneyRoll);
+          honeyDelta = randInt(890, 1230);
           pergaDelta = applyMercSpread15to20(1);
         }
 
